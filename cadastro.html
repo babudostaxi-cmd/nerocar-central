@@ -4,302 +4,2044 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cadastro de Motoristas | Nerocar</title>
+<title>Nerocar | Motorista</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+:root{--bg:#080808;--card:#171717;--card2:#1d1d1d;--line:#303030;--yellow:#ffc107;--muted:#a6a6a6;--green:#43d17a;--red:#ff6969}
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f2f4f7;
- color:#20252d;
+body{margin:0;min-height:100vh;background:var(--bg);color:#fff;font-family:Arial,Helvetica,sans-serif;padding:20px 16px 32px}
+.container{width:100%;max-width:430px;margin:0 auto}
+header{text-align:center;margin:12px 0 22px;padding:8px 0 16px}
+.logo{font-size:31px;font-weight:900;letter-spacing:2px;color:var(--yellow);line-height:1.1}
+header h2{font-size:19px;letter-spacing:.2px;margin:10px 0 6px;color:#fff}
+header .small{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px #0005}
+#conta>.driver-shell{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.driver-shell h3{font-size:15px;letter-spacing:.5px;margin:0 0 13px;color:#fff}
+.profile-card,.alert-card,.queue-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:13px;box-shadow:0 8px 24px #0005}
+.profile-card{border-top:3px solid var(--yellow)}
+.profile-eyebrow{font-size:10px;letter-spacing:1.6px;color:var(--yellow);font-weight:800;margin-bottom:9px}
+.profile-greeting{font-size:21px;font-weight:800;margin:0 0 7px}
+#veiculoMotorista{margin:0;color:var(--muted);font-size:13px}
+.alert-card{background:#19170f;border-color:#5a480c}
+.alert-card h3{color:var(--yellow);margin-bottom:8px}
+#statusAlerta{margin:10px 0 0;color:#c9bd91;line-height:1.4}
+.queue-card h3{margin-bottom:12px}
+input{width:100%;padding:14px 13px;margin:8px 0;border-radius:11px;border:1px solid #414141;background:#101010;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:var(--yellow);box-shadow:0 0 0 2px #ffc10722}
+button{width:100%;padding:15px 14px;border:0;border-radius:12px;font-weight:800;font-size:14px;letter-spacing:.35px;cursor:pointer;margin-top:10px;transition:filter .15s,transform .15s}
+button:active{transform:scale(.99)}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--yellow);color:#111}
+.secondary{background:#292929;color:#fff;border:1px solid #3a3a3a}
+.danger{background:#8f2929;color:#fff}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+.status{font-size:17px;font-weight:800;margin:13px 0 6px;padding:12px 13px;border-radius:12px;background:#222;line-height:1.35}
+.yellow{color:var(--yellow)}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.info{background:#101010;border:1px solid #343434;padding:13px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+#posicaoFila{border:1px solid #8c6b08;background:#29220c;padding:15px;border-radius:14px;margin:13px 0}
+#posicaoFila .small:first-child{color:var(--yellow);font-weight:800;letter-spacing:1px}
+.posicao-numero{font-size:42px;line-height:1.1;font-weight:900;color:var(--yellow);margin:6px 0}
+#mensagemFila{margin:10px 0 0}
+.contador-prazo{background:#332d12;border:1px solid #9b7c00;border-radius:14px;padding:15px;text-align:center;margin:14px 0}
+.contador-legenda{font-size:11px;color:#f5d95d;font-weight:bold;letter-spacing:.8px}
+.contador-tempo{font-size:44px;font-weight:900;color:var(--yellow);line-height:1.2;margin:5px 0;font-variant-numeric:tabular-nums}
+.contador-detalhe{font-size:12px;color:#ddd;line-height:1.4}
+.contador-prazo.aceita{background:#123321;border-color:#287447}
+.contador-prazo.aceita .contador-legenda,.contador-prazo.aceita .contador-tempo{color:#79dfa0}
+.contador-prazo.encerrado{background:#351d1d;border-color:#8e3333}
+.contador-prazo.encerrado .contador-legenda,.contador-prazo.encerrado .contador-tempo{color:#ff8585}
+#toastContainer{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;width:min(92%,430px);pointer-events:none}
+.toast{background:#242424;color:#fff;border:1px solid var(--yellow);border-left:5px solid var(--yellow);border-radius:12px;padding:14px 16px;margin-bottom:9px;box-shadow:0 8px 28px #0009;font-size:13px;line-height:1.45;animation:toastIn .25s ease-out}
+.toast.sucesso{border-color:var(--green)}
+.toast.erro{border-color:var(--red)}
+.toast strong{display:block;color:var(--yellow);margin-bottom:3px}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.chat-area{border-top:1px solid #3a3a3a;margin-top:20px;padding-top:17px}
+.chat-area h3{color:var(--yellow);margin:0 0 8px}
+.chat-lista{height:260px;overflow-y:auto;background:#101010;border:1px solid #383838;border-radius:12px;padding:12px;margin:12px 0}
+.chat-vazio{text-align:center;color:#888;font-size:12px;padding:25px 5px}
+.chat-mensagem{max-width:88%;padding:10px 12px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere;font-size:13px;line-height:1.4;position:relative;z-index:2;pointer-events:auto}
+.chat-mensagem.motorista{background:#514400;margin-left:auto;color:white}
+.chat-mensagem.passageiro{background:#303030;margin-right:auto;color:white}
+.chat-autor{font-size:10px;color:var(--yellow);font-weight:bold;margin-bottom:4px}
+.chat-hora{font-size:10px;color:#aaa;margin-top:5px;text-align:right}
+.chat-envio{display:flex;gap:8px;align-items:center}
+.chat-envio input{margin:0;min-width:0;flex:1}
+.chat-envio button{width:auto;min-width:90px;margin:0;padding:14px 10px}
+.link-localizacao{display:inline-block;position:relative;z-index:20;pointer-events:auto;cursor:pointer;margin-top:6px;padding:10px 12px;background:#176b3a;color:#fff!important;border-radius:8px;font-weight:bold;text-decoration:none!important}
+.link-localizacao:hover{background:#21894b}
+.chat-mensagem a{position:relative;z-index:20;pointer-events:auto;cursor:pointer}
+#painelCorrida{border-top:3px solid var(--yellow);background:#050507;border:0;border-radius:0;padding:20px;box-shadow:none}
+#painelCorrida h3{color:var(--yellow)}
+#painelCorrida>h3:first-child{color:#fff;font-size:21px;text-align:center;margin:5px 0 22px}
+#avisoCorrida{background:#211900;border:1px solid #b58a00;border-radius:15px;padding:15px;color:#ffd000;font-size:15px;text-align:center;margin-bottom:15px}
+#contadorPrazoMotorista{background:linear-gradient(120deg,#202127,#08090c);border:1px solid #333;border-radius:25px;padding:22px;margin:0 0 15px}
+#contadorPrazoMotorista .contador-legenda{color:#ffd000;font-size:12px;letter-spacing:.8px}
+#contadorPrazoMotorista .contador-tempo{font-size:76px;font-weight:900;color:#ffcc00;line-height:1.1;margin:8px 0}
+#contadorPrazoMotorista .contador-detalhe{color:#c5c5ce;font-size:13px}
+#painelCorrida>.info{background:linear-gradient(120deg,#1c1d24,#101115);border:1px solid #30313a;border-left:7px solid #ffcf00;border-radius:22px;padding:20px;margin:0 0 15px}
+#painelCorrida>.info p{font-size:15px;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}
+#tempoChegadaBox{margin:18px 0}
+#tempoChegadaBox label{display:block;color:#ddd;font-size:14px;font-weight:bold}
+#tempoChegada{background:#191a21;border:1px solid #393b45;border-radius:16px;padding:17px}
+#painelCorrida #btnAceitar,#painelCorrida #btnRecusar,#painelCorrida #btnFinalizar,#painelCorrida #btnCancelarCorrida{min-height:58px;border-radius:25px;font-size:16px;margin:7px 0}
+#painelCorrida #btnAceitar,#painelCorrida #btnFinalizar{background:linear-gradient(90deg,#ffd000,#ffbd00);color:#000}
+#painelCorrida #btnAvisarChegada{background:linear-gradient(90deg,#168a4a,#0f6b39);color:#fff;border:1px solid #39c878;min-height:58px;border-radius:25px;font-size:15px;font-weight:900;box-shadow:0 5px 16px rgba(30,190,100,.18)}
+#painelCorrida #btnAvisarChegada:disabled{background:#28533a;color:#ddd}
+#painelCorrida #btnRecusar,#painelCorrida #btnCancelarCorrida{background:#220d0e;border:1px solid #ff2929;color:#fff}
+#mensagemCorrida{color:#bbbcc5;font-size:13px;margin:12px 0 18px}
+#painelCorrida .chat-area{border-top:1px solid #383941;margin-top:22px;padding-top:20px}
+#painelCorrida .chat-area h3{color:#fff;font-size:20px}
+#painelCorrida .chat-area>p{color:#aeb0bb;font-size:14px}
+#painelCorrida .chat-lista{height:180px;background:#101115;border:1px solid #353640;border-radius:17px}
+#painelCorrida .chat-envio input{border-radius:18px;padding:16px}
+#painelCorrida .chat-envio button{background:#ffca00;color:#000;border-radius:18px}
+#conta{color:#fff}
+#conta .card:not(#painelCorrida){background:linear-gradient(145deg,#191919,#0d0d0d);border:1px solid #303030;border-radius:24px;padding:22px 18px;margin-bottom:18px;box-shadow:0 8px 25px rgba(0,0,0,.25)}
+#conta h2,#conta h3{color:#fff;font-weight:800}
+#conta .yellow{color:#ffca05}
+#conta .small{color:#aaa;line-height:1.6}
+#conta .card:first-child{border-top:3px solid #ffca05}
+#conta .status{background:#202020;border:1px solid #383838;border-radius:16px;padding:15px;margin:12px 0;color:#fff}
+#conta .status.yellow{background:#2a2208;border:1px solid #806400;color:#ffda36}
+#conta button.primary{background:linear-gradient(90deg,#ffda05,#ffb900);color:#080808;border:none;border-radius:30px;min-height:54px;font-weight:900;font-size:15px;box-shadow:0 5px 15px rgba(255,196,0,.15)}
+#conta button:not(.primary):not(.danger){border-radius:25px;min-height:48px}
+#conta button.danger{background:#260d0d;border:1px solid #a83232;color:#fff;border-radius:25px;min-height:50px}
+#conta input,#conta select{background:#151515;color:#fff;border:1px solid #3a3a3a;border-radius:15px;padding:15px}
+#conta button{margin-top:8px;margin-bottom:8px}
+/* Seletor moderno de modalidade no cadastro */
+.vehicle-choice-label{display:block;margin:14px 0 9px;color:#f3f3f3;font-size:13px;font-weight:800;letter-spacing:.35px}
+.vehicle-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 13px}
+.vehicle-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;margin:0;padding:15px 10px;background:linear-gradient(145deg,#222,#141414);border:1px solid #3d3d3d;border-radius:18px;color:#eee;box-shadow:inset 0 1px 0 #ffffff0a;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s}
+.vehicle-choice .vehicle-icon{font-size:30px;line-height:1}
+.vehicle-choice .vehicle-name{font-size:15px;font-weight:900;letter-spacing:.4px}
+.vehicle-choice .vehicle-description{font-size:10px;color:#999;font-weight:500;letter-spacing:0}
+.vehicle-choice[aria-pressed="true"]{background:linear-gradient(145deg,#3b3008,#211b08);border:2px solid #ffc107;color:#ffda35;box-shadow:0 0 0 3px #ffc10720,0 8px 22px #ffc10718}
+.vehicle-choice[aria-pressed="true"] .vehicle-description{color:#e4cc79}
+.vehicle-choice[aria-pressed="true"]:after{content:"✓";position:absolute;top:8px;right:10px;width:21px;height:21px;display:grid;place-items:center;border-radius:50%;background:#ffc107;color:#111;font-size:13px;font-weight:900}
+.vehicle-choice:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#modalidadeVeiculo{display:none!important}
+body.modo-corrida{padding:0;overflow:hidden}
+body.modo-corrida .container{width:100%;max-width:none;margin:0}
+body.modo-corrida header{display:none!important}
+body.modo-corrida #conta{display:block!important}
+body.modo-corrida #conta>.card:first-child{display:none!important}
+body.modo-corrida #painelCorrida{display:block!important;position:fixed;inset:0;z-index:9998;width:100%;max-width:620px;height:100vh;height:100dvh;overflow-y:auto;margin:0 auto;padding:22px 18px 32px;border:0;border-radius:0;box-shadow:0 0 35px #0009}
+body.modo-corrida #toastContainer{z-index:10000}
+
+/* Modal flutuante para selecionar previsão de chegada */
+#modalTempoChegada{position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px}
+#modalTempoChegada.hidden{display:none!important}
+.modal-tempo-card{width:min(100%,420px);background:#171717;border:1px solid #ffc107;border-radius:20px;padding:22px;box-shadow:0 15px 50px #000b;text-align:center}
+.modal-tempo-card h3{color:#ffc107;margin:0 0 8px;font-size:20px}
+.modal-tempo-card p{color:#bbb;font-size:13px;line-height:1.4;margin:0 0 16px}
+.modal-tempo-opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.modal-tempo-opcoes button{margin:0;padding:16px 8px;background:#292929;border:1px solid #444;color:white;border-radius:12px;font-size:18px;font-weight:900}
+.modal-tempo-opcoes button:hover{background:#ffc107;color:#111;border-color:#ffc107}
+#modalTempoChegada .modal-cancelar{margin-top:14px;background:#3a1515;border:1px solid #8d3333;color:#fff}
+\n@media(max-width:480px){
+#conta .card:not(#painelCorrida){padding:19px 15px;border-radius:21px}
+#conta h2{font-size:21px}
+#conta h3{font-size:18px}
 }
-header{
- background:#17191f;
- color:white;
- padding:22px;
- text-align:center;
+@media(max-width:380px){
+body{padding:16px 12px 26px}
+.logo{font-size:28px}
+header h2{font-size:18px}
+.profile-greeting{font-size:19px}
+.card,.profile-card,.alert-card,.queue-card{padding:15px}
+#painelCorrida{padding:16px}
+#contadorPrazoMotorista .contador-tempo{font-size:62px}
 }
-.logo{
- color:#f5c400;
- font-size:27px;
- font-weight:bold;
-}
-.container{
- max-width:650px;
- margin:30px auto;
- padding:0 15px;
-}
-.card{
- background:white;
- padding:25px;
- border-radius:14px;
- box-shadow:0 3px 15px #00000010;
-}
-h2{margin-top:0}
-label{
- display:block;
- margin-top:15px;
- font-weight:bold;
- font-size:14px;
-}
-input{
- width:100%;
- padding:13px;
- margin-top:7px;
- border:1px solid #ddd;
- border-radius:8px;
- font-size:15px;
-}
-input[type=file]{background:#fafafa}
-button{
- width:100%;
- padding:15px;
- margin-top:20px;
- border:0;
- border-radius:8px;
- background:#e8b900;
- color:#17191f;
- font-weight:bold;
- font-size:15px;
- cursor:pointer;
-}
-button:disabled{opacity:.6;cursor:wait}
-.info{
- background:#fff8d9;
- padding:13px;
- border-radius:8px;
- font-size:13px;
- line-height:1.5;
- margin:15px 0;
-}
-.status{
- padding:13px;
- margin-top:15px;
- border-radius:8px;
- background:#e8f5eb;
- color:#17652b;
- display:none;
- overflow-wrap:anywhere;
-}
-.error{
- background:#ffe5e5;
- color:#a00000;
-}
-.hidden{display:none}
-small{color:#777;line-height:1.5}
-footer{text-align:center;color:#888;font-size:12px;padding:25px}
+
+.compartilha-accordion{padding:0;overflow:hidden}
+.compartilha-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;cursor:pointer;color:#f5c542;font-size:15px;font-weight:900;letter-spacing:.5px;user-select:none}
+.compartilha-accordion>summary::-webkit-details-marker{display:none}
+.compartilha-accordion>summary::marker{content:""}
+.compartilha-accordion .compartilha-seta{font-size:22px;line-height:1;color:#f5c542;transition:transform .2s}
+.compartilha-accordion[open]>summary{border-bottom:1px solid var(--line)}
+.compartilha-accordion[open]>summary .compartilha-seta{transform:rotate(45deg)}
+.compartilha-accordion>p,.compartilha-accordion>label,.compartilha-accordion>select,.compartilha-accordion>input,.compartilha-accordion>button,.compartilha-accordion>#minhasViagensCompartilha{margin-left:18px;margin-right:18px}
+.compartilha-accordion>p{margin-top:14px}
+.compartilha-accordion>#minhasViagensCompartilha{margin-bottom:18px}
+
 </style>
 </head>
 
 <body>
+<div class="container">
 
 <header>
- <div class="logo">NEROCAR</div>
- <div>Cadastro de Motoristas</div>
+<div class="logo">NERO<span style="color:white">CAR</span></div>
+<h2>Central dos Motoristas</h2>
+<p class="small">Entre na sua conta para acessar a fila de corridas.</p>
 </header>
 
-<div class="container">
-<div class="card">
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+<div id="modalTempoChegada" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalTempo">
+  <div class="modal-tempo-card">
+    <h3 id="tituloModalTempo">Qual seu tempo de chegada?</h3>
+    <p>Escolha a previsão. Ao tocar em uma opção, a corrida será aceita e o tempo enviado ao passageiro.</p>
+    <div class="modal-tempo-opcoes">
+      <button type="button" onclick="aceitarCorrida(5)">5 min</button>
+      <button type="button" onclick="aceitarCorrida(6)">6 min</button>
+      <button type="button" onclick="aceitarCorrida(8)">8 min</button>
+      <button type="button" onclick="aceitarCorrida(10)">10 min</button>
+      <button type="button" onclick="aceitarCorrida(12)">12 min</button>
+      <button type="button" onclick="aceitarCorrida(15)">15 min</button>
+    </div>
+    <button type="button" class="modal-cancelar" onclick="fecharModalTempo()">VOLTAR</button>
+  </div>
+</div>
 
-<h2>Faça seu cadastro</h2>
-<p>Preencha seus dados para participar da Nerocar.</p>
+<section id="acesso" class="card">
+<h3>Entrar na minha conta</h3>
+<input id="loginEmail" type="email" placeholder="Seu e-mail">
+<input id="loginSenha" type="password" placeholder="Sua senha">
+<button class="primary" onclick="entrar()">Entrar</button>
+
+<button type="button" class="secondary" id="btnAbrirCadastro" onclick="abrirCadastroMotorista()">Fazer cadastro</button>
+
+<div id="cadastroMotorista" class="hidden">
+<hr style="border-color:#333;margin:25px 0">
+
+<h3>Cadastrar como motorista</h3>
+<input id="nome" placeholder="Nome completo">
+<input id="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="WhatsApp com DDD (ex.: 62999999999)">
+<input id="cadEmail" type="email" placeholder="Seu e-mail">
+<input id="cadSenha" type="password" placeholder="Crie uma senha">
+<label class="vehicle-choice-label">QUAL MODALIDADE VOCÊ VAI CADASTRAR?</label>
+<div class="vehicle-choice-grid" role="group" aria-label="Escolha a modalidade do veículo">
+<button type="button" class="vehicle-choice" id="escolherCarro" aria-pressed="true" onclick="selecionarModalidade('carro')">
+<span class="vehicle-icon" aria-hidden="true">🚘</span>
+<span class="vehicle-name">CARRO</span>
+<span class="vehicle-description">Transporte de passageiros</span>
+</button>
+<button type="button" class="vehicle-choice" id="escolherMoto" aria-pressed="false" onclick="selecionarModalidade('moto')">
+<span class="vehicle-icon" aria-hidden="true">🏍️</span>
+<span class="vehicle-name">MOTO</span>
+<span class="vehicle-description">Transporte de passageiros</span>
+</button>
+</div>
+<select id="modalidadeVeiculo" aria-label="Modalidade do veículo">
+<option value="carro" selected>Carro</option>
+<option value="moto">Moto</option>
+</select>
+<input id="modelo" placeholder="Modelo do veículo">
+<input id="cor" placeholder="Cor do veículo">
+<input id="placa" placeholder="Placa do veículo">
+<button class="primary" onclick="cadastrar()">Criar minha conta</button>
+<button type="button" class="secondary" onclick="fecharCadastroMotorista()">Voltar para login</button>
+</div>
+<p id="mensagemAcesso" class="small"></p>
+</section>
+
+<section id="conta" class="hidden">
+
+<div class="card driver-shell">
+<div class="profile-card">
+<div class="profile-eyebrow">NEROCAR • CENTRAL DO MOTORISTA</div>
+<h3 class="profile-greeting">Olá, <strong id="nomeMotorista"></strong></h3>
+<p id="veiculoMotorista" class="small"></p>
+</div>
+
+<div class="alert-card">
+<h3>Alerta de novas corridas</h3>
+<p class="small">Mantenha o alerta ativado para não perder chamadas.</p>
+<button id="btnAlerta" class="primary" onclick="ativarAlertaSonoro()">ATIVAR ALERTA SONORO</button>
+<p id="statusAlerta" class="small">Alerta sonoro ainda não ativado.</p>
+</div>
+
+<div class="queue-card">
+<h3>Situação na fila</h3>
+<div id="status" class="status">Verificando situação...</div>
+<p id="explicacao" class="small"></p>
+
+<div id="posicaoFila" class="info hidden">
+<div class="small">SUA POSIÇÃO NA FILA</div>
+<div class="posicao-numero" id="numeroPosicao">—</div>
+<div id="detalhePosicao" class="small"></div>
+</div>
+
+<button id="btnEntrarFila" class="primary hidden" onclick="entrarFila()">Entrar na fila</button>
+<button id="btnSairFila" class="danger hidden" onclick="sairFila()">Sair da fila</button>
+<button class="secondary" onclick="atualizarStatus()">Atualizar situação</button>
+<button class="secondary" onclick="sairConta()">Sair da conta</button>
+<p id="mensagemFila" class="small"></p>
+</div>
+
+<details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
+  <summary><span>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+  <p class="small">Vai viajar para outra cidade? Publique seu destino, a data e o horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
+  <label for="destinoCompartilha" class="small">Destino da viagem</label>
+  <select id="destinoCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px">
+    <option value="">Selecione o município</option>
+    <option>Abadia de Goiás</option><option>Aragoiânia</option><option>Aparecida de Goiânia</option><option>Bela Vista de Goiás</option><option>Bonfinópolis</option><option>Brazabrantes</option><option>Caldazinha</option><option>Caturaí</option><option>Goianápolis</option><option>Goianira</option><option>Goiânia</option><option>Guapó</option><option>Hidrolândia</option><option>Inhumas</option><option>Nerópolis</option><option>Nova Veneza</option><option>Santa Bárbara de Goiás</option><option>Santo Antônio de Goiás</option><option>Senador Canedo</option><option>Terezópolis de Goiás</option><option>Trindade</option>
+  </select>
+  <label for="dataCompartilha" class="small">Data da saída</label>
+  <input id="dataCompartilha" type="date" style="width:100%;padding:12px;margin:8px 0 12px">
+  <label for="horaCompartilha" class="small">Horário da saída</label>
+  <input id="horaCompartilha" type="time" style="width:100%;padding:12px;margin:8px 0 12px">
+  <button type="button" id="btnPublicarCompartilha" class="primary" onclick="window.publicarViagemCompartilhada()">PUBLICAR VIAGEM</button>
+  <p id="mensagemCompartilhaMotorista" class="small" aria-live="polite"></p>
+  <div id="minhasViagensCompartilha" style="margin-top:12px"></div>
+</details>
+</div>
+
+<div id="painelCorrida" class="card hidden">
+<h3 class="yellow">Atendimento de corrida</h3>
+<div id="avisoCorrida" class="status yellow">Verificando chamadas...</div>
+
+<div id="contadorPrazoMotorista" class="contador-prazo hidden" aria-live="polite">
+<div class="contador-legenda" id="legendaPrazoMotorista">TEMPO PARA ACEITAR A CORRIDA</div>
+<div class="contador-tempo" id="tempoRestanteMotorista">00:30</div>
+<div class="contador-detalhe" id="textoPrazoMotorista">Aguardando sua resposta</div>
+</div>
 
 <div class="info">
-Após o cadastro, seus dados e documentos serão analisados.
-Você somente poderá ficar online depois da aprovação administrativa.
+<p><strong>Passageiro:</strong> <span id="passageiro"></span></p>
+<p><strong>Origem:</strong> <span id="origem"></span></p>
+<p><strong>Referência:</strong> <span id="referencia"></span></p>
+<p><strong>Valor:</strong> <span id="valorCorrida"></span></p>
 </div>
 
-<form id="registerForm">
-
-<label>Nome completo</label>
-<input id="name" type="text" required placeholder="Seu nome completo">
-
-<label>E-mail</label>
-<input id="email" type="email" required placeholder="Seu e-mail">
-
-<label>Telefone / WhatsApp</label>
-<input id="phone" type="tel" required placeholder="(62) 99999-9999">
-
-<label>Crie uma senha</label>
-<input id="password" type="password" required minlength="6" placeholder="Mínimo de 6 caracteres">
-
-<label>Modelo do veículo</label>
-<input id="vehicle" type="text" required placeholder="Ex.: Chevrolet Onix 2020">
-
-<label>Placa do veículo</label>
-<input id="plate" type="text" required maxlength="10" placeholder="ABC1D23">
-
-<label>Foto ou PDF da CNH</label>
-<input id="cnh" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
-
-<label>Documento do veículo (CRLV)</label>
-<input id="vehicleDoc" type="file" accept=".jpg,.jpeg,.png,.pdf" required>
-
-<small>Arquivos permitidos: JPG, PNG e PDF. Tamanho máximo: 10 MB por arquivo.</small>
-
-<button id="registerButton" type="submit">FINALIZAR CADASTRO</button>
-</form>
-
-<div id="loginAgain" class="hidden">
- <div class="info">
- Seu cadastro foi criado. Confirme seu e-mail pelo link enviado pelo Supabase.
- Depois, volte a esta página e clique abaixo para entrar e enviar seus documentos.
- </div>
- <button id="loginButton" type="button">JÁ CONFIRMEI MEU E-MAIL — ENTRAR E ENVIAR DOCUMENTOS</button>
+<div id="tempoChegadaBox" class="hidden">
+<label for="tempoChegada" class="small">Em quantos minutos você chega ao passageiro?</label>
+<input id="tempoChegada" type="number" min="1" max="60" step="1" placeholder="Informe de 1 a 60 minutos">
 </div>
 
-<div id="status" class="status"></div>
+<button id="btnAceitar" class="primary hidden" onclick="abrirModalTempo()">ESCOLHER TEMPO E ACEITAR</button>
+<button id="btnRecusar" class="danger hidden" onclick="recusarCorrida()">RECUSAR CORRIDA</button>
+<button id="btnAvisarChegada" class="primary hidden" onclick="avisarChegada()">🔔 AVISAR PASSAGEIRO: CHEGUEI</button>
+<button id="btnFinalizar" class="primary hidden" onclick="finalizarCorrida()">FINALIZAR CORRIDA</button>
+<button id="btnCancelarCorrida" class="danger hidden" onclick="cancelarCorridaMotorista()">CANCELAR CORRIDA</button>
 
+<p id="mensagemCorrida" class="small"></p>
+
+<div id="chatArea" class="chat-area hidden">
+<h3>Chat com o passageiro</h3>
+<p class="small">Envie mensagens diretamente para o passageiro desta corrida.</p>
+<div id="listaMensagens" class="chat-lista">
+<div class="chat-vazio">Carregando mensagens...</div>
+</div>
+<div class="chat-envio">
+<input id="textoMensagem" type="text" maxlength="1000" placeholder="Digite sua mensagem...">
+<button id="btnEnviarMensagem" class="primary" onclick="enviarMensagem()">ENVIAR</button>
+</div>
+<p id="statusChat" class="small"></p>
 </div>
 </div>
-
-<footer>
-NEROCAR — Mobilidade com segurança e confiança.
-</footer>
+</section>
+</div>
 
 <script>
-const SUPABASE_URL = "https://lgemdswryijvphzuluih.supabase.co";
-const SUPABASE_KEY = "sb_publishable_5pC0rg4nYow7EifhFiksSg_mr4cM0cK";
-
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
-
-const $ = id => document.getElementById(id);
-
-function showStatus(text,error=false){
- const box=$("status");
- box.textContent=text;
- box.className="status"+(error?" error":"");
- box.style.display="block";
+function abrirCadastroMotorista(){
+  const area=document.getElementById('cadastroMotorista');
+  const botao=document.getElementById('btnAbrirCadastro');
+  if(area) area.classList.remove('hidden');
+  if(botao) botao.classList.add('hidden');
 }
-
-function validateFiles(){
- const cnh=$("cnh").files[0];
- const doc=$("vehicleDoc").files[0];
-
- if(!cnh || !doc){
-  throw new Error("Selecione a CNH e o documento do veículo.");
- }
-
- const allowed=["image/jpeg","image/png","application/pdf"];
-
- for(const file of [cnh,doc]){
-  if(!allowed.includes(file.type)){
-   throw new Error("Use somente arquivos JPG, PNG ou PDF.");
-  }
-
-  if(file.size>10*1024*1024){
-   throw new Error("Cada arquivo deve ter no máximo 10 MB.");
-  }
- }
-
- return {cnh,doc};
+function fecharCadastroMotorista(){
+  const area=document.getElementById('cadastroMotorista');
+  const botao=document.getElementById('btnAbrirCadastro');
+  if(area) area.classList.add('hidden');
+  if(botao) botao.classList.remove('hidden');
 }
+/* =========================================
+   CONFIGURAÇÃO SUPABASE
+========================================= */
 
-async function uploadDocuments(user){
- const {cnh,doc}=validateFiles();
+const SUPABASE_URL="https://xfwkwcpnyvhvmreidqck.supabase.co";
+const SUPABASE_KEY="sb_publishable_S9Ztcv3nh0EhzUl8VMeLmg_nQuBJ1hR";
 
- const cnhPath=user.id+"/cnh_"+Date.now()+"_"+cnh.name.replace(/[^a-zA-Z0-9._-]/g,"_");
- const docPath=user.id+"/veiculo_"+Date.now()+"_"+doc.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-
- showStatus("Enviando CNH...");
-
- const cnhUpload=await db.storage
-  .from("nerocar-documentos")
-  .upload(cnhPath,cnh,{contentType:cnh.type});
-
- if(cnhUpload.error) throw cnhUpload.error;
-
- showStatus("Enviando documento do veículo...");
-
- const docUpload=await db.storage
-  .from("nerocar-documentos")
-  .upload(docPath,doc,{contentType:doc.type});
-
- if(docUpload.error) throw docUpload.error;
-
- const save=await db.rpc("save_driver_documents",{
-  p_cnh_path:cnhPath,
-  p_vehicle_document_path:docPath
- });
-
- if(save.error) throw save.error;
-
- $("registerForm").classList.add("hidden");
- $("loginAgain").classList.add("hidden");
-
- showStatus("Cadastro enviado com sucesso! Seus documentos estão protegidos e seu cadastro está aguardando aprovação da Nerocar.");
-}
-
-$("registerForm").addEventListener("submit",async e=>{
- e.preventDefault();
-
- const button=$("registerButton");
- button.disabled=true;
-
- try{
-  validateFiles();
-
-  showStatus("Criando seu cadastro...");
-
-  const {data,error}=await db.auth.signUp({
-   email:$("email").value.trim(),
-   password:$("password").value,
-   options:{
-    data:{
-     full_name:$("name").value.trim(),
-     phone:$("phone").value.trim(),
-     vehicle_model:$("vehicle").value.trim(),
-     vehicle_plate:$("plate").value.trim().toUpperCase()
-    }
-   }
-  });
-
-  if(error) throw error;
-
-  if(data.session){
-   await uploadDocuments(data.user);
-  }else{
-   $("loginAgain").classList.remove("hidden");
-   showStatus("Cadastro criado! Se o Supabase solicitar confirmação de e-mail, confirme antes de continuar.");
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+  auth:{
+    storageKey:"nerocar-motorista-auth",
+    persistSession:true,
+    autoRefreshToken:true,
+    detectSessionInUrl:true
   }
-
- }catch(error){
-  console.error(error);
-  showStatus("Não foi possível concluir: "+error.message,true);
- }finally{
-  button.disabled=false;
- }
 });
 
-$("loginButton").addEventListener("click",async()=>{
- const button=$("loginButton");
- button.disabled=true;
+/* =========================================
+   VARIÁVEIS GERAIS
+========================================= */
 
- try{
-  showStatus("Verificando seu acesso...");
+let motoristaCompartilha=null;
+let tokenFirebaseRecebido="";
+let corridaAtual=null;
+let verificacaoTimer=null;
+let chatTimer=null;
+let filaTimer=null;
+let consultando=false;
+let intervaloContadorMotorista=null;
+let carregandoChat=false;
+let enviandoChat=false;
+let ultimoConteudoChat="";
+let audioContext=null;
+let alertaAtivado=false;
 
-  const {data,error}=await db.auth.signInWithPassword({
-   email:$("email").value.trim(),
-   password:$("password").value
+/* Controle do alerta repetido */
+let intervaloAlertaCorrida=null;
+let corridaComAlerta=null;
+let ultimaCorridaAlertada=null;
+let ultimaCorridaCanceladaNotificada=null;
+
+let ultimaCorridaMonitorada=sessionStorage.getItem("nerocar_ultima_corrida_monitorada")||null;
+let ultimaCorridaEncaminhadaNotificada=sessionStorage.getItem("nerocar_ultima_corrida_encaminhada_notificada")||null;
+
+/* =========================================
+   NOTIFICAÇÕES
+========================================= */
+
+function mensagem(texto){
+  document.getElementById("mensagemAcesso").textContent=texto;
+}
+
+function mostrarNotificacao(titulo,texto,tipo=""){
+  const area=document.getElementById("toastContainer");
+  const aviso=document.createElement("div");
+  aviso.className="toast "+tipo;
+
+  const forte=document.createElement("strong");
+  const detalhe=document.createElement("div");
+
+  forte.textContent=titulo;
+  detalhe.textContent=texto;
+
+  aviso.append(forte,detalhe);
+  area.appendChild(aviso);
+
+  setTimeout(()=>{
+    aviso.style.opacity="0";
+    aviso.style.transform="translateY(-8px)";
+    aviso.style.transition="opacity .25s, transform .25s";
+    setTimeout(()=>aviso.remove(),280);
+  },5500);
+}
+
+/* Alerta específico quando o passageiro cancela: reutiliza a sirene já ativada no motorista. */
+function notificarCancelamentoPassageiro(id){
+  if(ultimaCorridaCanceladaNotificada===String(id))return;
+  ultimaCorridaCanceladaNotificada=String(id);
+  mostrarNotificacao(
+    "CORRIDA CANCELADA",
+    "O passageiro cancelou esta corrida.",
+    "erro"
+  );
+  // Usa exatamente o mesmo som de alerta configurado para as chamadas no painel do motorista.
+  tocarBipes();
+}
+
+/* =========================================
+   ALERTA SONORO E VIBRAÇÃO
+========================================= */
+
+
+
+/* =========================================
+   ALERTA SONORO E VIBRAÇÃO - SIRENE
+========================================= */
+
+async function ativarAlertaSonoro(){
+  const btn=document.getElementById("btnAlerta");
+  const status=document.getElementById("statusAlerta");
+
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;
+
+    if(!C){
+      status.textContent="Este navegador não suporta alerta sonoro.";
+      return;
+    }
+
+    if(!audioContext){
+      audioContext=new C();
+    }
+
+    if(audioContext.state==="suspended"){
+      await audioContext.resume();
+    }
+
+    if(audioContext.state!=="running"){
+      status.textContent="Não foi possível iniciar o áudio. Toque novamente.";
+      return;
+    }
+
+    alertaAtivado=true;
+    btn.textContent="SIRENE ATIVADA";
+    btn.style.background="#25884b";
+    btn.style.color="white";
+
+    status.textContent="Sirene ativada! Alertas repetidos a cada 15 segundos.";
+
+    tocarBipes();
+
+    if(corridaAtual&&corridaAtual.status==="pending"){
+      iniciarRepeticaoAlerta(corridaAtual);
+    }
+
+  }catch(e){
+    alertaAtivado=false;
+    status.textContent="Erro ao ativar a sirene. Tente novamente.";
+    console.error("Erro ao ativar áudio:",e);
+  }
+}
+
+function tocarBipes(){
+  if(!alertaAtivado||!audioContext||audioContext.state!=="running")return;
+
+  const agora=audioContext.currentTime;
+  const master=audioContext.createGain();
+  const compressor=audioContext.createDynamicsCompressor();
+
+  master.gain.setValueAtTime(0.9,agora);
+
+  compressor.threshold.setValueAtTime(-12,agora);
+  compressor.knee.setValueAtTime(10,agora);
+  compressor.ratio.setValueAtTime(12,agora);
+  compressor.attack.setValueAtTime(0.003,agora);
+  compressor.release.setValueAtTime(0.15,agora);
+
+  master.connect(compressor);
+  compressor.connect(audioContext.destination);
+
+  const duracao=4.5;
+  const passo=0.18;
+  const quantidade=Math.floor(duracao/passo);
+
+  for(let i=0;i<quantidade;i++){
+    const inicio=agora+i*passo;
+    const oscilador=audioContext.createOscillator();
+    const volume=audioContext.createGain();
+
+    oscilador.type="sawtooth";
+
+    const baixa=650;
+    const alta=1450;
+    const alterna=i%2===0;
+
+    oscilador.frequency.setValueAtTime(
+      alterna?baixa:alta,inicio
+    );
+
+    oscilador.frequency.linearRampToValueAtTime(
+      alterna?alta:baixa,inicio+passo
+    );
+
+    volume.gain.setValueAtTime(0.001,inicio);
+    volume.gain.linearRampToValueAtTime(0.8,inicio+0.025);
+    volume.gain.setValueAtTime(0.8,inicio+passo-0.035);
+    volume.gain.linearRampToValueAtTime(0.001,inicio+passo);
+
+    oscilador.connect(volume);
+    volume.connect(master);
+
+    oscilador.start(inicio);
+    oscilador.stop(inicio+passo+0.01);
+  }
+
+  master.gain.setValueAtTime(0.9,agora+duracao);
+  master.gain.linearRampToValueAtTime(0.001,agora+duracao+0.1);
+
+  if(typeof navigator.vibrate==="function"){
+    navigator.vibrate([500,150,500,150,800,200,500]);
+  }
+}
+
+function iniciarRepeticaoAlerta(c){
+  if(!c||!c.ride_id||c.status!=="pending")return;
+
+  const id=String(c.ride_id);
+
+  if(intervaloAlertaCorrida&&corridaComAlerta===id)return;
+
+  pararRepeticaoAlerta();
+  corridaComAlerta=id;
+
+  if(alertaAtivado){
+    tocarBipes();
+  }
+
+  intervaloAlertaCorrida=setInterval(()=>{
+    if(
+      !corridaAtual||
+      String(corridaAtual.ride_id)!==id||
+      corridaAtual.status!=="pending"
+    ){
+      pararRepeticaoAlerta();
+      return;
+    }
+
+    if(alertaAtivado){
+      tocarBipes();
+    }
+  },5000);
+}
+
+function pararRepeticaoAlerta(){
+  if(intervaloAlertaCorrida){
+    clearInterval(intervaloAlertaCorrida);
+    intervaloAlertaCorrida=null;
+  }
+
+  corridaComAlerta=null;
+
+  if(typeof navigator.vibrate==="function"){
+    navigator.vibrate(0);
+  }
+}
+
+function alertarNovaCorrida(c){
+  if(!c||c.status!=="pending")return;
+
+  const id=String(c.ride_id);
+
+  if(ultimaCorridaAlertada!==id){
+    ultimaCorridaAlertada=id;
+
+    mostrarNotificacao(
+      "NOVA CORRIDA",
+      "Chegou uma solicitação. Confira os dados e aceite ou recuse."
+    );
+
+    if(!alertaAtivado){
+      document.getElementById("statusAlerta").textContent=
+        "Nova corrida recebida! Ative a sirene para ouvir os avisos.";
+    }
+  }
+
+  iniciarRepeticaoAlerta(c);
+}
+
+/* =========================================
+   FIREBASE / KODULAR
+========================================= */
+
+/* =========================================
+   FIREBASE / KODULAR
+========================================= */
+
+async function testarNotificacaoNerocar(){
+  const {data,error}=await db.functions.invoke(
+    "enviar-notificacao-fcm",
+    {body:{}}
+  );
+
+  if(error){
+    alert("Erro no teste: "+error.message);
+    console.error(error);
+    return;
+  }
+
+  alert(JSON.stringify(data));
+}
+
+async function registrarTokenFirebase(token){
+  if(!token||token===tokenFirebaseRecebido)return;
+
+  tokenFirebaseRecebido=token;
+
+  const {data,error}=await db.rpc("registrar_fcm_token",{
+    p_fcm_token:token
   });
 
-  if(error) throw error;
+  if(error){
+    console.error("Erro ao registrar token Firebase:",error.message);
+    tokenFirebaseRecebido="";
+    return;
+  }
 
-  if(!data.user) throw new Error("Não foi possível identificar sua conta.");
+  console.log("Token Firebase registrado com sucesso!");
+}
 
-  await uploadDocuments(data.user);
+function verificarTokenKodular(){
+  try{
+    if(!window.Kodular||
+       typeof window.Kodular.getWebViewString!=="function")return;
 
- }catch(error){
-  console.error(error);
-  showStatus("Não foi possível entrar ou enviar os documentos: "+error.message,true);
- }finally{
-  button.disabled=false;
- }
+    const mensagemKodular=window.Kodular.getWebViewString();
+
+    if(mensagemKodular&&mensagemKodular.startsWith("NEROCAR_TOKEN:")){
+      const token=mensagemKodular.substring("NEROCAR_TOKEN:".length).trim();
+
+      if(token)registrarTokenFirebase(token);
+    }
+
+  }catch(erro){
+    console.error("Erro ao receber token:",erro);
+  }
+}
+
+setInterval(verificarTokenKodular,1000);
+
+/* =========================================
+   CADASTRO E LOGIN
+========================================= */
+
+function selecionarModalidade(tipo){
+ const seletor=document.getElementById("modalidadeVeiculo");
+ if(!seletor||!['carro','moto'].includes(tipo))return;
+ seletor.value=tipo;
+ document.getElementById("escolherCarro").setAttribute("aria-pressed",String(tipo==="carro"));
+ document.getElementById("escolherMoto").setAttribute("aria-pressed",String(tipo==="moto"));
+}
+
+async function cadastrar(){
+  const name=document.getElementById("nome").value.trim();
+  const phone=document.getElementById("whatsapp").value.replace(/\D/g,"");
+  const email=document.getElementById("cadEmail").value.trim();
+  const password=document.getElementById("cadSenha").value;
+  const vehicle_type=document.getElementById("modalidadeVeiculo").value;
+  const vehicle_model=document.getElementById("modelo").value.trim();
+  const vehicle_color=document.getElementById("cor").value.trim();
+  const vehicle_plate=document.getElementById("placa").value.trim().toUpperCase();
+
+  if(!name||!phone||!email||!password||!vehicle_model||!vehicle_color||!vehicle_plate){
+    mensagem("Preencha todos os campos.");
+    return;
+  }
+
+  if(phone.length!==10&&phone.length!==11){
+    mensagem("Informe um WhatsApp válido com DDD (10 ou 11 números).");
+    return;
+  }
+
+  if(password.length<6){
+    mensagem("A senha precisa ter pelo menos 6 caracteres.");
+    return;
+  }
+
+  mensagem("Criando sua conta...");
+
+  try{
+    const {data,error}=await db.auth.signUp({
+      email,
+      password,
+      options:{
+        data:{name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate}
+      }
+    });
+
+    if(error){
+      mensagem("Não foi possível cadastrar: "+error.message);
+      return;
+    }
+
+    if(data.session){
+      mensagem("Cadastro realizado! Entrando na sua conta...");
+      await carregarConta(data.session.user);
+    }else{
+      mensagem("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois faça login.");
+    }
+
+  }catch(e){
+    mensagem("Erro no cadastro: "+e.message);
+  }
+}
+
+async function entrar(){
+  const email=document.getElementById("loginEmail").value.trim();
+  const password=document.getElementById("loginSenha").value;
+
+  if(!email||!password){
+    mensagem("Informe seu e-mail e sua senha.");
+    return;
+  }
+
+  mensagem("Entrando...");
+
+  try{
+    const {data,error}=await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error){
+      const erroLogin=(error.message||"").toLowerCase();
+      if(erroLogin.includes("invalid login credentials") || erroLogin.includes("invalid email or password")){
+        mensagem("");
+        mostrarNotificacao("DADOS INCORRETOS","E-mail ou senha incorretos. Confira os dados e tente novamente.","erro");
+      }else{
+        mensagem("");
+        mostrarNotificacao("NÃO FOI POSSÍVEL ENTRAR",error.message||"Tente novamente.","erro");
+      }
+      return;
+    }
+
+    await carregarConta(data.user);
+
+  }catch(e){
+    mensagem("");
+    mostrarNotificacao("ERRO AO ENTRAR",e.message||"Tente novamente.","erro");
+  }
+}
+
+/* =========================================
+   CARREGAR CONTA DO MOTORISTA
+========================================= */
+
+async function carregarConta(user){
+  document.getElementById("acesso").classList.add("hidden");
+  document.getElementById("conta").classList.remove("hidden");
+
+  const {data,error}=await db.from("drivers")
+    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved")
+    .eq("user_id",user.id)
+    .single();
+
+  if(error){
+    document.getElementById("status").textContent="Não foi possível carregar seu cadastro.";
+    document.getElementById("explicacao").textContent=error.message;
+    return;
+  }
+
+  // Sincroniza o WhatsApp informado no cadastro com a tabela drivers.
+  const telefoneCadastro=(user.user_metadata?.phone||"").replace(/\D/g,"");
+  if(telefoneCadastro && telefoneCadastro.length>=10 && telefoneCadastro.length<=11 && data.phone!==telefoneCadastro){
+    const {error:erroTelefone}=await db.from("drivers")
+      .update({phone:telefoneCadastro})
+      .eq("user_id",user.id);
+    if(erroTelefone) console.error("Não foi possível salvar o WhatsApp do motorista:",erroTelefone);
+    else data.phone=telefoneCadastro;
+  }
+
+  motoristaCompartilha={user_id:user.id,name:data.name,phone:data.phone||telefoneCadastro||"",approved:data.approved===true};
+  const campoDataCompartilha=document.getElementById("dataCompartilha");
+  if(campoDataCompartilha){
+    const agora=new Date();
+    campoDataCompartilha.min=[agora.getFullYear(),String(agora.getMonth()+1).padStart(2,"0"),String(agora.getDate()).padStart(2,"0")].join("-");
+  }
+  await carregarMinhasViagensCompartilha();
+
+  document.getElementById("nomeMotorista").textContent=data.name;
+  const modalidade = data.vehicle_type === "moto" ? "Moto" : "Carro";
+  document.getElementById("veiculoMotorista").textContent=
+    modalidade+" • "+data.vehicle_model+" • "+data.vehicle_color+" • "+data.vehicle_plate;
+
+  await atualizarStatus();
+  iniciarVerificacao();
+}
+
+/* =========================================
+   NEROCAR COMPARTILHA
+========================================= */
+
+async function publicarViagemCompartilhada(){
+  const aviso=document.getElementById("mensagemCompartilhaMotorista");
+  const botao=document.getElementById("btnPublicarCompartilha");
+  const destinoEl=document.getElementById("destinoCompartilha");
+  const dataEl=document.getElementById("dataCompartilha");
+  const horaEl=document.getElementById("horaCompartilha");
+
+  // Deixa qualquer retorno visível dentro do painel e também em aviso flutuante.
+  if(!aviso || !botao || !destinoEl || !dataEl || !horaEl){
+    console.error("NEROCAR COMPARTILHA: campo da publicação não encontrado.");
+    mostrarNotificacao("ERRO NO COMPARTILHA","Não foi possível localizar os campos da publicação.","erro");
+    return;
+  }
+  const informar=(titulo,texto,tipo="erro")=>{
+    aviso.textContent=texto;
+    mostrarNotificacao(titulo,texto,tipo);
+  };
+  const destino=destinoEl.value;
+  const dataSaida=dataEl.value;
+  const horaSaida=horaEl.value;
+
+  if(!motoristaCompartilha){informar("CADASTRO NÃO IDENTIFICADO","Saia da conta e entre novamente para carregar seus dados.");return;}
+  if(motoristaCompartilha.approved!==true){informar("CADASTRO PENDENTE","Seu cadastro precisa estar aprovado pela administração para publicar viagens.");return;}
+  if(!motoristaCompartilha.phone){informar("WHATSAPP NÃO CADASTRADO","Cadastre um WhatsApp válido para receber o contato dos clientes.");return;}
+  if(!destino||!dataSaida||!horaSaida){informar("DADOS INCOMPLETOS","Selecione o destino, a data e o horário.");return;}
+  const partida=new Date(dataSaida+"T"+horaSaida);
+  if(Number.isNaN(partida.getTime())||partida.getTime()<=Date.now()){
+    informar("DATA OU HORÁRIO INVÁLIDO","Escolha uma data e horário futuros.");return;
+  }
+
+  botao.disabled=true;
+  botao.textContent="PUBLICANDO...";
+  aviso.textContent="Enviando sua viagem...";
+  try{
+    const {error}=await db.from("shared_trips").insert({
+      driver_user_id:motoristaCompartilha.user_id,
+      driver_name:motoristaCompartilha.name,
+      driver_phone:motoristaCompartilha.phone.replace(/\D/g,""),
+      destination:destino,
+      departure_date:dataSaida,
+      departure_time:horaSaida,
+      status:"available"
+    });
+    if(error){
+      console.error("Erro completo ao publicar viagem compartilhada:",error);
+      throw new Error([error.message,error.details,error.hint].filter(Boolean).join(" | "));
+    }
+    informar("VIAGEM PUBLICADA","Sua viagem foi publicada e já pode aparecer no mural dos clientes.","sucesso");
+    destinoEl.value="";
+    dataEl.value="";
+    horaEl.value="";
+    await carregarMinhasViagensCompartilha();
+  }catch(e){
+    console.error("Falha ao publicar no Nerocar Compartilha:",e);
+    informar("NÃO FOI POSSÍVEL PUBLICAR",e.message||"Verifique sua conexão e tente novamente.");
+  }finally{
+    botao.disabled=false;
+    botao.textContent="PUBLICAR VIAGEM";
+  }
+}
+window.publicarViagemCompartilhada=publicarViagemCompartilhada;
+
+async function carregarMinhasViagensCompartilha(){
+  const area=document.getElementById("minhasViagensCompartilha");
+  if(!area||!motoristaCompartilha)return;
+  area.textContent="Carregando suas publicações...";
+  const {data,error}=await db.from("shared_trips")
+    .select("id,destination,departure_date,departure_time,status")
+    .eq("driver_user_id",motoristaCompartilha.user_id)
+    .order("departure_date",{ascending:true})
+    .order("departure_time",{ascending:true});
+  if(error){area.textContent="Não foi possível carregar suas publicações: "+error.message;return;}
+  area.replaceChildren();
+  const titulo=document.createElement("h4");titulo.textContent="MINHAS PUBLICAÇÕES";titulo.style.color="#f5c542";area.appendChild(titulo);
+  if(!data||!data.length){const vazio=document.createElement("p");vazio.className="small";vazio.textContent="Você ainda não publicou viagens.";area.appendChild(vazio);return;}
+  data.forEach(v=>{
+    const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;border:1px solid #555;border-radius:10px";
+    const info=document.createElement("p");info.className="small";
+    const [ano,mes,dia]=v.departure_date.split("-");
+    info.textContent=v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5)+" • "+(v.status==="available"?"Disponível":"Retirada");
+    card.appendChild(info);
+    if(v.status==="available"){
+      const b=document.createElement("button");b.className="danger";b.textContent="RETIRAR PUBLICAÇÃO";b.onclick=()=>retirarViagemCompartilhada(v.id);card.appendChild(b);
+    }
+    area.appendChild(card);
+  });
+}
+
+async function retirarViagemCompartilhada(id){
+  if(!confirm("Deseja retirar esta viagem do mural dos clientes?"))return;
+  const aviso=document.getElementById("mensagemCompartilhaMotorista");
+  const {error}=await db.from("shared_trips").update({status:"withdrawn"}).eq("id",id).eq("driver_user_id",motoristaCompartilha.user_id);
+  if(error){aviso.textContent="Não foi possível retirar a publicação: "+error.message;return;}
+  aviso.textContent="Publicação retirada do mural.";
+  await carregarMinhasViagensCompartilha();
+}
+
+/* =========================================
+   SITUAÇÃO NA FILA
+========================================= */
+
+async function atualizarStatus(){
+  const status=document.getElementById("status");
+  const exp=document.getElementById("explicacao");
+  const entrar=document.getElementById("btnEntrarFila");
+  const sair=document.getElementById("btnSairFila");
+
+  entrar.classList.add("hidden");
+  sair.classList.add("hidden");
+
+  status.className="status yellow";
+  status.textContent="Verificando...";
+  exp.textContent="";
+
+  const {data,error}=await db.rpc("meu_status_fila");
+
+  if(error){
+    status.textContent="Erro ao consultar situação";
+    exp.textContent=error.message;
+    return;
+  }
+
+  if(data==="pending"){
+    status.textContent="Aguardando aprovação";
+    exp.textContent="Seu cadastro foi recebido. Aguarde a aprovação do administrador.";
+
+  }else if(data==="rejected"){
+    status.className="status red";
+    status.textContent="Cadastro reprovado";
+    exp.textContent="Entre em contato com a administração da Nerocar.";
+
+  }else if(data==="waiting"){
+    status.className="status green";
+    status.textContent="Você está na fila!";
+    exp.textContent="Aguarde sua vez para receber uma corrida.";
+    sair.classList.remove("hidden");
+
+  }else if(data==="busy"){
+    status.className="status yellow";
+    status.textContent="Você está ocupado";
+    exp.textContent="Você possui uma corrida em andamento.";
+
+  }else if(data==="outside"){
+    status.textContent="Fora da fila";
+    exp.textContent="Quando quiser receber corridas, clique no botão abaixo.";
+    entrar.classList.remove("hidden");
+
+  }else{
+    status.textContent="Cadastro não encontrado";
+    exp.textContent="Entre em contato com a administração.";
+  }
+
+  await atualizarPosicaoFila();
+}
+
+async function atualizarPosicaoFila(){
+  const bloco=document.getElementById("posicaoFila");
+
+  try{
+    const {data,error}=await db.rpc("minha_posicao_fila");
+
+    if(error)throw error;
+
+    const item=Array.isArray(data)?data[0]:data;
+
+    if(!item||item.situacao!=="waiting"||item.posicao==null){
+      bloco.classList.add("hidden");
+      return;
+    }
+
+    bloco.classList.remove("hidden");
+
+    document.getElementById("numeroPosicao").textContent=item.posicao+"º";
+    document.getElementById("detalhePosicao").textContent=
+      "Você está na posição "+item.posicao+" de "+item.total+" motorista(s) na fila.";
+
+  }catch(e){
+    bloco.classList.add("hidden");
+    console.error(e);
+
+    document.getElementById("mensagemFila").textContent=
+      "Não foi possível atualizar sua posição na fila: "+e.message;
+  }
+}
+
+async function entrarFila(){
+  const b=document.getElementById("btnEntrarFila");
+  const m=document.getElementById("mensagemFila");
+
+  b.disabled=true;
+  m.textContent="Entrando na fila...";
+
+  const {data,error}=await db.rpc("entrar_na_fila");
+
+  b.disabled=false;
+
+  if(error){
+    m.textContent="Não foi possível entrar: "+error.message;
+    return;
+  }
+
+  m.textContent=data;
+  await atualizarStatus();
+}
+
+async function sairFila(){
+  const b=document.getElementById("btnSairFila");
+  const m=document.getElementById("mensagemFila");
+
+  b.disabled=true;
+  m.textContent="Saindo da fila...";
+
+  const {data,error}=await db.rpc("sair_da_fila");
+
+  b.disabled=false;
+
+  if(error){
+    m.textContent="Não foi possível sair: "+error.message;
+    return;
+  }
+
+  m.textContent=data;
+  await atualizarStatus();
+}
+
+/* =========================================
+   CONTADOR DO PRAZO DA CORRIDA
+========================================= */
+
+function atualizarContadorMotorista(){
+  const caixa=document.getElementById("contadorPrazoMotorista");
+
+  if(!corridaAtual){
+    caixa.classList.add("hidden");
+    return;
+  }
+
+  // Ao avisar que chegou, a previsão deixa de ser necessária para os dois lados.
+  const chaveChegada="nerocar_cheguei_"+String(corridaAtual.ride_id);
+  if(sessionStorage.getItem(chaveChegada)==="1"){
+    caixa.classList.add("hidden");
+    return;
+  }
+
+  const legenda=document.getElementById("legendaPrazoMotorista");
+  const tempo=document.getElementById("tempoRestanteMotorista");
+  const detalhe=document.getElementById("textoPrazoMotorista");
+
+  if(corridaAtual.status==="accepted"){
+    caixa.classList.remove("hidden","encerrado");
+    caixa.classList.add("aceita");
+
+    legenda.textContent="PREVISÃO DE CHEGADA";
+
+    const prazo=corridaAtual.arrival_deadline_at;
+
+    if(!prazo){
+      tempo.textContent="--:--";
+      detalhe.textContent="Aguardando previsão de chegada.";
+      return;
+    }
+
+    const restante=Math.max(0,Math.ceil((new Date(prazo).getTime()-Date.now())/1000));
+    const minutos=Math.floor(restante/60);
+    const segundos=restante%60;
+
+    tempo.textContent=String(minutos).padStart(2,"0")+":"+String(segundos).padStart(2,"0");
+
+    if(restante>0){
+      detalhe.textContent="Estamos acompanhando seu tempo de chegada ao passageiro.";
+    }else{
+      caixa.classList.add("encerrado");
+      legenda.textContent="TEMPO DE CHEGADA ESGOTADO";
+      tempo.textContent="00:00";
+      detalhe.textContent="ATENÇÃO: sua previsão de chegada foi ultrapassada!";
+    }
+
+    return;
+  }
+
+  caixa.classList.remove("aceita");
+
+  if(corridaAtual.status!=="pending"){
+    caixa.classList.add("hidden");
+    return;
+  }
+
+  caixa.classList.remove("hidden","encerrado");
+  legenda.textContent="TEMPO PARA ACEITAR A CORRIDA";
+
+  const atribuidoEm=corridaAtual.assigned_at;
+
+  if(!atribuidoEm){
+    tempo.textContent="--:--";
+    detalhe.textContent="Aguardando atualização do prazo.";
+    return;
+  }
+
+  const inicio=new Date(atribuidoEm).getTime();
+
+  if(!Number.isFinite(inicio)){
+    tempo.textContent="--:--";
+    detalhe.textContent="Aguardando atualização do prazo.";
+    return;
+  }
+
+  const restante=Math.max(0,30-Math.floor((Date.now()-inicio)/1000));
+
+  tempo.textContent="00:"+String(restante).padStart(2,"0");
+
+  if(restante>0){
+    detalhe.textContent="Aceite a corrida antes que o prazo termine.";
+  }else{
+    caixa.classList.add("encerrado");
+    legenda.textContent="PRAZO ENCERRADO";
+    detalhe.textContent="Aguarde o encaminhamento automático ao próximo motorista.";
+  }
+}
+
+function iniciarContadorMotorista(){
+  if(intervaloContadorMotorista)clearInterval(intervaloContadorMotorista);
+
+  atualizarContadorMotorista();
+
+  intervaloContadorMotorista=setInterval(atualizarContadorMotorista,250);
+}
+
+/* =========================================
+   EXIBIR CORRIDA
+========================================= */
+
+function mostrarCorrida(c){
+  const mudou=!corridaAtual||String(corridaAtual.ride_id)!==String(c.ride_id);
+
+  corridaAtual=c;
+
+  /* Mantém o alerta ativo enquanto a corrida estiver pendente */
+  if(c.status==="pending"){
+    alertarNovaCorrida(c);
+  }else{
+    pararRepeticaoAlerta(c);
+  }
+
+  atualizarContadorMotorista();
+
+  if(c.ride_id){
+    ultimaCorridaMonitorada=String(c.ride_id);
+    sessionStorage.setItem("nerocar_ultima_corrida_monitorada",String(c.ride_id));
+  }
+
+  document.getElementById("painelCorrida").classList.remove("hidden");
+  document.body.classList.add("modo-corrida");
+
+  if(!intervaloContadorMotorista)iniciarContadorMotorista();
+
+  document.getElementById("passageiro").textContent=c.passenger_name||"Não informado";
+  document.getElementById("origem").textContent=c.pickup_address||"Não informado";
+  document.getElementById("referencia").textContent=c.reference_point||"Não informada";
+
+  document.getElementById("valorCorrida").textContent=
+    Number(c.fare||18).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+
+  const pendente=c.status==="pending";
+  const aceita=c.status==="accepted";
+
+  document.getElementById("avisoCorrida").textContent=
+    pendente?"Nova corrida aguardando sua resposta!":"Corrida aceita. Boa viagem!";
+
+  document.getElementById("btnAceitar").classList.toggle("hidden",!pendente);
+  document.getElementById("btnRecusar").classList.toggle("hidden",!pendente);
+  document.getElementById("tempoChegadaBox").classList.add("hidden");
+  fecharModalTempo();
+
+  if(mudou)document.getElementById("tempoChegada").value="";
+
+  document.getElementById("btnFinalizar").classList.toggle("hidden",!aceita);
+  document.getElementById("btnAvisarChegada").classList.toggle("hidden",!aceita);
+  document.getElementById("btnCancelarCorrida").classList.toggle("hidden",!aceita);
+
+  const avisoJaEnviado=sessionStorage.getItem("nerocar_cheguei_"+String(c.ride_id))==="1";
+  const btnChegada=document.getElementById("btnAvisarChegada");
+  btnChegada.disabled=avisoJaEnviado;
+  btnChegada.textContent=avisoJaEnviado?"✓ PASSAGEIRO AVISADO":"🔔 AVISAR PASSAGEIRO: CHEGUEI";
+
+  document.getElementById("chatArea").classList.remove("hidden");
+
+  if(mudou){
+    ultimoConteudoChat="";
+    document.getElementById("listaMensagens").innerHTML=
+      '<div class="chat-vazio">Carregando mensagens...</div>';
+
+    carregarMensagens();
+  }
+}
+
+function esconderCorrida(){
+  pararRepeticaoAlerta();
+
+  corridaAtual=null;
+
+  document.body.classList.remove("modo-corrida");
+
+  document.getElementById("painelCorrida").classList.add("hidden");
+  document.getElementById("contadorPrazoMotorista").classList.add("hidden");
+
+  if(intervaloContadorMotorista){
+    clearInterval(intervaloContadorMotorista);
+    intervaloContadorMotorista=null;
+  }
+
+  document.getElementById("chatArea").classList.add("hidden");
+  document.getElementById("btnCancelarCorrida").classList.add("hidden");
+
+  ultimoConteudoChat="";
+}
+
+/* =========================================
+   VERIFICAÇÃO DA CORRIDA, PRAZO E ENCAMINHAMENTO
+========================================= */
+
+async function verificarCorrida(){
+  if(consultando)return;
+
+  consultando=true;
+
+  try{
+    const corridaAnterior=corridaAtual;
+
+    const idAnterior=(corridaAnterior&&corridaAnterior.ride_id)
+      ?String(corridaAnterior.ride_id)
+      :(ultimaCorridaMonitorada||sessionStorage.getItem("nerocar_ultima_corrida_monitorada"));
+
+    const {data,error}=await db.rpc("minha_corrida_ativa");
+
+    if(error)throw error;
+
+    if(data&&data.success&&data.ride_id){
+
+      if(data.status==="cancelled"){
+        pararRepeticaoAlerta();
+
+        notificarCancelamentoPassageiro(data.ride_id);
+
+        document.getElementById("mensagemCorrida").textContent=
+          "O passageiro cancelou a corrida.";
+
+        esconderCorrida();
+
+        ultimaCorridaMonitorada=null;
+        sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
+
+        await atualizarStatus();
+        return;
+      }
+
+      mostrarCorrida(data);
+
+    }else{
+
+      if(idAnterior){
+        const {data:resultadoEncaminhamento,error:erroEncaminhamento}=await db.rpc(
+          "verificar_encaminhamento_corrida_motorista",
+          {p_corrida_id:idAnterior}
+        );
+
+        if(erroEncaminhamento){
+          document.getElementById("mensagemFila").textContent=
+            "Erro ao verificar o encaminhamento: "+erroEncaminhamento.message;
+
+        }else if(resultadoEncaminhamento&&resultadoEncaminhamento.success&&resultadoEncaminhamento.forwarded){
+
+          if(ultimaCorridaEncaminhadaNotificada!==idAnterior){
+            mostrarNotificacao(
+              "PRAZO ENCERRADO",
+              "O tempo para aceitar terminou. A corrida foi encaminhada ao próximo motorista da fila.",
+              "erro"
+            );
+
+            ultimaCorridaEncaminhadaNotificada=idAnterior;
+
+            sessionStorage.setItem(
+              "nerocar_ultima_corrida_encaminhada_notificada",
+              idAnterior
+            );
+          }
+
+          document.getElementById("mensagemFila").textContent=
+            "O prazo para aceitar terminou. A corrida foi encaminhada ao próximo motorista.";
+
+          ultimaCorridaMonitorada=null;
+          sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
+
+          await atualizarStatus();
+
+        }else{
+
+          const {data:resultado,error:erroStatus}=await db.rpc(
+            "verificar_cancelamento_corrida_motorista",
+            {p_corrida_id:idAnterior}
+          );
+
+          if(erroStatus){
+            document.getElementById("mensagemFila").textContent=
+              "Erro ao verificar cancelamento: "+erroStatus.message;
+
+          }else if(resultado&&resultado.success&&resultado.status==="cancelled"){
+
+            notificarCancelamentoPassageiro(idAnterior);
+
+            document.getElementById("mensagemFila").textContent=
+              "O passageiro cancelou a corrida.";
+
+            ultimaCorridaMonitorada=null;
+            sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
+
+            await atualizarStatus();
+          }
+        }
+      }
+
+      esconderCorrida();
+    }
+
+  }catch(e){
+    document.getElementById("mensagemCorrida").textContent=
+      "Erro ao verificar corrida: "+e.message;
+
+  }finally{
+    consultando=false;
+  }
+}
+
+/* =========================================
+   TRATAMENTO SEGURO DE MENSAGENS E LINKS
+========================================= */
+
+function escaparHTML(texto){
+  return String(texto??"").replace(/[&<>"']/g,function(caractere){
+    return {
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#039;"
+    }[caractere];
+  });
+}
+
+function formatarMensagem(texto){
+  let conteudo=String(texto??"");
+
+  conteudo=conteudo
+    .replace(/&amp;/gi,"&")
+    .replace(/&quot;/gi,'"')
+    .replace(/&#39;|&apos;/gi,"'");
+
+  conteudo=conteudo.replace(
+    /<a\b[^>]*href\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*>/gi,
+    "$1"
+  );
+
+  conteudo=conteudo.replace(/<\/?a\b[^>]*>/gi," ");
+
+  const regex=/(?:https?:\/\/)?(?:www\.)?google\.com\/maps[^\s"'<>]*|https?:\/\/maps\.app\.goo\.gl\/[^\s"'<>]*|https?:\/\/goo\.gl\/maps\/[^\s"'<>]*/gi;
+
+  let resultado="";
+  let inicio=0;
+  let encontrado;
+
+  while((encontrado=regex.exec(conteudo))!==null){
+    let antes=conteudo.slice(inicio,encontrado.index);
+
+    antes=antes
+      .replace(/\b(?:href|target|rel|aria-label)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi,"")
+      .replace(/[<>]/g,"");
+
+    resultado+=escaparHTML(antes);
+
+    let link=encontrado[0];
+    let pontuacao="";
+
+    while(/[.,!?;:)\]]$/.test(link)){
+      pontuacao=link.slice(-1)+pontuacao;
+      link=link.slice(0,-1);
+    }
+
+    let href=link;
+
+    if(!/^https?:\/\//i.test(href)){
+      href="https://"+href;
+    }
+
+    try{
+      const url=new URL(href);
+      const host=url.hostname.toLowerCase();
+
+      const dominioPermitido=
+        url.protocol==="https:"&&(
+          host==="google.com"||
+          host.endsWith(".google.com")||
+          host==="maps.app.goo.gl"||
+          host==="goo.gl"
+        );
+
+      const caminhoPermitido=
+        host==="maps.app.goo.gl"||
+        host==="goo.gl"||
+        url.pathname.startsWith("/maps");
+
+      if(dominioPermitido&&caminhoPermitido){
+        resultado+=
+          '<a class="link-localizacao" href="'+
+          escaparHTML(url.href)+
+          '" target="_blank" rel="noopener noreferrer">'+
+          '📍 ABRIR LOCALIZAÇÃO NO GOOGLE MAPS'+
+          '</a>';
+      }else{
+        resultado+=escaparHTML(link);
+      }
+
+    }catch(e){
+      resultado+=escaparHTML(link);
+    }
+
+    resultado+=escaparHTML(pontuacao);
+    inicio=regex.lastIndex;
+  }
+
+  let restante=conteudo.slice(inicio);
+
+  restante=restante
+    .replace(/\b(?:href|target|rel|aria-label)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi,"")
+    .replace(/[<>]/g,"");
+
+  resultado+=escaparHTML(restante);
+
+  return resultado.replace(/\r?\n/g,"<br>");
+}
+
+/* =========================================
+   CHAT
+========================================= */
+
+async function carregarMensagens(){
+  if(!corridaAtual||carregandoChat)return;
+
+  const id=corridaAtual.ride_id;
+  carregandoChat=true;
+
+  try{
+    const {data,error}=await db.rpc(
+      "listar_mensagens_corrida",
+      {p_corrida_id:id}
+    );
+
+    if(error)throw error;
+
+    if(!corridaAtual||corridaAtual.ride_id!==id)return;
+
+    const msgs=Array.isArray(data)?data:[];
+
+    // Recebe pelo mesmo chat o aviso especial enviado quando o passageiro cancela.
+    const avisoCancelamentoEncontrado=msgs.some(m=>
+      m.sender_role==="passenger" && String(m.message||"").includes("NEROCAR_AVISO_CANCELAMENTO_PASSAGEIRO")
+    );
+    if(avisoCancelamentoEncontrado){
+      notificarCancelamentoPassageiro(id);
+    }
+
+    // Também reconhece o aviso caso a página seja recarregada ou aberta novamente.
+    const avisoChegadaEncontrado=msgs.some(m=>
+      m.sender_role==="driver" && String(m.message||"").includes("NEROCAR_AVISO_CHEGUEI")
+    );
+    if(avisoChegadaEncontrado){
+      sessionStorage.setItem("nerocar_cheguei_"+String(id),"1");
+      atualizarContadorMotorista();
+    }
+
+    const assinatura=msgs.map(m=>
+      [m.id,m.sender_role,m.message,m.created_at].join("|")
+    ).join("||");
+
+    if(assinatura===ultimoConteudoChat)return;
+
+    ultimoConteudoChat=assinatura;
+
+    const lista=document.getElementById("listaMensagens");
+    lista.innerHTML="";
+
+    if(!msgs.length){
+      const v=document.createElement("div");
+      v.className="chat-vazio";
+      v.textContent="Nenhuma mensagem ainda. Você pode iniciar a conversa.";
+      lista.appendChild(v);
+      return;
+    }
+
+    msgs.forEach(m=>{
+      const item=document.createElement("div");
+      const sou=m.sender_role==="driver";
+
+      item.className="chat-mensagem "+(sou?"motorista":"passageiro");
+
+      const autor=document.createElement("div");
+      autor.className="chat-autor";
+      autor.textContent=sou?"Você":"Passageiro";
+
+      const txt=document.createElement("div");
+      txt.innerHTML=formatarMensagem(m.message||"");
+
+      const hora=document.createElement("div");
+      hora.className="chat-hora";
+
+      hora.textContent=m.created_at
+        ?new Date(m.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})
+        :"";
+
+      item.append(autor,txt,hora);
+      lista.appendChild(item);
+    });
+
+    lista.scrollTop=lista.scrollHeight;
+
+  }catch(e){
+    const erroMensagem=String(e?.message||e);
+
+    if(erroMensagem.toLowerCase().includes("motorista não autorizado")){
+      try{
+        const {data:resultadoEncaminhamento,error:erroEncaminhamento}=await db.rpc(
+          "verificar_encaminhamento_corrida_motorista",
+          {p_corrida_id:id}
+        );
+
+        if(!erroEncaminhamento&&resultadoEncaminhamento&&resultadoEncaminhamento.success&&resultadoEncaminhamento.forwarded){
+
+          if(ultimaCorridaEncaminhadaNotificada!==String(id)){
+            mostrarNotificacao(
+              "PRAZO ENCERRADO",
+              "O tempo para aceitar terminou. A corrida foi encaminhada ao próximo motorista da fila.",
+              "erro"
+            );
+
+            ultimaCorridaEncaminhadaNotificada=String(id);
+
+            sessionStorage.setItem(
+              "nerocar_ultima_corrida_encaminhada_notificada",
+              String(id)
+            );
+          }
+
+          document.getElementById("mensagemFila").textContent=
+            "O prazo para aceitar terminou. A corrida foi encaminhada ao próximo motorista.";
+
+          ultimaCorridaMonitorada=null;
+          sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
+
+          esconderCorrida();
+          await atualizarStatus();
+
+        }else{
+          document.getElementById("statusChat").textContent=
+            "Esta corrida não está mais atribuída à sua conta.";
+        }
+
+      }catch(erroVerificacao){
+        document.getElementById("statusChat").textContent=
+          "Não foi possível confirmar o encaminhamento: "+erroVerificacao.message;
+      }
+
+    }else{
+      document.getElementById("statusChat").textContent=
+        "Erro ao carregar mensagens: "+erroMensagem;
+    }
+
+  }finally{
+    carregandoChat=false;
+  }
+}
+
+async function enviarMensagem(){
+  if(!corridaAtual||enviandoChat)return;
+
+  const campo=document.getElementById("textoMensagem");
+  const btn=document.getElementById("btnEnviarMensagem");
+  const status=document.getElementById("statusChat");
+  const texto=campo.value.trim();
+
+  if(!texto){
+    status.textContent="Digite uma mensagem antes de enviar.";
+    return;
+  }
+
+  const id=corridaAtual.ride_id;
+
+  enviandoChat=true;
+  btn.disabled=true;
+  status.textContent="Enviando mensagem...";
+
+  try{
+    const {data,error}=await db.rpc("enviar_mensagem_corrida",{
+      p_corrida_id:id,
+      p_mensagem:texto
+    });
+
+    if(error)throw error;
+
+    if(!data||!data.success){
+      throw new Error(data?.message||"Não foi possível enviar a mensagem.");
+    }
+
+    campo.value="";
+    status.textContent="Mensagem enviada.";
+
+    ultimoConteudoChat="";
+    await carregarMensagens();
+
+  }catch(e){
+    status.textContent="Erro ao enviar: "+e.message;
+
+  }finally{
+    enviandoChat=false;
+    btn.disabled=false;
+  }
+}
+
+/* =========================================
+   RECUSAR CORRIDA
+========================================= */
+
+async function responderCorrida(funcao){
+  if(!corridaAtual)return;
+
+  const id=corridaAtual.ride_id;
+
+  const b1=document.getElementById("btnAceitar");
+  const b2=document.getElementById("btnRecusar");
+  const mf=document.getElementById("mensagemFila");
+  const mc=document.getElementById("mensagemCorrida");
+
+  b1.disabled=true;
+  b2.disabled=true;
+
+  mc.textContent="Enviando resposta...";
+
+  try{
+    const {data,error}=await db.rpc(funcao,{
+      p_corrida_id:id
+    });
+
+    if(error)throw error;
+
+    if(!data||!data.success){
+      throw new Error(data?.message||"Não foi possível responder.");
+    }
+
+    if(funcao==="recusar_corrida"){
+      pararRepeticaoAlerta();
+
+      mf.textContent=data.reassigned
+        ?"Corrida recusada. Chamada encaminhada ao próximo motorista da fila."
+        :"Corrida recusada. Não há outro motorista disponível no momento.";
+
+      mostrarNotificacao(
+        "CORRIDA RECUSADA",
+        data.reassigned
+          ?"Chamada encaminhada ao próximo motorista da fila."
+          :"Não há outro motorista disponível no momento.",
+        "erro"
+      );
+
+      esconderCorrida();
+      await atualizarStatus();
+
+    }else{
+      mc.textContent=data.message||"Corrida aceita com sucesso.";
+
+      mostrarNotificacao(
+        "CORRIDA ACEITA",
+        "Você confirmou o atendimento. Boa viagem!",
+        "sucesso"
+      );
+
+      await verificarCorrida();
+      await atualizarStatus();
+    }
+
+  }catch(e){
+    mc.textContent="Erro: "+e.message;
+
+    mostrarNotificacao(
+      "NÃO FOI POSSÍVEL RESPONDER",
+      e.message,
+      "erro"
+    );
+
+  }finally{
+    b1.disabled=false;
+    b2.disabled=false;
+  }
+}
+
+/* Janela de escolha do tempo: abre somente após o motorista tocar em ACEITAR */
+function abrirModalTempo(){
+  if(!corridaAtual || corridaAtual.status!=="pending") return;
+  document.getElementById("modalTempoChegada").classList.remove("hidden");
+}
+function fecharModalTempo(){
+  document.getElementById("modalTempoChegada").classList.add("hidden");
+}
+
+/* =========================================
+   ACEITAR CORRIDA
+========================================= */
+
+async function aceitarCorrida(minutosEscolhidos){
+  if(!corridaAtual)return;
+
+  const minutos=Number(minutosEscolhidos);
+  const temposPermitidos=[5,6,8,10,12,15];
+  if(!temposPermitidos.includes(minutos)){
+    mostrarNotificacao("TEMPO INVÁLIDO","Escolha uma das opções disponíveis.","erro");
+    return;
+  }
+  fecharModalTempo();
+
+  const id=corridaAtual.ride_id;
+
+  const b1=document.getElementById("btnAceitar");
+  const b2=document.getElementById("btnRecusar");
+  const mc=document.getElementById("mensagemCorrida");
+
+  b1.disabled=true;
+  b2.disabled=true;
+
+  mc.textContent="Confirmando corrida...";
+
+  try{
+    const {data,error}=await db.rpc("aceitar_corrida",{
+      p_corrida_id:id,
+      p_tempo_estimado_minutos:minutos
+    });
+
+    if(error)throw error;
+
+    if(!data||!data.success){
+      throw new Error(data?.message||"Não foi possível aceitar.");
+    }
+
+    /* O alerta repetido para imediatamente após a aceitação */
+    pararRepeticaoAlerta();
+
+    mc.textContent=data.message;
+
+    mostrarNotificacao(
+      "CORRIDA ACEITA",
+      "Previsão de chegada: "+minutos+" minutos.",
+      "sucesso"
+    );
+
+    await verificarCorrida();
+    await atualizarStatus();
+
+  }catch(e){
+    mc.textContent="Erro: "+e.message;
+
+    mostrarNotificacao(
+      "NÃO FOI POSSÍVEL ACEITAR",
+      e.message,
+      "erro"
+    );
+
+  }finally{
+    b1.disabled=false;
+    b2.disabled=false;
+  }
+}
+
+async function recusarCorrida(){
+  await responderCorrida("recusar_corrida");
+}
+
+/* =========================================
+   AVISAR PASSAGEIRO QUE O MOTORISTA CHEGOU
+========================================= */
+
+async function avisarChegada(){
+  if(!corridaAtual || corridaAtual.status!=="accepted")return;
+
+  const id=String(corridaAtual.ride_id);
+  const btn=document.getElementById("btnAvisarChegada");
+  const status=document.getElementById("mensagemCorrida");
+  const chave="nerocar_cheguei_"+id;
+
+  if(sessionStorage.getItem(chave)==="1"){
+    mostrarNotificacao("AVISO JÁ ENVIADO","O passageiro já foi avisado nesta corrida.","sucesso");
+    return;
+  }
+
+  btn.disabled=true;
+  btn.textContent="ENVIANDO AVISO...";
+  status.textContent="Avisando o passageiro que você chegou...";
+
+  try{
+    const {data,error}=await db.rpc("enviar_mensagem_corrida",{
+      p_corrida_id:corridaAtual.ride_id,
+      p_mensagem:"🚨 NEROCAR_AVISO_CHEGUEI 🚨 O motorista chegou ao local de embarque! Dirija-se ao veículo, por favor."
+    });
+
+    if(error)throw error;
+    if(!data || !data.success){
+      throw new Error(data?.message||"Não foi possível avisar o passageiro.");
+    }
+
+    sessionStorage.setItem(chave,"1");
+    atualizarContadorMotorista();
+    btn.textContent="✓ PASSAGEIRO AVISADO";
+    status.textContent="Aviso enviado ao passageiro.";
+    mostrarNotificacao(
+      "PASSAGEIRO AVISADO",
+      "A mensagem de chegada foi enviada para a conversa da corrida.",
+      "sucesso"
+    );
+
+    ultimoConteudoChat="";
+    await carregarMensagens();
+
+  }catch(e){
+    btn.disabled=false;
+    btn.textContent="🔔 AVISAR PASSAGEIRO: CHEGUEI";
+    status.textContent="Erro ao avisar o passageiro: "+e.message;
+    mostrarNotificacao("ERRO AO ENVIAR AVISO",e.message,"erro");
+  }
+}
+
+/* =========================================
+   CANCELAR CORRIDA
+========================================= */
+
+async function cancelarCorridaMotorista(){
+  if(!corridaAtual||corridaAtual.status!=="accepted")return;
+
+  const id=corridaAtual.ride_id;
+
+  if(!confirm("Tem certeza que deseja cancelar esta corrida? Ela será encaminhada ao próximo motorista disponível na fila.")){
+    return;
+  }
+
+  const btn=document.getElementById("btnCancelarCorrida");
+
+  btn.disabled=true;
+
+  document.getElementById("mensagemCorrida").textContent=
+    "Cancelando e procurando o próximo motorista...";
+
+  try{
+    const {data,error}=await db.rpc(
+      "cancelar_corrida_motorista",
+      {p_corrida_id:id}
+    );
+
+    if(error)throw error;
+
+    if(!data||!data.success){
+      throw new Error(data?.message||"Não foi possível cancelar a corrida.");
+    }
+
+    esconderCorrida();
+
+    if(data.reassigned){
+      mostrarNotificacao(
+        "CORRIDA ENCAMINHADA",
+        "Você cancelou o atendimento. A corrida foi enviada ao próximo motorista.",
+        "sucesso"
+      );
+
+      document.getElementById("mensagemFila").textContent=
+        "Corrida encaminhada ao próximo motorista da fila.";
+
+    }else{
+      mostrarNotificacao(
+        "CORRIDA CANCELADA",
+        data.message||"Não há outro motorista disponível.",
+        "erro"
+      );
+
+      document.getElementById("mensagemFila").textContent=
+        data.message||"Não há outro motorista disponível.";
+    }
+
+    await atualizarStatus();
+
+  }catch(e){
+    document.getElementById("mensagemCorrida").textContent=
+      "Erro ao cancelar: "+e.message;
+
+    mostrarNotificacao("ERRO AO CANCELAR",e.message,"erro");
+
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+/* =========================================
+   FINALIZAR CORRIDA
+========================================= */
+
+async function finalizarCorrida(){
+  if(!corridaAtual)return;
+
+  const btn=document.getElementById("btnFinalizar");
+
+  btn.disabled=true;
+
+  document.getElementById("mensagemCorrida").textContent=
+    "Finalizando corrida...";
+
+  try{
+    const {data,error}=await db.rpc(
+      "finalizar_corrida",
+      {p_corrida_id:corridaAtual.ride_id}
+    );
+
+    if(error)throw error;
+
+    if(!data||!data.success){
+      throw new Error(data?.message||"Não foi possível finalizar.");
+    }
+
+    document.getElementById("mensagemCorrida").textContent=data.message;
+
+    mostrarNotificacao(
+      "CORRIDA FINALIZADA",
+      "Atendimento concluído com sucesso.",
+      "sucesso"
+    );
+
+    esconderCorrida();
+    await atualizarStatus();
+
+  }catch(e){
+    document.getElementById("mensagemCorrida").textContent=
+      "Erro: "+e.message;
+
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+/* =========================================
+   INICIAR MONITORAMENTO
+========================================= */
+
+function iniciarVerificacao(){
+  if(verificacaoTimer)clearInterval(verificacaoTimer);
+  if(chatTimer)clearInterval(chatTimer);
+  if(filaTimer)clearInterval(filaTimer);
+
+  verificarCorrida();
+  atualizarPosicaoFila();
+
+  verificacaoTimer=setInterval(verificarCorrida,5000);
+  chatTimer=setInterval(carregarMensagens,4000);
+  filaTimer=setInterval(atualizarPosicaoFila,5000);
+}
+
+/* =========================================
+   SAIR DA CONTA
+========================================= */
+
+async function sairConta(){
+  if(verificacaoTimer)clearInterval(verificacaoTimer);
+  if(chatTimer)clearInterval(chatTimer);
+  if(filaTimer)clearInterval(filaTimer);
+
+  pararRepeticaoAlerta();
+
+  if(intervaloContadorMotorista){
+    clearInterval(intervaloContadorMotorista);
+    intervaloContadorMotorista=null;
+  }
+
+  await db.auth.signOut();
+  location.reload();
+}
+
+/* =========================================
+   ENVIO DO CHAT COM ENTER
+========================================= */
+
+document.getElementById("textoMensagem").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+    e.preventDefault();
+    enviarMensagem();
+  }
+});
+
+/* =========================================
+   RESTAURAR SESSÃO DO MOTORISTA
+========================================= */
+
+db.auth.getSession().then(async({data,error})=>{
+  if(error){
+    console.error("Erro ao recuperar sessão:",error);
+    return;
+  }
+
+  if(data.session){
+    await carregarConta(data.session.user);
+  }
 });
 </script>
 
