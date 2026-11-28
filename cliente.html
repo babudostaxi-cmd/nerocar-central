@@ -1494,12 +1494,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
   </div>
 
-  <section id="areaCompartilhaCliente" style="margin:18px 14px;padding:18px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff">
-    <div style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</div>
-    <h2 style="margin:8px 0;color:#fff">Nerocar Compartilha</h2>
-    <p style="color:#ccc;font-size:14px">Veja motoristas que já vão viajar para outras cidades. Escolha uma viagem e combine diretamente com o motorista pelo WhatsApp.</p>
-    <button type="button" onclick="carregarViagensCompartilhadasCliente()" style="padding:11px 16px;border:0;border-radius:9px;background:#e9b82e;color:#171717;font-weight:800">ATUALIZAR VIAGENS</button>
-    <div id="listaViagensCompartilhadasCliente" style="margin-top:14px" aria-live="polite">Carregando viagens disponíveis...</div>
+  <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
+    <details id="detalhesCompartilhaCliente">
+      <summary style="list-style:none;cursor:pointer;padding:18px;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
+        <span style="font-size:22px;font-weight:800;color:#fff">Nerocar Compartilha <span style="float:right;color:#f5c542;font-size:16px">⌄</span></span>
+        <span style="color:#ccc;font-size:14px;line-height:1.5">Veja motoristas que já vão viajar para outras cidades. Escolha uma viagem e combine diretamente com o motorista pelo WhatsApp.</span>
+        <span style="color:#f5c542;font-size:12px;font-weight:800">TOQUE PARA VER AS VIAGENS</span>
+      </summary>
+      <div id="listaViagensCompartilhadasCliente" style="padding:0 18px 18px" aria-live="polite">Carregando viagens disponíveis...</div>
+    </details>
   </section>
 
   <section id="telaPagamento" class="escondido">
@@ -1812,6 +1816,8 @@ function escaparHTML(valor){
    MURAL NEROCAR COMPARTILHA
 ========================================= */
 
+let intervaloAtualizacaoCompartilhaCliente=null;
+
 async function carregarViagensCompartilhadasCliente(){
  const area=document.getElementById("listaViagensCompartilhadasCliente");
  if(!area)return;
@@ -1892,6 +1898,10 @@ async function carregarPerfil(user){
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
  mostrarAreaAutenticada();
  await carregarViagensCompartilhadasCliente();
+ if(intervaloAtualizacaoCompartilhaCliente)clearInterval(intervaloAtualizacaoCompartilhaCliente);
+ intervaloAtualizacaoCompartilhaCliente=setInterval(()=>{
+  if(!document.hidden)carregarViagensCompartilhadasCliente();
+ },60000);
 
  await carregarCobrancaPendente();
 }
