@@ -288,7 +288,7 @@ header h2{font-size:18px}
   <input id="dataCompartilha" type="date" style="width:100%;padding:12px;margin:8px 0 12px">
   <label for="horaCompartilha" class="small">Horário da saída</label>
   <input id="horaCompartilha" type="time" style="width:100%;padding:12px;margin:8px 0 12px">
-  <button id="btnPublicarCompartilha" class="primary" onclick="publicarViagemCompartilhada()">PUBLICAR VIAGEM</button>
+  <button type="button" id="btnPublicarCompartilha" class="primary" onclick="window.publicarViagemCompartilhada()">PUBLICAR VIAGEM</button>
   <p id="mensagemCompartilhaMotorista" class="small" aria-live="polite"></p>
   <div id="minhasViagensCompartilha" style="margin-top:12px"></div>
 </details>
@@ -834,20 +834,38 @@ async function carregarConta(user){
 ========================================= */
 
 async function publicarViagemCompartilhada(){
-  const destino=document.getElementById("destinoCompartilha").value;
-  const dataSaida=document.getElementById("dataCompartilha").value;
-  const horaSaida=document.getElementById("horaCompartilha").value;
   const aviso=document.getElementById("mensagemCompartilhaMotorista");
   const botao=document.getElementById("btnPublicarCompartilha");
+  const destinoEl=document.getElementById("destinoCompartilha");
+  const dataEl=document.getElementById("dataCompartilha");
+  const horaEl=document.getElementById("horaCompartilha");
 
-  if(!motoristaCompartilha){aviso.textContent="Não foi possível identificar seu cadastro.";return;}
-  if(!motoristaCompartilha.approved){aviso.textContent="Seu cadastro precisa estar aprovado pela administração para publicar viagens.";return;}
-  if(!motoristaCompartilha.phone){aviso.textContent="Cadastre um WhatsApp válido para receber o contato dos clientes.";return;}
-  if(!destino||!dataSaida||!horaSaida){aviso.textContent="Selecione o destino, a data e o horário.";return;}
+  // Deixa qualquer retorno visível dentro do painel e também em aviso flutuante.
+  if(!aviso || !botao || !destinoEl || !dataEl || !horaEl){
+    console.error("NEROCAR COMPARTILHA: campo da publicação não encontrado.");
+    mostrarNotificacao("ERRO NO COMPARTILHA","Não foi possível localizar os campos da publicação.","erro");
+    return;
+  }
+  const informar=(titulo,texto,tipo="erro")=>{
+    aviso.textContent=texto;
+    mostrarNotificacao(titulo,texto,tipo);
+  };
+  const destino=destinoEl.value;
+  const dataSaida=dataEl.value;
+  const horaSaida=horaEl.value;
+
+  if(!motoristaCompartilha){informar("CADASTRO NÃO IDENTIFICADO","Saia da conta e entre novamente para carregar seus dados.");return;}
+  if(motoristaCompartilha.approved!==true){informar("CADASTRO PENDENTE","Seu cadastro precisa estar aprovado pela administração para publicar viagens.");return;}
+  if(!motoristaCompartilha.phone){informar("WHATSAPP NÃO CADASTRADO","Cadastre um WhatsApp válido para receber o contato dos clientes.");return;}
+  if(!destino||!dataSaida||!horaSaida){informar("DADOS INCOMPLETOS","Selecione o destino, a data e o horário.");return;}
   const partida=new Date(dataSaida+"T"+horaSaida);
-  if(Number.isNaN(partida.getTime())||partida.getTime()<=Date.now()){aviso.textContent="Escolha uma data e horário futuros.";return;}
+  if(Number.isNaN(partida.getTime())||partida.getTime()<=Date.now()){
+    informar("DATA OU HORÁRIO INVÁLIDO","Escolha uma data e horário futuros.");return;
+  }
 
-  botao.disabled=true;aviso.textContent="Publicando sua viagem...";
+  botao.disabled=true;
+  botao.textContent="PUBLICANDO...";
+  aviso.textContent="Enviando sua viagem...";
   try{
     const {error}=await db.from("shared_trips").insert({
       driver_user_id:motoristaCompartilha.user_id,
@@ -858,15 +876,24 @@ async function publicarViagemCompartilhada(){
       departure_time:horaSaida,
       status:"available"
     });
-    if(error)throw error;
-    aviso.textContent="Viagem publicada! Ela já pode aparecer no mural dos clientes.";
-    document.getElementById("destinoCompartilha").value="";
-    document.getElementById("dataCompartilha").value="";
-    document.getElementById("horaCompartilha").value="";
+    if(error){
+      console.error("Erro completo ao publicar viagem compartilhada:",error);
+      throw new Error([error.message,error.details,error.hint].filter(Boolean).join(" | "));
+    }
+    informar("VIAGEM PUBLICADA","Sua viagem foi publicada e já pode aparecer no mural dos clientes.","sucesso");
+    destinoEl.value="";
+    dataEl.value="";
+    horaEl.value="";
     await carregarMinhasViagensCompartilha();
-  }catch(e){aviso.textContent="Não foi possível publicar: "+e.message;}
-  finally{botao.disabled=false;}
+  }catch(e){
+    console.error("Falha ao publicar no Nerocar Compartilha:",e);
+    informar("NÃO FOI POSSÍVEL PUBLICAR",e.message||"Verifique sua conexão e tente novamente.");
+  }finally{
+    botao.disabled=false;
+    botao.textContent="PUBLICAR VIAGEM";
+  }
 }
+window.publicarViagemCompartilhada=publicarViagemCompartilhada;
 
 async function carregarMinhasViagensCompartilha(){
   const area=document.getElementById("minhasViagensCompartilha");
