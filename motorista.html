@@ -161,15 +161,29 @@ header h2{font-size:18px}
 }
 
 .compartilha-accordion{padding:0;overflow:hidden}
-.compartilha-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;cursor:pointer;color:#f5c542;font-size:15px;font-weight:900;letter-spacing:.5px;user-select:none}
+.compartilha-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;margin:0;padding:14px 16px;cursor:pointer;color:#f5c542;font-size:14px;font-weight:900;letter-spacing:.45px;line-height:1.2;text-align:left;user-select:none;background:linear-gradient(90deg,#29220b,#191919);border:1px solid #5a480c;border-radius:14px;box-sizing:border-box}
 .compartilha-accordion>summary::-webkit-details-marker{display:none}
 .compartilha-accordion>summary::marker{content:""}
 .compartilha-accordion .compartilha-seta{font-size:22px;line-height:1;color:#f5c542;transition:transform .2s}
-.compartilha-accordion[open]>summary{border-bottom:1px solid var(--line)}
+.compartilha-accordion[open]>summary{border:0;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
 .compartilha-accordion[open]>summary .compartilha-seta{transform:rotate(45deg)}
 .compartilha-accordion>p,.compartilha-accordion>label,.compartilha-accordion>select,.compartilha-accordion>input,.compartilha-accordion>button,.compartilha-accordion>#minhasViagensCompartilha{margin-left:18px;margin-right:18px}
 .compartilha-accordion>p{margin-top:14px}
 .compartilha-accordion>#minhasViagensCompartilha{margin-bottom:18px}
+
+/* Botão de publicação compacto e centralizado */
+#conta .compartilha-accordion #btnPublicarCompartilha{
+  display:block;
+  width:calc(100% - 36px);
+  max-width:260px;
+  min-height:44px;
+  margin:14px auto 18px;
+  padding:11px 16px;
+  border-radius:12px;
+  font-size:13px;
+  letter-spacing:.25px;
+  box-shadow:0 3px 10px rgba(255,196,0,.12);
+}
 
 </style>
 </head>
