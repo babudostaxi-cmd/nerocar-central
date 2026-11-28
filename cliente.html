@@ -703,40 +703,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
  font-size:22px;
 }
 
-/* Seletor destacado de modalidade para o passageiro */
-#telaSolicitacao .modalidade-opcoes{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:12px;
- margin:10px 0 18px;
-}
-#telaSolicitacao .modalidade-opcao{
- min-height:116px;
- padding:16px 10px;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- gap:7px;
- border:1px solid #454545;
- border-radius:18px;
- background:linear-gradient(145deg,#262626,#111);
- color:#fff;
- cursor:pointer;
- font-family:Arial,sans-serif;
- transition:border-color .18s,background .18s,transform .18s;
-}
-#telaSolicitacao .modalidade-opcao.ativa{
- border:2px solid #ffd000;
- background:linear-gradient(145deg,#403500,#171300);
- box-shadow:0 0 0 2px rgba(255,208,0,.10);
-}
-#telaSolicitacao .modalidade-opcao:active{transform:scale(.98)}
-#telaSolicitacao .modalidade-opcao .modalidade-emoji{font-size:34px;line-height:1.2}
-#telaSolicitacao .modalidade-opcao strong{font-size:16px;letter-spacing:.5px}
-#telaSolicitacao .modalidade-opcao small{font-size:12px;color:#c7c7c7}
-#telaSolicitacao #modalidadeCorrida{display:none}
-
 #telaSolicitacao .campo-nerocar textarea,
 #telaSolicitacao .campo-nerocar input{
  flex:1;
@@ -1528,6 +1494,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
   </div>
 
+  <section id="areaCompartilhaCliente" style="margin:18px 14px;padding:18px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff">
+    <div style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</div>
+    <h2 style="margin:8px 0;color:#fff">Nerocar Compartilha</h2>
+    <p style="color:#ccc;font-size:14px">Veja motoristas que já vão viajar para outras cidades. Escolha uma viagem e combine diretamente com o motorista pelo WhatsApp.</p>
+    <button type="button" onclick="carregarViagensCompartilhadasCliente()" style="padding:11px 16px;border:0;border-radius:9px;background:#e9b82e;color:#171717;font-weight:800">ATUALIZAR VIAGENS</button>
+    <div id="listaViagensCompartilhadasCliente" style="margin-top:14px" aria-live="polite">Carregando viagens disponíveis...</div>
+  </section>
+
   <section id="telaPagamento" class="escondido">
     <h2>Pagamento pendente</h2>
 
@@ -1569,25 +1543,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
-    <label>Escolha como deseja viajar</label>
+    <label for="modalidadeCorrida">Modalidade da corrida</label>
 
-    <div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
-      <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
-        <span class="modalidade-emoji" aria-hidden="true">🚘</span>
-        <strong>CARRO</strong>
-        <small>Corrida por R$ 18,00</small>
-      </button>
-      <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
-        <span class="modalidade-emoji" aria-hidden="true">🏍️</span>
-        <strong>MOTO</strong>
-        <small>Corrida por R$ 8,00</small>
-      </button>
+    <div class="campo-nerocar">
+      <span class="campo-icone" id="iconeModalidadeCorrida">🚘</span>
+      <select id="modalidadeCorrida" onchange="atualizarTarifaCorrida()" style="flex:1;min-width:0;width:100%;padding:12px 0;border:0;outline:none;background:transparent;color:#fff;font-size:15px;">
+        <option value="carro" style="color:#000">Carro</option>
+        <option value="moto" style="color:#000">Moto</option>
+      </select>
     </div>
-
-    <select id="modalidadeCorrida" aria-hidden="true" tabindex="-1">
-      <option value="carro" selected>Carro</option>
-      <option value="moto">Moto</option>
-    </select>
 
     <label for="endereco">📍 &nbsp; Endereço de origem</label>
 
@@ -1844,6 +1808,48 @@ function escaparHTML(valor){
  return String(valor??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[c]);
 }
 
+/* =========================================
+   MURAL NEROCAR COMPARTILHA
+========================================= */
+
+async function carregarViagensCompartilhadasCliente(){
+ const area=document.getElementById("listaViagensCompartilhadasCliente");
+ if(!area)return;
+ area.textContent="Buscando viagens disponíveis...";
+ try{
+  const hoje=new Date();
+  const dataHoje=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,"0"),String(hoje.getDate()).padStart(2,"0")].join("-");
+  const {data,error}=await db.from("shared_trips")
+   .select("id,driver_name,driver_phone,destination,departure_date,departure_time")
+   .eq("status","available")
+   .gte("departure_date",dataHoje)
+   .order("departure_date",{ascending:true})
+   .order("departure_time",{ascending:true});
+  if(error)throw error;
+  const viagensFuturas=(data||[]).filter(v=>new Date(String(v.departure_date)+"T"+String(v.departure_time)).getTime()>Date.now());
+  area.replaceChildren();
+  if(!viagensFuturas.length){
+   const vazio=document.createElement("div");vazio.style.cssText="padding:14px;border:1px solid #555;border-radius:10px;color:#ddd";vazio.textContent="Nenhuma viagem compartilhada disponível no momento. Volte mais tarde para conferir.";area.appendChild(vazio);return;
+  }
+  viagensFuturas.forEach(v=>{
+   const card=document.createElement("article");card.style.cssText="background:#242424;border:1px solid #555;border-left:4px solid #e9b82e;border-radius:12px;padding:14px;margin:10px 0";
+   const destino=document.createElement("h3");destino.style.cssText="color:#f5c542;margin:0 0 8px";destino.textContent="Destino: "+v.destination;
+   const [ano,mes,dia]=String(v.departure_date).split("-");
+   const dataHora=document.createElement("p");dataHora.style.cssText="color:#fff;margin:5px 0";dataHora.textContent="Saída: "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
+   const motorista=document.createElement("p");motorista.style.cssText="color:#ccc;margin:5px 0 12px";motorista.textContent="Motorista: "+(v.driver_name||"Motorista Nerocar");
+   card.append(destino,dataHora,motorista);
+   const telefone=String(v.driver_phone||"").replace(/\D/g,"");
+   if(telefone.length>=10&&telefone.length<=13){
+    const mensagem="Olá! Vi sua viagem compartilhada para "+v.destination+", no dia "+dia+"/"+mes+" às "+String(v.departure_time).slice(0,5)+" no Nerocar. Tenho interesse. Podemos combinar?";
+    const link=document.createElement("a");link.href="https://wa.me/55"+telefone.replace(/^55/,"")+"?text="+encodeURIComponent(mensagem);link.target="_blank";link.rel="noopener noreferrer";link.textContent="TENHO INTERESSE • WHATSAPP";link.style.cssText="display:block;text-align:center;text-decoration:none;background:#20a65a;color:#fff;font-weight:800;padding:12px;border-radius:9px";card.appendChild(link);
+   }else{
+    const sem=document.createElement("p");sem.style.color="#ffcf70";sem.textContent="WhatsApp do motorista indisponível.";card.appendChild(sem);
+   }
+   area.appendChild(card);
+  });
+ }catch(e){area.textContent="Não foi possível carregar o mural: "+e.message;}
+}
+
 /* AUTENTICAÇÃO E CADASTRO */
 
 function mostrarFormularioAuth(tipo){
@@ -1885,6 +1891,7 @@ async function carregarPerfil(user){
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
  mostrarAreaAutenticada();
+ await carregarViagensCompartilhadasCliente();
 
  await carregarCobrancaPendente();
 }
@@ -2469,20 +2476,10 @@ function atualizarEtapas(status){
 }
 
 /* MODALIDADE E TARIFA DA CORRIDA */
-function selecionarModalidadeCorrida(modalidade){
- document.getElementById("modalidadeCorrida").value=modalidade;
- atualizarTarifaCorrida();
-}
-
 function atualizarTarifaCorrida(){
  const modalidade=document.getElementById("modalidadeCorrida").value;
  const ehMoto=modalidade==="moto";
- const carro=document.getElementById("opcaoCorridaCarro");
- const moto=document.getElementById("opcaoCorridaMoto");
- carro.classList.toggle("ativa",!ehMoto);
- moto.classList.toggle("ativa",ehMoto);
- carro.setAttribute("aria-pressed",String(!ehMoto));
- moto.setAttribute("aria-pressed",String(ehMoto));
+ document.getElementById("iconeModalidadeCorrida").textContent=ehMoto?"🏍️":"🚘";
  document.getElementById("iconeTarifaCorrida").textContent=ehMoto?"🏍️":"🚘";
  document.getElementById("valorTarifaCorrida").textContent=ehMoto?"R$ 8,00":"R$ 18,00";
  document.getElementById("textoModalidadeTarifa").textContent="Modalidade: "+(ehMoto?"Moto":"Carro");
