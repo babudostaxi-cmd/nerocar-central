@@ -159,6 +159,18 @@ header h2{font-size:18px}
 #painelCorrida{padding:16px}
 #contadorPrazoMotorista .contador-tempo{font-size:62px}
 }
+
+.compartilha-accordion{padding:0;overflow:hidden}
+.compartilha-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;cursor:pointer;color:#f5c542;font-size:15px;font-weight:900;letter-spacing:.5px;user-select:none}
+.compartilha-accordion>summary::-webkit-details-marker{display:none}
+.compartilha-accordion>summary::marker{content:""}
+.compartilha-accordion .compartilha-seta{font-size:22px;line-height:1;color:#f5c542;transition:transform .2s}
+.compartilha-accordion[open]>summary{border-bottom:1px solid var(--line)}
+.compartilha-accordion[open]>summary .compartilha-seta{transform:rotate(45deg)}
+.compartilha-accordion>p,.compartilha-accordion>label,.compartilha-accordion>select,.compartilha-accordion>input,.compartilha-accordion>button,.compartilha-accordion>#minhasViagensCompartilha{margin-left:18px;margin-right:18px}
+.compartilha-accordion>p{margin-top:14px}
+.compartilha-accordion>#minhasViagensCompartilha{margin-bottom:18px}
+
 </style>
 </head>
 
@@ -194,6 +206,9 @@ header h2{font-size:18px}
 <input id="loginSenha" type="password" placeholder="Sua senha">
 <button class="primary" onclick="entrar()">Entrar</button>
 
+<button type="button" class="secondary" id="btnAbrirCadastro" onclick="abrirCadastroMotorista()">Fazer cadastro</button>
+
+<div id="cadastroMotorista" class="hidden">
 <hr style="border-color:#333;margin:25px 0">
 
 <h3>Cadastrar como motorista</h3>
@@ -222,6 +237,8 @@ header h2{font-size:18px}
 <input id="cor" placeholder="Cor do veículo">
 <input id="placa" placeholder="Placa do veículo">
 <button class="primary" onclick="cadastrar()">Criar minha conta</button>
+<button type="button" class="secondary" onclick="fecharCadastroMotorista()">Voltar para login</button>
+</div>
 <p id="mensagemAcesso" class="small"></p>
 </section>
 
@@ -258,6 +275,23 @@ header h2{font-size:18px}
 <button class="secondary" onclick="sairConta()">Sair da conta</button>
 <p id="mensagemFila" class="small"></p>
 </div>
+
+<details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
+  <summary><span>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+  <p class="small">Vai viajar para outra cidade? Publique seu destino, a data e o horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
+  <label for="destinoCompartilha" class="small">Destino da viagem</label>
+  <select id="destinoCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px">
+    <option value="">Selecione o município</option>
+    <option>Abadia de Goiás</option><option>Aragoiânia</option><option>Aparecida de Goiânia</option><option>Bela Vista de Goiás</option><option>Bonfinópolis</option><option>Brazabrantes</option><option>Caldazinha</option><option>Caturaí</option><option>Goianápolis</option><option>Goianira</option><option>Goiânia</option><option>Guapó</option><option>Hidrolândia</option><option>Inhumas</option><option>Nerópolis</option><option>Nova Veneza</option><option>Santa Bárbara de Goiás</option><option>Santo Antônio de Goiás</option><option>Senador Canedo</option><option>Terezópolis de Goiás</option><option>Trindade</option>
+  </select>
+  <label for="dataCompartilha" class="small">Data da saída</label>
+  <input id="dataCompartilha" type="date" style="width:100%;padding:12px;margin:8px 0 12px">
+  <label for="horaCompartilha" class="small">Horário da saída</label>
+  <input id="horaCompartilha" type="time" style="width:100%;padding:12px;margin:8px 0 12px">
+  <button id="btnPublicarCompartilha" class="primary" onclick="publicarViagemCompartilhada()">PUBLICAR VIAGEM</button>
+  <p id="mensagemCompartilhaMotorista" class="small" aria-live="polite"></p>
+  <div id="minhasViagensCompartilha" style="margin-top:12px"></div>
+</details>
 </div>
 
 <div id="painelCorrida" class="card hidden">
@@ -307,6 +341,18 @@ header h2{font-size:18px}
 </div>
 
 <script>
+function abrirCadastroMotorista(){
+  const area=document.getElementById('cadastroMotorista');
+  const botao=document.getElementById('btnAbrirCadastro');
+  if(area) area.classList.remove('hidden');
+  if(botao) botao.classList.add('hidden');
+}
+function fecharCadastroMotorista(){
+  const area=document.getElementById('cadastroMotorista');
+  const botao=document.getElementById('btnAbrirCadastro');
+  if(area) area.classList.add('hidden');
+  if(botao) botao.classList.remove('hidden');
+}
 /* =========================================
    CONFIGURAÇÃO SUPABASE
 ========================================= */
@@ -327,6 +373,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
    VARIÁVEIS GERAIS
 ========================================= */
 
+let motoristaCompartilha=null;
 let tokenFirebaseRecebido="";
 let corridaAtual=null;
 let verificacaoTimer=null;
@@ -717,14 +764,22 @@ async function entrar(){
     });
 
     if(error){
-      mensagem("Erro ao entrar: "+error.message);
+      const erroLogin=(error.message||"").toLowerCase();
+      if(erroLogin.includes("invalid login credentials") || erroLogin.includes("invalid email or password")){
+        mensagem("");
+        mostrarNotificacao("DADOS INCORRETOS","E-mail ou senha incorretos. Confira os dados e tente novamente.","erro");
+      }else{
+        mensagem("");
+        mostrarNotificacao("NÃO FOI POSSÍVEL ENTRAR",error.message||"Tente novamente.","erro");
+      }
       return;
     }
 
     await carregarConta(data.user);
 
   }catch(e){
-    mensagem("Erro ao entrar: "+e.message);
+    mensagem("");
+    mostrarNotificacao("ERRO AO ENTRAR",e.message||"Tente novamente.","erro");
   }
 }
 
@@ -737,7 +792,7 @@ async function carregarConta(user){
   document.getElementById("conta").classList.remove("hidden");
 
   const {data,error}=await db.from("drivers")
-    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate")
+    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved")
     .eq("user_id",user.id)
     .single();
 
@@ -757,6 +812,14 @@ async function carregarConta(user){
     else data.phone=telefoneCadastro;
   }
 
+  motoristaCompartilha={user_id:user.id,name:data.name,phone:data.phone||telefoneCadastro||"",approved:data.approved===true};
+  const campoDataCompartilha=document.getElementById("dataCompartilha");
+  if(campoDataCompartilha){
+    const agora=new Date();
+    campoDataCompartilha.min=[agora.getFullYear(),String(agora.getMonth()+1).padStart(2,"0"),String(agora.getDate()).padStart(2,"0")].join("-");
+  }
+  await carregarMinhasViagensCompartilha();
+
   document.getElementById("nomeMotorista").textContent=data.name;
   const modalidade = data.vehicle_type === "moto" ? "Moto" : "Carro";
   document.getElementById("veiculoMotorista").textContent=
@@ -764,6 +827,80 @@ async function carregarConta(user){
 
   await atualizarStatus();
   iniciarVerificacao();
+}
+
+/* =========================================
+   NEROCAR COMPARTILHA
+========================================= */
+
+async function publicarViagemCompartilhada(){
+  const destino=document.getElementById("destinoCompartilha").value;
+  const dataSaida=document.getElementById("dataCompartilha").value;
+  const horaSaida=document.getElementById("horaCompartilha").value;
+  const aviso=document.getElementById("mensagemCompartilhaMotorista");
+  const botao=document.getElementById("btnPublicarCompartilha");
+
+  if(!motoristaCompartilha){aviso.textContent="Não foi possível identificar seu cadastro.";return;}
+  if(!motoristaCompartilha.approved){aviso.textContent="Seu cadastro precisa estar aprovado pela administração para publicar viagens.";return;}
+  if(!motoristaCompartilha.phone){aviso.textContent="Cadastre um WhatsApp válido para receber o contato dos clientes.";return;}
+  if(!destino||!dataSaida||!horaSaida){aviso.textContent="Selecione o destino, a data e o horário.";return;}
+  const partida=new Date(dataSaida+"T"+horaSaida);
+  if(Number.isNaN(partida.getTime())||partida.getTime()<=Date.now()){aviso.textContent="Escolha uma data e horário futuros.";return;}
+
+  botao.disabled=true;aviso.textContent="Publicando sua viagem...";
+  try{
+    const {error}=await db.from("shared_trips").insert({
+      driver_user_id:motoristaCompartilha.user_id,
+      driver_name:motoristaCompartilha.name,
+      driver_phone:motoristaCompartilha.phone.replace(/\D/g,""),
+      destination:destino,
+      departure_date:dataSaida,
+      departure_time:horaSaida,
+      status:"available"
+    });
+    if(error)throw error;
+    aviso.textContent="Viagem publicada! Ela já pode aparecer no mural dos clientes.";
+    document.getElementById("destinoCompartilha").value="";
+    document.getElementById("dataCompartilha").value="";
+    document.getElementById("horaCompartilha").value="";
+    await carregarMinhasViagensCompartilha();
+  }catch(e){aviso.textContent="Não foi possível publicar: "+e.message;}
+  finally{botao.disabled=false;}
+}
+
+async function carregarMinhasViagensCompartilha(){
+  const area=document.getElementById("minhasViagensCompartilha");
+  if(!area||!motoristaCompartilha)return;
+  area.textContent="Carregando suas publicações...";
+  const {data,error}=await db.from("shared_trips")
+    .select("id,destination,departure_date,departure_time,status")
+    .eq("driver_user_id",motoristaCompartilha.user_id)
+    .order("departure_date",{ascending:true})
+    .order("departure_time",{ascending:true});
+  if(error){area.textContent="Não foi possível carregar suas publicações: "+error.message;return;}
+  area.replaceChildren();
+  const titulo=document.createElement("h4");titulo.textContent="MINHAS PUBLICAÇÕES";titulo.style.color="#f5c542";area.appendChild(titulo);
+  if(!data||!data.length){const vazio=document.createElement("p");vazio.className="small";vazio.textContent="Você ainda não publicou viagens.";area.appendChild(vazio);return;}
+  data.forEach(v=>{
+    const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;border:1px solid #555;border-radius:10px";
+    const info=document.createElement("p");info.className="small";
+    const [ano,mes,dia]=v.departure_date.split("-");
+    info.textContent=v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5)+" • "+(v.status==="available"?"Disponível":"Retirada");
+    card.appendChild(info);
+    if(v.status==="available"){
+      const b=document.createElement("button");b.className="danger";b.textContent="RETIRAR PUBLICAÇÃO";b.onclick=()=>retirarViagemCompartilhada(v.id);card.appendChild(b);
+    }
+    area.appendChild(card);
+  });
+}
+
+async function retirarViagemCompartilhada(id){
+  if(!confirm("Deseja retirar esta viagem do mural dos clientes?"))return;
+  const aviso=document.getElementById("mensagemCompartilhaMotorista");
+  const {error}=await db.from("shared_trips").update({status:"withdrawn"}).eq("id",id).eq("driver_user_id",motoristaCompartilha.user_id);
+  if(error){aviso.textContent="Não foi possível retirar a publicação: "+error.message;return;}
+  aviso.textContent="Publicação retirada do mural.";
+  await carregarMinhasViagensCompartilha();
 }
 
 /* =========================================
