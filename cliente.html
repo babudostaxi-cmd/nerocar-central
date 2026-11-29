@@ -622,8 +622,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 
 #telaSolicitacao .solicitacao-titulo{
- cursor:pointer;
- user-select:none;
  display:block;
  width:100%;
  text-align:center;
@@ -637,8 +635,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
  border-radius:16px;
  background:linear-gradient(100deg,#24200d,#171717,#24200d);
  box-shadow:0 0 18px rgba(255,208,0,.12);
+ cursor:pointer;
+ font-family:inherit;
 }
-#telaSolicitacao .solicitacao-titulo::first-letter{color:#ffd000;}
+#telaSolicitacao .solicitacao-titulo span{color:#ffd000;}
+#conteudoSolicitacao[hidden]{display:none!important;}
+#conteudoSolicitacao{padding-top:1px;}
 
 #telaSolicitacao .solicitacao-passageiro{
  min-height:85px;
@@ -1357,101 +1359,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
   to{box-shadow:0 12px 38px #000d,0 0 25px #ff3b3088}
 }
 
-
-/* ESCOLHA VISUAL DE MODALIDADE */
-.escolha-modalidade{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-  margin:10px 0 20px;
-}
-.card-modalidade{
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  justify-content:space-between;
-  min-height:150px;
-  width:100%;
-  margin:0;
-  padding:16px 14px;
-  border:1.5px solid #3c3c3c;
-  border-radius:18px;
-  background:linear-gradient(145deg,#242424,#111);
-  color:#fff;
-  text-align:left;
-  cursor:pointer;
-  transition:border-color .2s,background .2s,transform .2s,box-shadow .2s;
-}
-.card-modalidade:active{transform:scale(.98)}
-.card-modalidade.selecionada{
-  border:2px solid #ffd000;
-  background:linear-gradient(145deg,#39300a,#17150b 75%);
-  box-shadow:0 0 0 2px #ffd00020,0 8px 22px #ffd00012;
-}
-.card-modalidade .modalidade-check{
-  position:absolute;
-  top:11px;
-  right:11px;
-  display:grid;
-  place-items:center;
-  width:23px;
-  height:23px;
-  border:1px solid #666;
-  border-radius:50%;
-  color:transparent;
-  font-size:13px;
-  font-weight:900;
-}
-.card-modalidade.selecionada .modalidade-check{
-  border-color:#ffd000;
-  background:#ffd000;
-  color:#111;
-}
-.card-modalidade .modalidade-icone{
-  display:block;
-  font-size:36px;
-  line-height:1;
-  margin-bottom:13px;
-}
-.card-modalidade .modalidade-nome{
-  display:block;
-  font-size:17px;
-  font-weight:900;
-  margin-bottom:4px;
-}
-.card-modalidade .modalidade-descricao{
-  display:block;
-  color:#aaa;
-  font-size:11px;
-  line-height:1.35;
-  font-weight:normal;
-}
-.card-modalidade .modalidade-preco{
-  display:block;
-  color:#ffd000;
-  font-size:19px;
-  font-weight:900;
-  margin-top:12px;
-}
-.modalidade-select-acessivel{
-  position:absolute!important;
-  width:1px!important;
-  height:1px!important;
-  padding:0!important;
-  margin:-1px!important;
-  overflow:hidden!important;
-  clip:rect(0,0,0,0)!important;
-  white-space:nowrap!important;
-  border:0!important;
-}
-@media(max-width:360px){
-  .escolha-modalidade{gap:8px}
-  .card-modalidade{min-height:145px;padding:13px 11px}
-  .card-modalidade .modalidade-nome{font-size:15px}
-  .card-modalidade .modalidade-preco{font-size:17px}
-}
-
 </style>
 </head>
 
@@ -1640,43 +1547,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <section id="telaSolicitacao">
 
-    <h2 class="solicitacao-titulo" id="btnAbrirSolicitacaoCliente" role="button" tabindex="0" aria-expanded="false" aria-controls="conteudoSolicitacaoCliente" onclick="alternarSolicitacaoCliente()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();alternarSolicitacaoCliente();}">
-      ⇄ &nbsp; Solicitar uma corrida
-    </h2>
+    <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
+      onclick="alternarFormularioSolicitacao()" aria-expanded="false"
+      aria-controls="conteudoSolicitacao">
+      <span aria-hidden="true">⇄</span> &nbsp; Solicitar uma corrida
+    </button>
 
-    <div id="conteudoSolicitacaoCliente" hidden>
+    <div id="conteudoSolicitacao" hidden>
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
-    <label>Como você quer viajar?</label>
+    <label for="modalidadeCorrida">Modalidade da corrida</label>
 
-    <div class="escolha-modalidade" role="group" aria-label="Escolha a modalidade da corrida">
-      <button type="button" class="card-modalidade selecionada" id="opcaoCarro"
-        aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
-        <span class="modalidade-check" aria-hidden="true">✓</span>
-        <span class="modalidade-icone" aria-hidden="true">🚘</span>
-        <span class="modalidade-nome">Carro</span>
-        <span class="modalidade-descricao">Mais conforto para sua viagem</span>
-        <span class="modalidade-preco">R$ 18,00</span>
-      </button>
-
-      <button type="button" class="card-modalidade" id="opcaoMoto"
-        aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
-        <span class="modalidade-check" aria-hidden="true">✓</span>
-        <span class="modalidade-icone" aria-hidden="true">🏍️</span>
-        <span class="modalidade-nome">Moto</span>
-        <span class="modalidade-descricao">Praticidade para chegar rápido</span>
-        <span class="modalidade-preco">R$ 8,00</span>
-      </button>
+    <div class="campo-nerocar">
+      <span class="campo-icone" id="iconeModalidadeCorrida">🚘</span>
+      <select id="modalidadeCorrida" onchange="atualizarTarifaCorrida()" style="flex:1;min-width:0;width:100%;padding:12px 0;border:0;outline:none;background:transparent;color:#fff;font-size:15px;">
+        <option value="carro" style="color:#000">Carro</option>
+        <option value="moto" style="color:#000">Moto</option>
+      </select>
     </div>
-
-    <!-- Mantidos os identificadores usados pelas funções existentes -->
-    <span id="iconeModalidadeCorrida" class="escondido" aria-hidden="true">🚘</span>
-    <select id="modalidadeCorrida" class="modalidade-select-acessivel"
-      aria-label="Modalidade selecionada" onchange="atualizarTarifaCorrida()">
-      <option value="carro" selected>Carro</option>
-      <option value="moto">Moto</option>
-    </select>
 
     <label for="endereco">📍 &nbsp; Endereço de origem</label>
 
@@ -1724,6 +1613,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
     <div id="mensagemInicial" class="aviso">
       🛡 Informe o endereço de origem e solicite sua viagem.
+    </div>
     </div>
 
   </section>
@@ -1865,7 +1755,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
 
   </div>
-    </div>
 </section>
   </section>
  </section>
@@ -1926,6 +1815,15 @@ const mensagens=document.getElementById("mensagens");
 const btnSolicitar=document.getElementById("btnSolicitar");
 const btnNovaCorrida=document.getElementById("btnNovaCorrida");
 
+function alternarFormularioSolicitacao(){
+ const conteudo=document.getElementById("conteudoSolicitacao");
+ const botao=document.getElementById("btnToggleSolicitacao");
+ if(!conteudo || !botao) return;
+ const vaiAbrir=conteudo.hidden;
+ conteudo.hidden=!vaiAbrir;
+ botao.setAttribute("aria-expanded",String(vaiAbrir));
+}
+
 function primeiroRegistro(dados){
  return Array.isArray(dados)?dados[0]||null:dados||null;
 }
@@ -1939,17 +1837,6 @@ function escaparHTML(valor){
 ========================================= */
 
 let intervaloAtualizacaoCompartilhaCliente=null;
-
-function alternarSolicitacaoCliente(){
- const conteudo=document.getElementById("conteudoSolicitacaoCliente");
- const botao=document.getElementById("btnAbrirSolicitacaoCliente");
- const compartilha=document.getElementById("areaCompartilhaCliente");
- if(!conteudo||!botao)return;
- const abrir=conteudo.hidden;
- conteudo.hidden=!abrir;
- botao.setAttribute("aria-expanded",String(abrir));
- if(compartilha)compartilha.hidden=abrir;
-}
 
 function alternarCompartilhaCliente(){
  const conteudo=document.getElementById("conteudoCompartilhaCliente");
@@ -2031,13 +1918,48 @@ function mostrarAreaAutenticada(){
 }
 
 async function carregarPerfil(user){
- const {data,error}=await db.from("passengers")
-  .select("user_id,full_name,phone,cpf,email")
+ let {data,error}=await db.from("passengers")
+  .select("user_id,full_name,phone,cpf,email,is_blocked")
   .eq("user_id",user.id)
   .maybeSingle();
 
  if(error)throw error;
- if(!data)throw new Error("Seu cadastro de passageiro não foi encontrado. Entre em contato com a Nerocar.");
+
+ // Se o passageiro acabou de confirmar o e-mail, cria o perfil usando
+ // os dados guardados no user_metadata durante o cadastro.
+ if(!data){
+  const dados=user.user_metadata||{};
+  const nome=String(dados.full_name||"").trim();
+  const telefone=String(dados.phone||"").trim();
+  const cpf=String(dados.cpf||"").replace(/\D/g,"");
+  const email=String(user.email||"").trim().toLowerCase();
+
+  if(!nome||!telefone||cpf.length!==11||!email){
+   throw new Error("Não encontramos todos os dados do seu cadastro. Entre em contato com a Nerocar para regularizar sua conta.");
+  }
+
+  const {data:novoPerfil,error:erroCadastro}=await db.from("passengers").insert({
+   user_id:user.id,
+   full_name:nome,
+   phone:telefone,
+   cpf:cpf,
+   email:email
+  }).select("user_id,full_name,phone,cpf,email,is_blocked").single();
+
+  if(erroCadastro){
+   console.error("Erro ao criar perfil do passageiro:",erroCadastro);
+   if(erroCadastro.code==="23505"){
+    throw new Error("Este CPF ou telefone já está cadastrado na Nerocar. Entre em contato com o suporte para verificar seus dados.");
+   }
+   throw erroCadastro;
+  }
+  data=novoPerfil;
+ }
+
+ if(data.is_blocked){
+  await db.auth.signOut();
+  throw new Error("Seu acesso à Nerocar está bloqueado. Entre em contato com o suporte.");
+ }
 
  perfilPassageiro=data;
  nomePassageiro=data.full_name;
@@ -2126,6 +2048,7 @@ async function cadastrarConta(){
    email,
    password:senha,
    options:{
+    emailRedirectTo:"https://babudostaxi-cmd.github.io/nerocar-central/cliente.html",
     data:{
      full_name:nome,
      phone:telefone,
@@ -2138,24 +2061,18 @@ async function cadastrarConta(){
   if(!data.user)throw new Error("Não foi possível criar o usuário.");
 
   if(!data.session){
-   throw new Error("A conta foi criada, mas o Supabase não iniciou a sessão. Verifique se a confirmação de e-mail está desativada nas configurações de autenticação.");
+   notificar(
+    "Confirme seu e-mail",
+    "Enviamos um link de confirmação para "+email+". Abra sua caixa de entrada, confirme o cadastro e depois entre na Nerocar com seu e-mail e senha.",
+    "sucesso",
+    false
+   );
+   document.getElementById("formCadastro").reset();
+   mostrarFormularioAuth("login");
+   return;
   }
 
   usuarioAtual=data.user;
-
-  const {error:erroPerfil}=await db.from("passengers").insert({
-   user_id:data.user.id,
-   full_name:nome,
-   phone:telefone,
-   cpf:cpf,
-   email:email
-  });
-
-  if(erroPerfil){
-   console.error("Erro ao criar perfil:",erroPerfil);
-   throw new Error("A conta de acesso foi criada, mas houve um problema ao salvar seus dados. Não tente cadastrar novamente. Entre em contato com a Nerocar.");
-  }
-
   await carregarPerfil(data.user);
   notificar("Cadastro realizado!","Sua conta Nerocar foi criada com sucesso.","sucesso");
   await recuperarCorridaSalva();
@@ -2632,13 +2549,6 @@ function atualizarEtapas(status){
 }
 
 /* MODALIDADE E TARIFA DA CORRIDA */
-function selecionarModalidadeCorrida(modalidade){
- const campo=document.getElementById("modalidadeCorrida");
- if(!campo || !["carro","moto"].includes(modalidade))return;
- campo.value=modalidade;
- atualizarTarifaCorrida();
-}
-
 function atualizarTarifaCorrida(){
  const modalidade=document.getElementById("modalidadeCorrida").value;
  const ehMoto=modalidade==="moto";
@@ -2646,15 +2556,6 @@ function atualizarTarifaCorrida(){
  document.getElementById("iconeTarifaCorrida").textContent=ehMoto?"🏍️":"🚘";
  document.getElementById("valorTarifaCorrida").textContent=ehMoto?"R$ 8,00":"R$ 18,00";
  document.getElementById("textoModalidadeTarifa").textContent="Modalidade: "+(ehMoto?"Moto":"Carro");
-
- const cardCarro=document.getElementById("opcaoCarro");
- const cardMoto=document.getElementById("opcaoMoto");
- if(cardCarro && cardMoto){
-  cardCarro.classList.toggle("selecionada",!ehMoto);
-  cardMoto.classList.toggle("selecionada",ehMoto);
-  cardCarro.setAttribute("aria-pressed",String(!ehMoto));
-  cardMoto.setAttribute("aria-pressed",String(ehMoto));
- }
 }
 
 /* SOLICITAR CORRIDA */
@@ -2903,12 +2804,7 @@ async function cancelarCorridaPassageiro(){
  }
 }
 
-const corrida=primeiroRegistro(data);
-if(!corrida){
- statusCorrida.textContent="Não foi possível localizar sua corrida.";
- return;
-}
-const status=String(corrida.status||"").toLowerCase();
+async function acompanharCorrida(){
  if(!corridaId||!passageiroToken||consultandoCorrida)return;
 
  consultandoCorrida=true;
