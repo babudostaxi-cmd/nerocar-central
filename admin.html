@@ -507,7 +507,16 @@ async function excluirCliente(userId,nome){
   if(!data||data.success!==true)throw new Error(data?.message||"A exclusão não foi confirmada pelo servidor.");
   alert("Cadastro do cliente excluído.");
   await carregarClientes();
- }catch(e){alert("Não foi possível excluir o cliente: "+e.message+". Verifique se a função admin-excluir-cliente foi publicada no Supabase.");}
+}catch(e){
+ let detalhe=e.message||"Erro desconhecido";
+ try{
+  if(e.context && typeof e.context.json==="function"){
+   const resposta=await e.context.json();
+   detalhe=resposta.error||resposta.message||detalhe;
+  }
+ }catch(err){}
+ alert("Não foi possível excluir o cliente: "+detalhe);
+}
 }
 
 function mostrarAbaMotoristas(tipo){
