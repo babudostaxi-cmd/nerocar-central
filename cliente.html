@@ -635,12 +635,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
  border-radius:16px;
  background:linear-gradient(100deg,#24200d,#171717,#24200d);
  box-shadow:0 0 18px rgba(255,208,0,.12);
- cursor:pointer;
- font-family:inherit;
 }
-#telaSolicitacao .solicitacao-titulo span{color:#ffd000;}
-#conteudoSolicitacao[hidden]{display:none!important;}
-#conteudoSolicitacao{padding-top:1px;}
+#telaSolicitacao .solicitacao-titulo::first-letter{color:#ffd000;}
 
 #telaSolicitacao .solicitacao-passageiro{
  min-height:85px;
@@ -706,6 +702,40 @@ button:disabled{opacity:.5;cursor:not-allowed}
  color:#ffd000;
  font-size:22px;
 }
+
+/* Seletor destacado de modalidade para o passageiro */
+#telaSolicitacao .modalidade-opcoes{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin:10px 0 18px;
+}
+#telaSolicitacao .modalidade-opcao{
+ min-height:116px;
+ padding:16px 10px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ border:1px solid #454545;
+ border-radius:18px;
+ background:linear-gradient(145deg,#262626,#111);
+ color:#fff;
+ cursor:pointer;
+ font-family:Arial,sans-serif;
+ transition:border-color .18s,background .18s,transform .18s;
+}
+#telaSolicitacao .modalidade-opcao.ativa{
+ border:2px solid #ffd000;
+ background:linear-gradient(145deg,#403500,#171300);
+ box-shadow:0 0 0 2px rgba(255,208,0,.10);
+}
+#telaSolicitacao .modalidade-opcao:active{transform:scale(.98)}
+#telaSolicitacao .modalidade-opcao .modalidade-emoji{font-size:34px;line-height:1.2}
+#telaSolicitacao .modalidade-opcao strong{font-size:16px;letter-spacing:.5px}
+#telaSolicitacao .modalidade-opcao small{font-size:12px;color:#c7c7c7}
+#telaSolicitacao #modalidadeCorrida{display:none}
 
 #telaSolicitacao .campo-nerocar textarea,
 #telaSolicitacao .campo-nerocar input{
@@ -1498,21 +1528,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
   </div>
 
-  <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
-    <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#242424!important;color:#fff!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
-      <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
-        <span style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
-        <span style="font-size:22px;font-weight:800;color:#fff">Nerocar Compartilha</span>
-        <span style="color:#ccc;font-size:14px;line-height:1.5;font-weight:400">Veja motoristas que já vão viajar para outras cidades. Escolha uma viagem e combine diretamente com o motorista pelo WhatsApp.</span>
-        <span id="textoToggleCompartilhaCliente" style="color:#f5c542;font-size:12px;font-weight:800">TOQUE PARA VER AS VIAGENS</span>
-      </span>
-      <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#f5c542;font-size:24px;line-height:1">⌄</span>
-    </button>
-    <div id="conteudoCompartilhaCliente" hidden>
-      <div id="listaViagensCompartilhadasCliente" style="padding:0 18px 18px" aria-live="polite">Carregando viagens disponíveis...</div>
-    </div>
-  </section>
-
   <section id="telaPagamento" class="escondido">
     <h2>Pagamento pendente</h2>
 
@@ -1547,25 +1562,32 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <section id="telaSolicitacao">
 
-    <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
-      onclick="alternarFormularioSolicitacao()" aria-expanded="false"
-      aria-controls="conteudoSolicitacao">
-      <span aria-hidden="true">⇄</span> &nbsp; Solicitar uma corrida
-    </button>
+    <h2 class="solicitacao-titulo">
+      ⇄ &nbsp; Solicitar uma corrida
+    </h2>
 
-    <div id="conteudoSolicitacao" hidden>
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
-    <label for="modalidadeCorrida">Modalidade da corrida</label>
+    <label>Escolha como deseja viajar</label>
 
-    <div class="campo-nerocar">
-      <span class="campo-icone" id="iconeModalidadeCorrida">🚘</span>
-      <select id="modalidadeCorrida" onchange="atualizarTarifaCorrida()" style="flex:1;min-width:0;width:100%;padding:12px 0;border:0;outline:none;background:transparent;color:#fff;font-size:15px;">
-        <option value="carro" style="color:#000">Carro</option>
-        <option value="moto" style="color:#000">Moto</option>
-      </select>
+    <div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
+      <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
+        <span class="modalidade-emoji" aria-hidden="true">🚘</span>
+        <strong>CARRO</strong>
+        <small>Corrida por R$ 18,00</small>
+      </button>
+      <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
+        <span class="modalidade-emoji" aria-hidden="true">🏍️</span>
+        <strong>MOTO</strong>
+        <small>Corrida por R$ 8,00</small>
+      </button>
     </div>
+
+    <select id="modalidadeCorrida" aria-hidden="true" tabindex="-1">
+      <option value="carro" selected>Carro</option>
+      <option value="moto">Moto</option>
+    </select>
 
     <label for="endereco">📍 &nbsp; Endereço de origem</label>
 
@@ -1613,7 +1635,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
     <div id="mensagemInicial" class="aviso">
       🛡 Informe o endereço de origem e solicite sua viagem.
-    </div>
     </div>
 
   </section>
@@ -1764,11 +1785,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const SUPABASE_URL="https://xfwkwcpnyvhvmreidqck.supabase.co";
 const SUPABASE_KEY="sb_publishable_S9Ztcv3nh0EhzUl8VMeLmg_nQuBJ1hR";
 
-if(!window.supabase||typeof window.supabase.createClient!=="function"){
- document.body.innerHTML='<main style="max-width:520px;margin:12vh auto;padding:28px;background:#171717;color:#fff;border-radius:16px;font-family:Arial;text-align:center"><h2 style="color:#ffd000">Nerocar indisponível</h2><p>Não foi possível carregar o serviço de conexão. Verifique sua internet e atualize a página.</p></main>';
- throw new Error("Biblioteca Supabase não carregada. Verifique a conexão com a internet.");
-}
-
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{
   storageKey:"nerocar-passageiro-auth",
@@ -1820,78 +1836,12 @@ const mensagens=document.getElementById("mensagens");
 const btnSolicitar=document.getElementById("btnSolicitar");
 const btnNovaCorrida=document.getElementById("btnNovaCorrida");
 
-function alternarFormularioSolicitacao(){
- const conteudo=document.getElementById("conteudoSolicitacao");
- const botao=document.getElementById("btnToggleSolicitacao");
- if(!conteudo || !botao) return;
- const vaiAbrir=conteudo.hidden;
- conteudo.hidden=!vaiAbrir;
- botao.setAttribute("aria-expanded",String(vaiAbrir));
-}
-
 function primeiroRegistro(dados){
  return Array.isArray(dados)?dados[0]||null:dados||null;
 }
 
 function escaparHTML(valor){
  return String(valor??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[c]);
-}
-
-/* =========================================
-   MURAL NEROCAR COMPARTILHA
-========================================= */
-
-let intervaloAtualizacaoCompartilhaCliente=null;
-
-function alternarCompartilhaCliente(){
- const conteudo=document.getElementById("conteudoCompartilhaCliente");
- const botao=document.getElementById("btnToggleCompartilhaCliente");
- const texto=document.getElementById("textoToggleCompartilhaCliente");
- const seta=document.getElementById("setaToggleCompartilhaCliente");
- if(!conteudo||!botao)return;
- const abrir=conteudo.hidden;
- conteudo.hidden=!abrir;
- botao.setAttribute("aria-expanded",String(abrir));
- if(texto)texto.textContent=abrir?"TOQUE PARA RECOLHER":"TOQUE PARA VER AS VIAGENS";
- if(seta)seta.textContent=abrir?"⌃":"⌄";
-}
-
-async function carregarViagensCompartilhadasCliente(){
- const area=document.getElementById("listaViagensCompartilhadasCliente");
- if(!area)return;
- area.textContent="Buscando viagens disponíveis...";
- try{
-  const hoje=new Date();
-  const dataHoje=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,"0"),String(hoje.getDate()).padStart(2,"0")].join("-");
-  const {data,error}=await db.from("shared_trips")
-   .select("id,driver_name,driver_phone,destination,departure_date,departure_time")
-   .eq("status","available")
-   .gte("departure_date",dataHoje)
-   .order("departure_date",{ascending:true})
-   .order("departure_time",{ascending:true});
-  if(error)throw error;
-  const viagensFuturas=(data||[]).filter(v=>new Date(String(v.departure_date)+"T"+String(v.departure_time)).getTime()>Date.now());
-  area.replaceChildren();
-  if(!viagensFuturas.length){
-   const vazio=document.createElement("div");vazio.style.cssText="padding:14px;border:1px solid #555;border-radius:10px;color:#ddd";vazio.textContent="Nenhuma viagem compartilhada disponível no momento. Volte mais tarde para conferir.";area.appendChild(vazio);return;
-  }
-  viagensFuturas.forEach(v=>{
-   const card=document.createElement("article");card.style.cssText="background:#242424;border:1px solid #555;border-left:4px solid #e9b82e;border-radius:12px;padding:14px;margin:10px 0";
-   const destino=document.createElement("h3");destino.style.cssText="color:#f5c542;margin:0 0 8px";destino.textContent="Destino: "+v.destination;
-   const [ano,mes,dia]=String(v.departure_date).split("-");
-   const dataHora=document.createElement("p");dataHora.style.cssText="color:#fff;margin:5px 0";dataHora.textContent="Saída: "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
-   const motorista=document.createElement("p");motorista.style.cssText="color:#ccc;margin:5px 0 12px";motorista.textContent="Motorista: "+(v.driver_name||"Motorista Nerocar");
-   card.append(destino,dataHora,motorista);
-   const telefone=String(v.driver_phone||"").replace(/\D/g,"");
-   if(telefone.length>=10&&telefone.length<=13){
-    const mensagem="Olá! Vi sua viagem compartilhada para "+v.destination+", no dia "+dia+"/"+mes+" às "+String(v.departure_time).slice(0,5)+" no Nerocar. Tenho interesse. Podemos combinar?";
-    const link=document.createElement("a");link.href="https://wa.me/55"+telefone.replace(/^55/,"")+"?text="+encodeURIComponent(mensagem);link.target="_blank";link.rel="noopener noreferrer";link.textContent="TENHO INTERESSE • WHATSAPP";link.style.cssText="display:block;text-align:center;text-decoration:none;background:#20a65a;color:#fff;font-weight:800;padding:12px;border-radius:9px";card.appendChild(link);
-   }else{
-    const sem=document.createElement("p");sem.style.color="#ffcf70";sem.textContent="WhatsApp do motorista indisponível.";card.appendChild(sem);
-   }
-   area.appendChild(card);
-  });
- }catch(e){area.textContent="Não foi possível carregar o mural: "+e.message;}
 }
 
 /* AUTENTICAÇÃO E CADASTRO */
@@ -1923,81 +1873,48 @@ function mostrarAreaAutenticada(){
 }
 
 async function carregarPerfil(user){
- let {data,error}=await db.from("passengers")
-  .select("user_id,full_name,phone,cpf,email,is_blocked")
+ const {data,error}=await db.from("passengers")
+  .select("user_id,full_name,phone,cpf,email")
   .eq("user_id",user.id)
   .maybeSingle();
 
  if(error)throw error;
-
- // Se o passageiro acabou de confirmar o e-mail, cria o perfil usando
- // os dados guardados no user_metadata durante o cadastro.
- if(!data){
-  const dados=user.user_metadata||{};
-  const nome=String(dados.full_name||"").trim();
-  const telefone=String(dados.phone||"").trim();
-  const cpf=String(dados.cpf||"").replace(/\D/g,"");
-  const email=String(user.email||"").trim().toLowerCase();
-
-  if(!nome||!telefone||cpf.length!==11||!email){
-   throw new Error("Não encontramos todos os dados do seu cadastro. Entre em contato com a Nerocar para regularizar sua conta.");
-  }
-
-  const {data:novoPerfil,error:erroCadastro}=await db.from("passengers").insert({
-   user_id:user.id,
-   full_name:nome,
-   phone:telefone,
-   cpf:cpf,
-   email:email
-  }).select("user_id,full_name,phone,cpf,email,is_blocked").single();
-
-  if(erroCadastro){
-   console.error("Erro ao criar perfil do passageiro:",erroCadastro);
-   if(erroCadastro.code==="23505"){
-    throw new Error("Este CPF ou telefone já está cadastrado na Nerocar. Entre em contato com o suporte para verificar seus dados.");
-   }
-   throw erroCadastro;
-  }
-  data=novoPerfil;
- }
-
- if(data.is_blocked){
-  await db.auth.signOut();
-  throw new Error("Seu acesso à Nerocar está bloqueado. Entre em contato com o suporte.");
- }
+ if(!data)throw new Error("Seu cadastro de passageiro não foi encontrado. Entre em contato com a Nerocar.");
 
  perfilPassageiro=data;
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
-
- // Primeiro libera a área do passageiro. Recursos auxiliares não podem
- // impedir o acesso à conta caso uma consulta secundária falhe.
  mostrarAreaAutenticada();
 
- try{
-  await carregarViagensCompartilhadasCliente();
-  if(intervaloAtualizacaoCompartilhaCliente)clearInterval(intervaloAtualizacaoCompartilhaCliente);
-  intervaloAtualizacaoCompartilhaCliente=setInterval(()=>{
-   if(!document.hidden)carregarViagensCompartilhadasCliente();
-  },60000);
- }catch(erroMural){
-  console.warn("Não foi possível atualizar o mural de viagens:",erroMural);
- }
-
- try{
-  await carregarCobrancaPendente();
- }catch(erroCobranca){
-  console.warn("Não foi possível consultar cobranças neste momento:",erroCobranca);
- }
+ await carregarCobrancaPendente();
 }
 
 async function entrarConta(){
- const email=document.getElementById("loginEmail").value.trim().toLowerCase();
- const senha=document.getElementById("loginSenha").value;
+ const campoEmail=document.getElementById("loginEmail");
+ const campoSenha=document.getElementById("loginSenha");
+ const email=campoEmail.value.trim().toLowerCase();
+ const senha=campoSenha.value;
  const botao=document.getElementById("btnLogin");
 
- if(!email||!senha){
-  notificar("Dados incompletos","Informe seu e-mail e sua senha.","erro",false);
+ // Validação local: não envia o formulário se houver campo vazio ou e-mail inválido.
+ if(!email && !senha){
+  notificar("Corrija os campos","Preencha seu e-mail e sua senha para entrar.","erro",false);
+  campoEmail.focus();
+  return;
+ }
+ if(!email){
+  notificar("E-mail obrigatório","Digite o e-mail cadastrado na Nerocar.","erro",false);
+  campoEmail.focus();
+  return;
+ }
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  notificar("E-mail inválido","Confira o endereço de e-mail e corrija antes de continuar.","erro",false);
+  campoEmail.focus();
+  return;
+ }
+ if(!senha){
+  notificar("Senha obrigatória","Digite sua senha para entrar na Nerocar.","erro",false);
+  campoSenha.focus();
   return;
  }
 
@@ -2016,7 +1933,11 @@ async function entrarConta(){
 
  }catch(error){
   console.error(error);
-  notificar("Não foi possível entrar",mensagemErroAuth(error),"erro",false);
+  const mensagem=mensagemErroAuth(error);
+  notificar("Não foi possível entrar",mensagem+" Confira os dados e tente novamente.","erro",false);
+  if(String(error?.message||"").toLowerCase().includes("invalid login credentials")){
+   campoSenha.focus();
+  }
  }finally{
   botao.disabled=false;
   botao.textContent="ENTRAR NA MINHA CONTA";
@@ -2065,7 +1986,6 @@ async function cadastrarConta(){
    email,
    password:senha,
    options:{
-    emailRedirectTo:"https://babudostaxi-cmd.github.io/nerocar-central/cliente.html",
     data:{
      full_name:nome,
      phone:telefone,
@@ -2078,18 +1998,24 @@ async function cadastrarConta(){
   if(!data.user)throw new Error("Não foi possível criar o usuário.");
 
   if(!data.session){
-   notificar(
-    "Confirme seu e-mail",
-    "Enviamos um link de confirmação para "+email+". Abra sua caixa de entrada, confirme o cadastro e depois entre na Nerocar com seu e-mail e senha.",
-    "sucesso",
-    false
-   );
-   document.getElementById("formCadastro").reset();
-   mostrarFormularioAuth("login");
-   return;
+   throw new Error("A conta foi criada, mas o Supabase não iniciou a sessão. Verifique se a confirmação de e-mail está desativada nas configurações de autenticação.");
   }
 
   usuarioAtual=data.user;
+
+  const {error:erroPerfil}=await db.from("passengers").insert({
+   user_id:data.user.id,
+   full_name:nome,
+   phone:telefone,
+   cpf:cpf,
+   email:email
+  });
+
+  if(erroPerfil){
+   console.error("Erro ao criar perfil:",erroPerfil);
+   throw new Error("A conta de acesso foi criada, mas houve um problema ao salvar seus dados. Não tente cadastrar novamente. Entre em contato com a Nerocar.");
+  }
+
   await carregarPerfil(data.user);
   notificar("Cadastro realizado!","Sua conta Nerocar foi criada com sucesso.","sucesso");
   await recuperarCorridaSalva();
@@ -2308,67 +2234,22 @@ async function iniciarAplicacao(){
 }
 
 async function recuperarCorridaSalva(){
- // Cobrança pendente tem prioridade e não deve ser apagada.
  if(cobrancaPendente){
   mostrarTelaPagamento(cobrancaPendente);
   return;
  }
 
- // Sem os dois dados da corrida, abre diretamente a solicitação.
- if(!corridaId || !passageiroToken){
-  limparCorridaSalva();
+ if(!corridaId||!passageiroToken){
   mostrarTelaSolicitacao();
   return;
  }
 
- try{
-  // Confere no banco se a corrida salva ainda existe e está ativa.
-  const {data,error}=await db.rpc("acompanhar_corrida",{
-   p_corrida_id:corridaId,
-   p_token:passageiroToken
-  });
+ telaSolicitacao.classList.add("escondido");
+ telaCorrida.classList.remove("escondido");
 
-  if(error)throw error;
 
-  const corrida=primeiroRegistro(data);
-  const status=String(corrida?.status||"").toLowerCase();
-
-  // Só recupera corridas que ainda aguardam motorista ou já foram aceitas.
-  if(!corrida || !["pending","accepted"].includes(status)){
-   limparCorridaSalva();
-   mostrarTelaSolicitacao();
-   return;
-  }
-
-  telaSolicitacao.classList.add("escondido");
-  telaCorrida.classList.remove("escondido");
-  document.getElementById("nomePassageiroFixo").textContent=nomePassageiro;
-
-  primeiraLeituraChat=true;
-  iniciarAcompanhamento();
-
- }catch(error){
-  console.error("Erro ao validar corrida salva:",error);
-
-  // Evita deixar o passageiro preso na tela de acompanhamento quando
-  // a corrida não pode ser validada. A conta e o perfil são preservados.
-  limparCorridaSalva();
-  mostrarTelaSolicitacao();
-  notificar("Acompanhamento encerrado","Não foi possível recuperar a corrida anterior. Você já pode fazer uma nova solicitação.","normal",false);
- }
-}
-
-function limparCorridaSalva(){
- corridaId=null;
- passageiroToken=null;
-
- [
-  "nerocar_corrida_id",
-  "nerocar_passageiro_token"
- ].forEach(chave=>{
-  localStorage.removeItem(chave);
-  sessionStorage.removeItem(chave);
- });
+ primeiraLeituraChat=true;
+ iniciarAcompanhamento();
 }
 
 function mostrarTelaSolicitacao(){
@@ -2611,10 +2492,20 @@ function atualizarEtapas(status){
 }
 
 /* MODALIDADE E TARIFA DA CORRIDA */
+function selecionarModalidadeCorrida(modalidade){
+ document.getElementById("modalidadeCorrida").value=modalidade;
+ atualizarTarifaCorrida();
+}
+
 function atualizarTarifaCorrida(){
  const modalidade=document.getElementById("modalidadeCorrida").value;
  const ehMoto=modalidade==="moto";
- document.getElementById("iconeModalidadeCorrida").textContent=ehMoto?"🏍️":"🚘";
+ const carro=document.getElementById("opcaoCorridaCarro");
+ const moto=document.getElementById("opcaoCorridaMoto");
+ carro.classList.toggle("ativa",!ehMoto);
+ moto.classList.toggle("ativa",ehMoto);
+ carro.setAttribute("aria-pressed",String(!ehMoto));
+ moto.setAttribute("aria-pressed",String(ehMoto));
  document.getElementById("iconeTarifaCorrida").textContent=ehMoto?"🏍️":"🚘";
  document.getElementById("valorTarifaCorrida").textContent=ehMoto?"R$ 8,00":"R$ 18,00";
  document.getElementById("textoModalidadeTarifa").textContent="Modalidade: "+(ehMoto?"Moto":"Carro");
@@ -2947,9 +2838,7 @@ async function acompanharCorrida(){
    pararAtualizacoes();
 
   }else{
-   const statusRecebido=String(corrida.status??"(vazio)");
-   statusCorrida.innerHTML='<span class="destaque">Recebemos a corrida, mas o status ainda não está mapeado.</span><br>Status recebido: <strong>'+escaparHTML(statusRecebido)+'</strong><br>Atualizando novamente em alguns segundos.';
-   console.warn("Nerocar: status retornado por acompanhar_corrida:",statusRecebido,corrida);
+   statusCorrida.textContent="Atualizando informações da corrida...";
   }
 
   if(motoristaAtual)ultimoMotorista=motoristaAtual;
@@ -2961,7 +2850,6 @@ async function acompanharCorrida(){
 
  }catch(error){
   console.error("Erro ao acompanhar corrida:",error);
-  statusCorrida.innerHTML='<span class="erro">Falha ao atualizar a corrida.</span><br>'+escaparHTML(error?.message||String(error)||"Erro desconhecido")+'<br><small>O sistema tentará novamente automaticamente.</small>';
 
  }finally{
   consultandoCorrida=false;
