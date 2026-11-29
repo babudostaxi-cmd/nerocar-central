@@ -2903,7 +2903,12 @@ async function cancelarCorridaPassageiro(){
  }
 }
 
-async function acompanharCorrida(){
+const corrida=primeiroRegistro(data);
+if(!corrida){
+ statusCorrida.textContent="Não foi possível localizar sua corrida.";
+ return;
+}
+const status=String(corrida.status||"").toLowerCase();
  if(!corridaId||!passageiroToken||consultandoCorrida)return;
 
  consultandoCorrida=true;
