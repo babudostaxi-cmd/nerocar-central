@@ -1919,7 +1919,7 @@ function mostrarAreaAutenticada(){
 
 async function carregarPerfil(user){
  let {data,error}=await db.from("passengers")
-  .select("user_id,full_name,phone,cpf,email")
+  .select("user_id,full_name,phone,cpf,email,is_blocked")
   .eq("user_id",user.id)
   .maybeSingle();
 
@@ -1944,7 +1944,7 @@ async function carregarPerfil(user){
    phone:telefone,
    cpf:cpf,
    email:email
-  }).select("user_id,full_name,phone,cpf,email").single();
+  }).select("user_id,full_name,phone,cpf,email,is_blocked").single();
 
   if(erroCadastro){
    console.error("Erro ao criar perfil do passageiro:",erroCadastro);
@@ -1954,6 +1954,11 @@ async function carregarPerfil(user){
    throw erroCadastro;
   }
   data=novoPerfil;
+ }
+
+ if(data.is_blocked){
+  await db.auth.signOut();
+  throw new Error("Seu acesso à Nerocar está bloqueado. Entre em contato com o suporte.");
  }
 
  perfilPassageiro=data;
