@@ -2296,6 +2296,59 @@ async function recuperarCorridaSalva(){
   return;
  }
 
+ if(!corridaId || !passageiroToken){
+  limparCorridaSalva();
+  mostrarTelaSolicitacao();
+  return;
+ }
+
+ try{
+  const {data,error}=await db.rpc("acompanhar_corrida",{
+   p_corrida_id:corridaId,
+   p_token:passageiroToken
+  });
+
+  if(error) throw error;
+
+  const corrida=primeiroRegistro(data);
+  const status=String(corrida?.status||"").toLowerCase();
+
+  if(!corrida || !["pending","accepted"].includes(status)){
+   limparCorridaSalva();
+   mostrarTelaSolicitacao();
+   return;
+  }
+
+  telaSolicitacao.classList.add("escondido");
+  telaCorrida.classList.remove("escondido");
+
+  document.getElementById("nomePassageiroFixo").textContent=nomePassageiro;
+
+  primeiraLeituraChat=true;
+  iniciarAcompanhamento();
+
+ }catch(error){
+  console.error("Erro ao recuperar corrida:",error);
+  limparCorridaSalva();
+  mostrarTelaSolicitacao();
+ }
+}
+
+function limparCorridaSalva(){
+ corridaId=null;
+ passageiroToken=null;
+
+ [
+  "nerocar_corrida_id",
+  "nerocar_passageiro_token",
+  "nerocar_nome_passageiro"
+ ].forEach(chave=>{
+  localStorage.removeItem(chave);
+  sessionStorage.removeItem(chave);
+ });
+}
+ }
+
  if(!corridaId||!passageiroToken){
   mostrarTelaSolicitacao();
   return;
