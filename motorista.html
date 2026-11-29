@@ -1355,17 +1355,17 @@ async function verificarCorrida(){
 
       if(data.status==="cancelled"){
         pararRepeticaoAlerta();
-
         notificarCancelamentoPassageiro(data.ride_id);
 
+        // Mantém o painel e o chat abertos para o motorista conseguir ler o aviso.
+        mostrarCorrida(data);
         document.getElementById("mensagemCorrida").textContent=
-          "O passageiro cancelou a corrida.";
-
-        esconderCorrida();
+          "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
+        await carregarMensagens();
+        garantirAvisoCancelamentoNoChat(data.ride_id);
 
         ultimaCorridaMonitorada=null;
         sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
-
         await atualizarStatus();
         return;
       }
@@ -1424,12 +1424,16 @@ async function verificarCorrida(){
 
             notificarCancelamentoPassageiro(idAnterior);
 
-            document.getElementById("mensagemFila").textContent=
-              "O passageiro cancelou a corrida.";
+            // Se a corrida já saiu da consulta ativa, conserva o painel cancelado
+            // para exibir a mensagem no chat em vez de fechar a tela imediatamente.
+            mostrarCorrida({...(corridaAnterior||{}),ride_id:idAnterior,status:"cancelled"});
+            document.getElementById("mensagemCorrida").textContent=
+              "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
+            await carregarMensagens();
+            garantirAvisoCancelamentoNoChat(idAnterior);
 
             ultimaCorridaMonitorada=null;
             sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
-
             await atualizarStatus();
           }
         }
@@ -1558,6 +1562,33 @@ function formatarMensagem(texto){
    CHAT
 ========================================= */
 
+function garantirAvisoCancelamentoNoChat(id){
+  const lista=document.getElementById("listaMensagens");
+  const chave=String(id);
+  if(!lista)return;
+  if(lista.querySelector('[data-cancelamento-id="'+chave+'"]'))return;
+  if(lista.textContent.includes("O passageiro cancelou esta corrida"))return;
+
+  const item=document.createElement("div");
+  item.className="chat-mensagem passageiro";
+  item.dataset.cancelamentoId=chave;
+
+  const autor=document.createElement("div");
+  autor.className="chat-autor";
+  autor.textContent="Passageiro";
+
+  const texto=document.createElement("div");
+  texto.textContent="⚠️ O passageiro cancelou esta corrida.";
+
+  const hora=document.createElement("div");
+  hora.className="chat-hora";
+  hora.textContent=new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+
+  item.append(autor,texto,hora);
+  lista.appendChild(item);
+  lista.scrollTop=lista.scrollHeight;
+}
+
 async function carregarMensagens(){
   if(!corridaAtual||carregandoChat)return;
 
@@ -1578,7 +1609,7 @@ async function carregarMensagens(){
 
     // Recebe pelo mesmo chat o aviso especial enviado quando o passageiro cancela.
     const avisoCancelamentoEncontrado=msgs.some(m=>
-      m.sender_role==="passenger" && String(m.message||"").includes("NEROCAR_AVISO_CANCELAMENTO_PASSAGEIRO")
+      String(m.message||"").includes("NEROCAR_AVISO_CANCELAMENTO_PASSAGEIRO")
     );
     if(avisoCancelamentoEncontrado){
       notificarCancelamentoPassageiro(id);
@@ -1623,7 +1654,10 @@ async function carregarMensagens(){
       autor.textContent=sou?"Você":"Passageiro";
 
       const txt=document.createElement("div");
-      txt.innerHTML=formatarMensagem(m.message||"");
+      const mensagemChat=String(m.message||"").includes("NEROCAR_AVISO_CANCELAMENTO_PASSAGEIRO")
+        ?"⚠️ O passageiro cancelou esta corrida."
+        :String(m.message||"");
+      txt.innerHTML=formatarMensagem(mensagemChat);
 
       const hora=document.createElement("div");
       hora.className="chat-hora";
@@ -1635,6 +1669,10 @@ async function carregarMensagens(){
       item.append(autor,txt,hora);
       lista.appendChild(item);
     });
+
+    if(corridaAtual && corridaAtual.status==="cancelled"){
+      garantirAvisoCancelamentoNoChat(id);
+    }
 
     lista.scrollTop=lista.scrollHeight;
 
