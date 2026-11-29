@@ -43,6 +43,18 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .edit-box h2{margin:0 0 8px}.edit-box label{display:block;margin:14px 0 5px;color:#d4dbe5;font-size:14px;font-weight:700}.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.edit-actions button{flex:1;min-width:120px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:560px){body{padding:12px}.card{padding:16px}.tabs{gap:6px;padding:5px}.tab-btn{font-size:12px;padding:12px 5px;gap:5px}.tab-icon{font-size:18px}.driver-meta{grid-template-columns:1fr}.section-head h2{font-size:19px}}
+
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.category-btn{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:130px;padding:22px;background:linear-gradient(145deg,#202938,#121720);border:1px solid #39465a;border-radius:17px;color:#fff;text-align:left;margin:0}
+.category-btn .category-icon{font-size:30px}
+.category-btn strong{font-size:16px;color:var(--gold)}
+.category-btn span:last-child{font-size:12px;color:var(--muted);font-weight:500}
+.category-btn:hover{border-color:var(--gold);transform:translateY(-2px)}
+.category-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.category-head h2{margin:0;color:var(--gold)}
+.category-head .neutral{margin-left:auto}
+@media(max-width:560px){.category-grid{grid-template-columns:1fr}.category-btn{min-height:105px}}
+
 </style>
 </head>
 <body>
@@ -67,62 +79,40 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <div><div class="small">ÁREA ADMINISTRATIVA</div><strong style="font-size:18px">Central de gerenciamento Nerocar</strong></div>
 <button class="neutral" onclick="sair()">Sair da conta</button>
 </div>
-
-<div class="card">
-<button class="primary" id="btnAbaClientes" style="width:100%;padding:16px" onclick="alternarClientes()">CONSULTAR CLIENTES ▼</button>
+<div id="menuCategorias" class="card">
+  <div class="small">PAINEL PRINCIPAL</div><h2 style="margin:6px 0 0">O que deseja gerenciar?</h2>
+  <p class="small">Escolha uma categoria para abrir somente as informações daquela área.</p>
+  <div class="category-grid">
+    <button class="category-btn" onclick="abrirCategoria('clientes')"><span class="category-icon">👥</span><strong>CLIENTES</strong><span>Consultar, bloquear ou excluir passageiros</span></button>
+    <button class="category-btn" onclick="abrirCategoria('motoristas')"><span class="category-icon">🚘</span><strong>MOTORISTAS</strong><span>Cadastros, aprovação e modalidades</span></button>
+    <button class="category-btn" onclick="abrirCategoria('fila')"><span class="category-icon">📋</span><strong>FILA DE ESPERA</strong><span>Consultar fila de carros e motos</span></button>
+    <button class="category-btn" onclick="abrirCategoria('cobrancas')"><span class="category-icon">💳</span><strong>COBRANÇAS</strong><span>Consultar pagamentos pendentes</span></button>
+  </div>
 </div>
-
-<section id="secaoClientes" class="hidden">
-<div class="card">
-<div class="section-head">
-<div><div class="small">CADASTROS DE PASSAGEIROS</div><h2>Clientes da Nerocar</h2></div>
-<button class="primary" onclick="carregarClientes()">↻ Atualizar</button>
-</div>
-<input id="buscaClientes" type="search" placeholder="Pesquisar por nome, e-mail, telefone ou CPF" oninput="filtrarClientes()">
-<div id="resumoClientes" class="summary-card">Abra esta aba para consultar os clientes.</div>
-<div id="listaClientes"></div>
-</div>
-</section>
-
-<div id="secaoMotoristas">
-<div class="card">
-<div class="section-head">
-<div><div class="small">CADASTROS</div><h2>Gerenciar condutores</h2></div>
-<button class="primary" onclick="carregar()">↻ Atualizar</button>
-</div>
-<div id="resumo" class="summary-card">Carregando cadastros...</div>
-<div class="tabs" role="tablist" aria-label="Categorias de motoristas">
-<button type="button" class="tab-btn active" id="tabCarros" role="tab" aria-selected="true" onclick="mostrarAbaMotoristas('carro')"><span class="tab-icon">🚘</span> MOTORISTAS CADASTRADOS <span class="tab-count" id="contagemCarros">0</span></button>
-<button type="button" class="tab-btn" id="tabMotos" role="tab" aria-selected="false" onclick="mostrarAbaMotoristas('moto')"><span class="tab-icon">🏍️</span> MOTO-TÁXI CADASTRADOS <span class="tab-count" id="contagemMotos">0</span></button>
-</div>
-<div id="painelCarros" class="tab-panel" role="tabpanel"><div id="listaCarros"></div></div>
-<div id="painelMotos" class="tab-panel hidden" role="tabpanel"><div id="listaMotos"></div></div>
-</div>
-</div>
-
-<div class="card">
-<div class="top">
-<h2>Fila de espera</h2>
-<button class="primary" onclick="carregarFila()">Atualizar fila</button>
-</div>
-<p class="small">Filas independentes, organizadas pela ordem de entrada em cada modalidade.</p>
-<h3 class="subtitulo">FILA DE CARROS</h3>
-<div id="resumoFilaCarros" class="numero">0 motoristas</div>
-<div id="filaCarros"></div>
-<h3 class="subtitulo">FILA DE MOTOS</h3>
-<div id="resumoFilaMotos" class="numero">0 motoristas</div>
-<div id="filaMotos"></div>
-</div>
-
-<div class="card">
-<div class="top">
-<h2 class="secao-titulo">Cobranças de Passageiros</h2>
-<button class="primary" onclick="carregarCobrancas()">Atualizar cobranças</button>
-</div>
-<p class="small">Taxas de cancelamento de R$ 8,00. Confira o recebimento do Pix no banco antes de confirmar.</p>
-<div id="resumoCobrancas" class="numero">Carregando...</div>
-<div id="listaCobrancas"></div>
-</div>
+<section id="categoriaClientes" class="hidden"><div class="card">
+  <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Clientes da Nerocar</h2><button class="primary" onclick="carregarClientes()">↻ Atualizar</button></div>
+  <div class="small">CADASTROS DE PASSAGEIROS</div><input id="buscaClientes" type="search" placeholder="Pesquisar por nome, e-mail, telefone ou CPF" oninput="filtrarClientes()">
+  <div id="resumoClientes" class="summary-card">Abra esta categoria para consultar os clientes.</div><div id="listaClientes"></div>
+</div></section>
+<section id="categoriaMotoristas" class="hidden"><div class="card">
+  <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Gerenciar motoristas</h2><button class="primary" onclick="carregar()">↻ Atualizar</button></div>
+  <div id="resumo" class="summary-card">Abra esta categoria para consultar os cadastros.</div>
+  <div class="tabs" role="tablist" aria-label="Categorias de motoristas">
+   <button type="button" class="tab-btn active" id="tabCarros" role="tab" aria-selected="true" onclick="mostrarAbaMotoristas('carro')"><span class="tab-icon">🚘</span> MOTORISTAS CADASTRADOS <span class="tab-count" id="contagemCarros">0</span></button>
+   <button type="button" class="tab-btn" id="tabMotos" role="tab" aria-selected="false" onclick="mostrarAbaMotoristas('moto')"><span class="tab-icon">🏍️</span> MOTO-TÁXI CADASTRADOS <span class="tab-count" id="contagemMotos">0</span></button>
+  </div><div id="painelCarros" class="tab-panel" role="tabpanel"><div id="listaCarros"></div></div><div id="painelMotos" class="tab-panel hidden" role="tabpanel"><div id="listaMotos"></div></div>
+</div></section>
+<section id="categoriaFila" class="hidden"><div class="card">
+  <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Fila de espera</h2><button class="primary" onclick="carregarFila()">Atualizar fila</button></div>
+  <p class="small">Filas independentes, organizadas pela ordem de entrada em cada modalidade.</p>
+  <h3 class="subtitulo">FILA DE CARROS</h3><div id="resumoFilaCarros" class="numero">0 motoristas</div><div id="filaCarros"></div>
+  <h3 class="subtitulo">FILA DE MOTOS</h3><div id="resumoFilaMotos" class="numero">0 motoristas</div><div id="filaMotos"></div>
+</div></section>
+<section id="categoriaCobrancas" class="hidden"><div class="card">
+  <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Cobranças de passageiros</h2><button class="primary" onclick="carregarCobrancas()">Atualizar</button></div>
+  <p class="small">Taxas de cancelamento de R$ 8,00. Confira o recebimento do Pix no banco antes de confirmar.</p>
+  <div id="resumoCobrancas" class="numero">Abra esta categoria para consultar.</div><div id="listaCobrancas"></div>
+</div></section>
 </section>
 </div>
 
@@ -176,9 +166,6 @@ async function verificarAdmin(){
  }
  document.getElementById("login").classList.add("hidden");
  document.getElementById("painel").classList.remove("hidden");
- await carregar();
- await carregarFila();
- await carregarCobrancas();
 }
 
 async function carregar(){
@@ -442,13 +429,23 @@ async function confirmarPagamento(id){
  }
 }
 
-function alternarClientes(){
- const secao=document.getElementById("secaoClientes");
- const abrir=secao.classList.contains("hidden");
- secao.classList.toggle("hidden",!abrir);
- document.getElementById("btnAbaClientes").textContent=abrir?"FECHAR CONSULTA DE CLIENTES ▲":"CONSULTAR CLIENTES ▼";
- if(abrir)carregarClientes();
+function abrirCategoria(categoria){
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas'};
+ document.getElementById('menuCategorias').classList.add('hidden');
+ Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
+ document.getElementById(mapa[categoria]).classList.remove('hidden');
+ if(categoria==='clientes')carregarClientes();
+ if(categoria==='motoristas')carregar();
+ if(categoria==='fila')carregarFila();
+ if(categoria==='cobrancas')carregarCobrancas();
+ window.scrollTo({top:0,behavior:'smooth'});
 }
+function voltarCategorias(){
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ document.getElementById('menuCategorias').classList.remove('hidden');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
 
 async function carregarClientes(){
  const lista=document.getElementById("listaClientes");
