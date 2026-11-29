@@ -38,6 +38,9 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .tab-panel{animation:fadeIn .2s ease}.driver-card{background:linear-gradient(145deg,#202938,#151b25);border:1px solid #354153;border-radius:16px;padding:19px;margin:12px 0;box-shadow:0 8px 22px #0002}
 .driver-card h2{margin:5px 0 13px;font-size:20px}.driver-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 15px;color:#d4dbe5;font-size:14px}.driver-meta p{margin:4px 0}.empty-state{text-align:center;padding:28px 16px;color:var(--muted);background:#0e141e;border:1px dashed #394354;border-radius:15px}
 .queue-card{background:#151d29;border:1px solid #303c4e;border-radius:15px;padding:16px;margin:11px 0}
+ .edit-modal{position:fixed;inset:0;z-index:9999;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px}
+.edit-modal.hidden{display:none!important}.edit-box{width:100%;max-width:460px;background:linear-gradient(145deg,#202938,#121720);border:1px solid #46546a;border-radius:18px;padding:22px;box-shadow:0 22px 70px #0009}
+.edit-box h2{margin:0 0 8px}.edit-box label{display:block;margin:14px 0 5px;color:#d4dbe5;font-size:14px;font-weight:700}.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.edit-actions button{flex:1;min-width:120px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:560px){body{padding:12px}.card{padding:16px}.tabs{gap:6px;padding:5px}.tab-btn{font-size:12px;padding:12px 5px;gap:5px}.tab-icon{font-size:18px}.driver-meta{grid-template-columns:1fr}.section-head h2{font-size:19px}}
 </style>
@@ -64,6 +67,22 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <div><div class="small">ÁREA ADMINISTRATIVA</div><strong style="font-size:18px">Central de gerenciamento Nerocar</strong></div>
 <button class="neutral" onclick="sair()">Sair da conta</button>
 </div>
+
+<div class="card">
+<button class="primary" id="btnAbaClientes" style="width:100%;padding:16px" onclick="alternarClientes()">CONSULTAR CLIENTES ▼</button>
+</div>
+
+<section id="secaoClientes" class="hidden">
+<div class="card">
+<div class="section-head">
+<div><div class="small">CADASTROS DE PASSAGEIROS</div><h2>Clientes da Nerocar</h2></div>
+<button class="primary" onclick="carregarClientes()">↻ Atualizar</button>
+</div>
+<input id="buscaClientes" type="search" placeholder="Pesquisar por nome, e-mail, telefone ou CPF" oninput="filtrarClientes()">
+<div id="resumoClientes" class="summary-card">Abra esta aba para consultar os clientes.</div>
+<div id="listaClientes"></div>
+</div>
+</section>
 
 <div id="secaoMotoristas">
 <div class="card">
@@ -107,10 +126,30 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 </section>
 </div>
 
+<div id="modalEdicaoMotorista" class="edit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tituloEdicaoMotorista">
+ <div class="edit-box">
+  <div class="small">ATUALIZAÇÃO DE CADASTRO</div>
+  <h2 id="tituloEdicaoMotorista">Editar motorista</h2>
+  <p class="small">Somente a placa e o WhatsApp poderão ser alterados aqui.</p>
+  <label for="editarPlaca">Placa do veículo</label>
+  <input id="editarPlaca" maxlength="8" placeholder="ABC1D23" autocomplete="off">
+  <label for="editarWhatsApp">WhatsApp com DDD</label>
+  <input id="editarWhatsApp" type="tel" inputmode="numeric" maxlength="15" placeholder="(62) 99999-9999" autocomplete="tel">
+  <p id="mensagemEdicaoMotorista" class="small" aria-live="polite"></p>
+  <div class="edit-actions">
+   <button type="button" class="neutral" onclick="fecharEdicaoMotorista()">Cancelar</button>
+   <button type="button" class="primary" id="btnSalvarEdicaoMotorista" onclick="salvarEdicaoMotorista()">Salvar alterações</button>
+  </div>
+ </div>
+</div>
+
 <script>
 const SUPABASE_URL="https://xfwkwcpnyvhvmreidqck.supabase.co";
 const SUPABASE_KEY="sb_publishable_S9Ztcv3nh0EhzUl8VMeLmg_nQuBJ1hR";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let motoristasCache=[];
+let motoristaEmEdicao=null;
+let clientesCache=[];
 
 function escapar(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
@@ -149,7 +188,7 @@ async function carregar(){
  listaMotos.innerHTML='<div class="card">Carregando...</div>';
 
  const {data,error}=await db.from("drivers")
- .select("id,name,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved,rejected,created_at")
+ .select("id,name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved,rejected,created_at")
  .order("created_at",{ascending:false});
 
  if(error){
@@ -159,6 +198,7 @@ async function carregar(){
   return;
  }
 
+ motoristasCache=data;
  const carros=data.filter(d=>(d.vehicle_type||"carro")==="carro");
  const motos=data.filter(d=>d.vehicle_type==="moto");
  const pendentes=data.filter(d=>!d.approved&&!d.rejected).length;
@@ -194,13 +234,49 @@ async function carregar(){
     <p><strong>Veículo:</strong> ${escapar(d.vehicle_model)}</p>
     <p><strong>Cor:</strong> ${escapar(d.vehicle_color)}</p>
     <p><strong>Placa:</strong> ${escapar(d.vehicle_plate)}</p>
+    <p><strong>WhatsApp:</strong> ${escapar(d.phone)}</p>
     <p><strong>Modalidade:</strong> ${d.vehicle_type==="moto"?"Moto-táxi":"Carro"}</p>
    </div>
-   <div style="margin-top:12px">${botoes}</div></div>`;
+   <div style="margin-top:12px"><button class="primary" onclick="abrirEdicaoMotorista('${d.id}')">EDITAR PLACA / WHATSAPP</button>${botoes}</div></div>`;
  }
 
  listaCarros.innerHTML=carros.length?carros.map(montarMotorista).join(""):'<div class="empty-state">🚘<br><strong>Nenhum motorista cadastrado</strong><br><span class="small">Os cadastros de carros aparecerão aqui.</span></div>';
  listaMotos.innerHTML=motos.length?motos.map(montarMotorista).join(""):'<div class="empty-state">🏍️<br><strong>Nenhum moto-taxista cadastrado</strong><br><span class="small">Os cadastros de moto-táxi aparecerão aqui.</span></div>';
+}
+
+function abrirEdicaoMotorista(id){
+ const motorista=motoristasCache.find(d=>String(d.id)===String(id));
+ if(!motorista){alert("Não foi possível localizar este motorista. Atualize a lista e tente novamente.");return;}
+ motoristaEmEdicao=motorista;
+ document.getElementById("tituloEdicaoMotorista").textContent="Editar: "+(motorista.name||"Motorista");
+ document.getElementById("editarPlaca").value=motorista.vehicle_plate||"";
+ document.getElementById("editarWhatsApp").value=motorista.phone||"";
+ document.getElementById("mensagemEdicaoMotorista").textContent="";
+ document.getElementById("btnSalvarEdicaoMotorista").disabled=false;
+ document.getElementById("modalEdicaoMotorista").classList.remove("hidden");
+}
+
+function fecharEdicaoMotorista(){
+ document.getElementById("modalEdicaoMotorista").classList.add("hidden");
+ motoristaEmEdicao=null;
+}
+
+async function salvarEdicaoMotorista(){
+ if(!motoristaEmEdicao)return;
+ const placa=document.getElementById("editarPlaca").value.trim().toUpperCase();
+ const whatsapp=document.getElementById("editarWhatsApp").value.replace(/\D/g,"");
+ const mensagem=document.getElementById("mensagemEdicaoMotorista");
+ const botao=document.getElementById("btnSalvarEdicaoMotorista");
+ if(!placa){mensagem.textContent="Informe a placa do veículo.";return;}
+ if(whatsapp.length!==10&&whatsapp.length!==11){mensagem.textContent="Informe um WhatsApp válido com DDD (10 ou 11 números).";return;}
+ botao.disabled=true;
+ mensagem.textContent="Salvando alterações...";
+ const {error}=await db.from("drivers").update({vehicle_plate:placa,phone:whatsapp}).eq("id",motoristaEmEdicao.id);
+ botao.disabled=false;
+ if(error){mensagem.textContent="Não foi possível salvar: "+error.message;return;}
+ alert("Placa e WhatsApp atualizados com sucesso!");
+ fecharEdicaoMotorista();
+ await carregar();
 }
 
 async function alterar(id,acao){
@@ -364,6 +440,77 @@ async function confirmarPagamento(id){
   alert("Erro: "+e.message);
   if(botao)botao.disabled=false;
  }
+}
+
+function alternarClientes(){
+ const secao=document.getElementById("secaoClientes");
+ const abrir=secao.classList.contains("hidden");
+ secao.classList.toggle("hidden",!abrir);
+ document.getElementById("btnAbaClientes").textContent=abrir?"FECHAR CONSULTA DE CLIENTES ▲":"CONSULTAR CLIENTES ▼";
+ if(abrir)carregarClientes();
+}
+
+async function carregarClientes(){
+ const lista=document.getElementById("listaClientes");
+ const resumo=document.getElementById("resumoClientes");
+ lista.innerHTML='<div class="empty-state">Carregando clientes...</div>';
+ resumo.textContent="Consultando cadastros...";
+ const {data,error}=await db.rpc("admin_listar_passageiros");
+ if(error){
+  clientesCache=[];
+  resumo.textContent="Não foi possível consultar os clientes.";
+  lista.innerHTML='<div class="empty-state">Erro ao carregar clientes: '+escapar(error.message)+'</div>';
+  return;
+ }
+ clientesCache=Array.isArray(data)?data:[];
+ resumo.textContent=clientesCache.length+" cliente(s) cadastrado(s)";
+ filtrarClientes();
+}
+
+function filtrarClientes(){
+ const termo=(document.getElementById("buscaClientes")?.value||"").trim().toLowerCase();
+ const lista=document.getElementById("listaClientes");
+ const encontrados=clientesCache.filter(c=>[c.full_name,c.email,c.phone,c.cpf].some(v=>String(v||"").toLowerCase().includes(termo)));
+ if(!clientesCache.length){lista.innerHTML='<div class="empty-state">Nenhum cliente cadastrado.</div>';return;}
+ if(!encontrados.length){lista.innerHTML='<div class="empty-state">Nenhum cliente encontrado para essa pesquisa.</div>';return;}
+ lista.innerHTML=encontrados.map(c=>`
+  <article class="driver-card">
+   <h2>${escapar(c.full_name||"Nome não informado")}</h2>
+   <div class="driver-meta">
+    <p><strong>E-mail:</strong> ${escapar(c.email||"Não informado")}</p>
+    <p><strong>Telefone:</strong> ${escapar(c.phone||"Não informado")}</p>
+    <p><strong>CPF:</strong> ${escapar(c.cpf||"Não informado")}</p>
+    <p><strong>Cadastro:</strong> ${c.created_at?new Date(c.created_at).toLocaleString("pt-BR"):"Não informado"}</p>
+   <p><strong>Situação:</strong> <span class="${c.is_blocked?"reprovado":"aprovado"}">${c.is_blocked?"BLOQUEADO":"ATIVO"}</span></p>
+   </div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button class="${c.is_blocked?"success":"reject"}" onclick="alterarBloqueio('${escapar(c.user_id)}',${!c.is_blocked})">${c.is_blocked?"DESBLOQUEAR CLIENTE":"BLOQUEAR CLIENTE"}</button>
+    <button class="delete" onclick="excluirCliente('${escapar(c.user_id)}','${escapar(c.full_name||"cliente")}')">EXCLUIR CADASTRO</button>
+   </div>
+  </article>`).join("");
+}
+
+async function alterarBloqueio(userId,bloquear){
+ const acao=bloquear?"bloquear":"desbloquear";
+ if(!confirm(`Confirma ${acao} este cliente? ${bloquear?"Ele perderá acesso à área do passageiro.":"Ele poderá voltar a acessar a Nerocar."}`))return;
+ try{
+  const {data,error}=await db.rpc("admin_definir_bloqueio_passageiro",{p_user_id:userId,p_bloqueado:bloquear});
+  if(error)throw error;
+  alert(bloquear?"Cliente bloqueado.":"Cliente desbloqueado.");
+  await carregarClientes();
+ }catch(e){alert("Não foi possível alterar o bloqueio: "+e.message);}
+}
+
+async function excluirCliente(userId,nome){
+ if(!confirm(`ATENÇÃO: deseja excluir definitivamente o cadastro de ${nome}? A conta de acesso também será removida e essa ação não poderá ser desfeita.`))return;
+ if(!confirm("Confirme novamente: excluir permanentemente este cliente da Nerocar?"))return;
+ try{
+  const {data,error}=await db.functions.invoke("admin-excluir-cliente",{body:{user_id:userId}});
+  if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||"A exclusão não foi confirmada pelo servidor.");
+  alert("Cadastro do cliente excluído.");
+  await carregarClientes();
+ }catch(e){alert("Não foi possível excluir o cliente: "+e.message+". Verifique se a função admin-excluir-cliente foi publicada no Supabase.");}
 }
 
 function mostrarAbaMotoristas(tipo){
