@@ -1764,6 +1764,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const SUPABASE_URL="https://xfwkwcpnyvhvmreidqck.supabase.co";
 const SUPABASE_KEY="sb_publishable_S9Ztcv3nh0EhzUl8VMeLmg_nQuBJ1hR";
 
+if(!window.supabase||typeof window.supabase.createClient!=="function"){
+ document.body.innerHTML='<main style="max-width:520px;margin:12vh auto;padding:28px;background:#171717;color:#fff;border-radius:16px;font-family:Arial;text-align:center"><h2 style="color:#ffd000">Nerocar indisponível</h2><p>Não foi possível carregar o serviço de conexão. Verifique sua internet e atualize a página.</p></main>';
+ throw new Error("Biblioteca Supabase não carregada. Verifique a conexão com a internet.");
+}
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{
   storageKey:"nerocar-passageiro-auth",
@@ -1964,14 +1969,26 @@ async function carregarPerfil(user){
  perfilPassageiro=data;
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
- mostrarAreaAutenticada();
- await carregarViagensCompartilhadasCliente();
- if(intervaloAtualizacaoCompartilhaCliente)clearInterval(intervaloAtualizacaoCompartilhaCliente);
- intervaloAtualizacaoCompartilhaCliente=setInterval(()=>{
-  if(!document.hidden)carregarViagensCompartilhadasCliente();
- },60000);
 
- await carregarCobrancaPendente();
+ // Primeiro libera a área do passageiro. Recursos auxiliares não podem
+ // impedir o acesso à conta caso uma consulta secundária falhe.
+ mostrarAreaAutenticada();
+
+ try{
+  await carregarViagensCompartilhadasCliente();
+  if(intervaloAtualizacaoCompartilhaCliente)clearInterval(intervaloAtualizacaoCompartilhaCliente);
+  intervaloAtualizacaoCompartilhaCliente=setInterval(()=>{
+   if(!document.hidden)carregarViagensCompartilhadasCliente();
+  },60000);
+ }catch(erroMural){
+  console.warn("Não foi possível atualizar o mural de viagens:",erroMural);
+ }
+
+ try{
+  await carregarCobrancaPendente();
+ }catch(erroCobranca){
+  console.warn("Não foi possível consultar cobranças neste momento:",erroCobranca);
+ }
 }
 
 async function entrarConta(){
@@ -2291,11 +2308,13 @@ async function iniciarAplicacao(){
 }
 
 async function recuperarCorridaSalva(){
+ // Cobrança pendente tem prioridade e não deve ser apagada.
  if(cobrancaPendente){
   mostrarTelaPagamento(cobrancaPendente);
   return;
  }
 
+ // Sem os dois dados da corrida, abre diretamente a solicitação.
  if(!corridaId || !passageiroToken){
   limparCorridaSalva();
   mostrarTelaSolicitacao();
@@ -2303,16 +2322,18 @@ async function recuperarCorridaSalva(){
  }
 
  try{
+  // Confere no banco se a corrida salva ainda existe e está ativa.
   const {data,error}=await db.rpc("acompanhar_corrida",{
    p_corrida_id:corridaId,
    p_token:passageiroToken
   });
 
-  if(error) throw error;
+  if(error)throw error;
 
   const corrida=primeiroRegistro(data);
   const status=String(corrida?.status||"").toLowerCase();
 
+  // Só recupera corridas que ainda aguardam motorista ou já foram aceitas.
   if(!corrida || !["pending","accepted"].includes(status)){
    limparCorridaSalva();
    mostrarTelaSolicitacao();
@@ -2321,16 +2342,19 @@ async function recuperarCorridaSalva(){
 
   telaSolicitacao.classList.add("escondido");
   telaCorrida.classList.remove("escondido");
-
   document.getElementById("nomePassageiroFixo").textContent=nomePassageiro;
 
   primeiraLeituraChat=true;
   iniciarAcompanhamento();
 
  }catch(error){
-  console.error("Erro ao recuperar corrida:",error);
+  console.error("Erro ao validar corrida salva:",error);
+
+  // Evita deixar o passageiro preso na tela de acompanhamento quando
+  // a corrida não pode ser validada. A conta e o perfil são preservados.
   limparCorridaSalva();
   mostrarTelaSolicitacao();
+  notificar("Acompanhamento encerrado","Não foi possível recuperar a corrida anterior. Você já pode fazer uma nova solicitação.","normal",false);
  }
 }
 
@@ -2340,26 +2364,11 @@ function limparCorridaSalva(){
 
  [
   "nerocar_corrida_id",
-  "nerocar_passageiro_token",
-  "nerocar_nome_passageiro"
+  "nerocar_passageiro_token"
  ].forEach(chave=>{
   localStorage.removeItem(chave);
   sessionStorage.removeItem(chave);
  });
-}
- }
-
- if(!corridaId||!passageiroToken){
-  mostrarTelaSolicitacao();
-  return;
- }
-
- telaSolicitacao.classList.add("escondido");
- telaCorrida.classList.remove("escondido");
-
-
- primeiraLeituraChat=true;
- iniciarAcompanhamento();
 }
 
 function mostrarTelaSolicitacao(){
@@ -2938,7 +2947,9 @@ async function acompanharCorrida(){
    pararAtualizacoes();
 
   }else{
-   statusCorrida.textContent="Atualizando informações da corrida...";
+   const statusRecebido=String(corrida.status??"(vazio)");
+   statusCorrida.innerHTML='<span class="destaque">Recebemos a corrida, mas o status ainda não está mapeado.</span><br>Status recebido: <strong>'+escaparHTML(statusRecebido)+'</strong><br>Atualizando novamente em alguns segundos.';
+   console.warn("Nerocar: status retornado por acompanhar_corrida:",statusRecebido,corrida);
   }
 
   if(motoristaAtual)ultimoMotorista=motoristaAtual;
@@ -2950,6 +2961,7 @@ async function acompanharCorrida(){
 
  }catch(error){
   console.error("Erro ao acompanhar corrida:",error);
+  statusCorrida.innerHTML='<span class="erro">Falha ao atualizar a corrida.</span><br>'+escaparHTML(error?.message||String(error)||"Erro desconhecido")+'<br><small>O sistema tentará novamente automaticamente.</small>';
 
  }finally{
   consultandoCorrida=false;
