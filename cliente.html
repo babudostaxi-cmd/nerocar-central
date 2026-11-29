@@ -1862,10 +1862,18 @@ const btnNovaCorrida=document.getElementById("btnNovaCorrida");
 function alternarFormularioSolicitacao(){
  const conteudo=document.getElementById("conteudoSolicitacao");
  const botao=document.getElementById("btnToggleSolicitacao");
+ const compartilha=document.getElementById("areaCompartilhaCliente");
  if(!conteudo || !botao) return;
+
  const vaiAbrir=conteudo.hidden;
  conteudo.hidden=!vaiAbrir;
  botao.setAttribute("aria-expanded",String(vaiAbrir));
+
+ // Ao abrir a solicitação, deixa somente o formulário na tela.
+ if(compartilha)compartilha.classList.toggle("escondido",vaiAbrir);
+
+ // Se fechar o formulário, o Nerocar Compartilha volta a aparecer.
+ if(!vaiAbrir && compartilha)compartilha.classList.remove("escondido");
 }
 
 
@@ -2356,6 +2364,14 @@ async function recuperarCorridaSalva(){
 function mostrarTelaSolicitacao(){
  telaCorrida.classList.add("escondido");
  telaSolicitacao.classList.remove("escondido");
+
+ // Ao voltar para a tela inicial, deixa o formulário fechado e o Compartilha visível.
+ const conteudo=document.getElementById("conteudoSolicitacao");
+ const botao=document.getElementById("btnToggleSolicitacao");
+ const compartilha=document.getElementById("areaCompartilhaCliente");
+ if(conteudo)conteudo.hidden=true;
+ if(botao)botao.setAttribute("aria-expanded","false");
+ if(compartilha)compartilha.classList.remove("escondido");
 }
 
 /* AVISOS E SONS */
