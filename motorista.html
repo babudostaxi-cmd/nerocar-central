@@ -253,6 +253,18 @@ header h2{font-size:18px}
   #painelCorrida #contadorPrazoMotorista .contador-tempo{font-size:30px;min-width:68px}
 }
 
+
+/* Aviso persistente e destacado de cancelamento do passageiro */
+#avisoCancelamentoPassageiro{position:fixed;inset:0;z-index:20000;display:flex;align-items:flex-start;justify-content:center;padding:22px 14px;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
+#avisoCancelamentoPassageiro.hidden{display:none!important}
+.cancelamento-card{width:min(100%,440px);margin-top:7vh;background:linear-gradient(145deg,#3a090b,#170708);border:2px solid #ff3434;border-radius:22px;padding:23px 19px;box-shadow:0 0 0 5px #ff343422,0 18px 55px #000c;text-align:center;animation:cancelamentoPulse 1.8s ease-in-out infinite}
+.cancelamento-icone{font-size:42px;line-height:1.2;margin-bottom:8px}
+.cancelamento-titulo{font-size:23px;font-weight:900;letter-spacing:.5px;color:#ff5555;margin:0 0 10px}
+.cancelamento-texto{font-size:16px;line-height:1.5;color:#fff;margin:0 0 17px}
+.cancelamento-acoes{display:grid;gap:10px}
+.cancelamento-acoes button{margin:0;min-height:54px;border-radius:14px;font-size:14px}
+@keyframes cancelamentoPulse{0%,100%{box-shadow:0 0 0 5px #ff343422,0 18px 55px #000c}50%{box-shadow:0 0 0 9px #ff343433,0 18px 55px #000c}}
+
 </style>
 </head>
 
@@ -266,6 +278,16 @@ header h2{font-size:18px}
 </header>
 
 <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+<div id="avisoCancelamentoPassageiro" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="tituloCancelamentoPassageiro">
+  <div class="cancelamento-card">
+    <div class="cancelamento-icone">⚠️</div>
+    <h2 class="cancelamento-titulo" id="tituloCancelamentoPassageiro">CORRIDA CANCELADA</h2>
+    <p class="cancelamento-texto">O passageiro cancelou esta corrida.</p>
+    <div class="cancelamento-acoes">
+      <button type="button" id="btnFecharAvisoCancelamento" onclick="fecharAvisoCancelamento()" style="background:#fff;color:#111;border:0;font-weight:800">FECHAR</button>
+    </div>
+  </div>
+</div>
 <div id="modalTempoChegada" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tituloModalTempo">
   <div class="modal-tempo-card">
     <h3 id="tituloModalTempo">Qual seu tempo de chegada?</h3>
@@ -508,18 +530,26 @@ function mostrarNotificacao(titulo,texto,tipo=""){
   },5500);
 }
 
-/* Alerta específico quando o passageiro cancela: reutiliza a sirene já ativada no motorista. */
+/* Aviso destacado e persistente quando o passageiro cancela. */
 function notificarCancelamentoPassageiro(id){
-  if(ultimaCorridaCanceladaNotificada===String(id))return;
-  ultimaCorridaCanceladaNotificada=String(id);
-  mostrarNotificacao(
-    "CORRIDA CANCELADA",
-    "O passageiro cancelou esta corrida.",
-    "erro"
-  );
-  // Usa exatamente o mesmo som de alerta configurado para as chamadas no painel do motorista.
+  const chave=String(id||"");
+  const aviso=document.getElementById("avisoCancelamentoPassageiro");
+  if(!aviso)return;
+  // Não reapresenta o mesmo cancelamento depois que o motorista fechar o aviso.
+  // Um cancelamento de outra corrida (outro ID) continua gerando um novo aviso.
+  if(ultimaCorridaCanceladaNotificada===chave)return;
+  ultimaCorridaCanceladaNotificada=chave;
+  aviso.dataset.corridaId=chave;
+  aviso.classList.remove("hidden");
+  // O motorista pode fechar este aviso; novos cancelamentos continuam gerando outro aviso.
   tocarBipes();
 }
+
+function fecharAvisoCancelamento(){
+  const aviso=document.getElementById("avisoCancelamentoPassageiro");
+  if(aviso)aviso.classList.add("hidden");
+}
+
 
 /* =========================================
    ALERTA SONORO E VIBRAÇÃO
