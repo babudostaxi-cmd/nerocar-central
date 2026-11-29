@@ -576,8 +576,17 @@ async function ativarAlertaSonoro(){
   }
 }
 
-function tocarBipes(){
-  if(!alertaAtivado||!audioContext||audioContext.state!=="running")return;
+async function tocarBipes(){
+  if(!alertaAtivado||!audioContext)return;
+
+  // Alguns navegadores suspendem o áudio depois de um tempo em segundo plano.
+  // Como o motorista já autorizou a sirene pelo botão, tenta reativar o contexto.
+  try{
+    if(audioContext.state==="suspended")await audioContext.resume();
+  }catch(e){
+    console.warn("Não foi possível reativar o áudio da sirene:",e);
+  }
+  if(audioContext.state!=="running")return;
 
   const agora=audioContext.currentTime;
   const master=audioContext.createGain();
@@ -1306,7 +1315,11 @@ function mostrarCorrida(c){
     document.getElementById("listaMensagens").innerHTML=
       '<div class="chat-vazio">Carregando mensagens...</div>';
 
-    carregarMensagens();
+    if(c.status==="cancelled"){
+      garantirAvisoCancelamentoNoChat(c.ride_id);
+    }else{
+      carregarMensagens();
+    }
   }
 }
 
@@ -1361,7 +1374,6 @@ async function verificarCorrida(){
         mostrarCorrida(data);
         document.getElementById("mensagemCorrida").textContent=
           "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
-        await carregarMensagens();
         garantirAvisoCancelamentoNoChat(data.ride_id);
 
         ultimaCorridaMonitorada=null;
@@ -1429,7 +1441,6 @@ async function verificarCorrida(){
             mostrarCorrida({...(corridaAnterior||{}),ride_id:idAnterior,status:"cancelled"});
             document.getElementById("mensagemCorrida").textContent=
               "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
-            await carregarMensagens();
             garantirAvisoCancelamentoNoChat(idAnterior);
 
             ultimaCorridaMonitorada=null;
@@ -1591,6 +1602,13 @@ function garantirAvisoCancelamentoNoChat(id){
 
 async function carregarMensagens(){
   if(!corridaAtual||carregandoChat)return;
+
+  // Após o cancelamento, a autorização do chat pode ser encerrada pelo banco.
+  // O aviso já fica visível localmente; não consultar novamente a conversa.
+  if(corridaAtual.status==="cancelled"){
+    garantirAvisoCancelamentoNoChat(corridaAtual.ride_id);
+    return;
+  }
 
   const id=corridaAtual.ride_id;
   carregandoChat=true;
