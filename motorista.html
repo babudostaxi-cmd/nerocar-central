@@ -1367,17 +1367,12 @@ async function verificarCorrida(){
     if(data&&data.success&&data.ride_id){
 
       if(data.status==="cancelled"){
-        pararRepeticaoAlerta();
+        // Primeiro dispara o aviso sonoro/visual; em seguida encerra a tela da corrida.
         notificarCancelamentoPassageiro(data.ride_id);
-
-        // Mantém o painel e o chat abertos para o motorista conseguir ler o aviso.
-        mostrarCorrida(data);
-        document.getElementById("mensagemCorrida").textContent=
-          "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
-        garantirAvisoCancelamentoNoChat(data.ride_id);
 
         ultimaCorridaMonitorada=null;
         sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
+        esconderCorrida();
         await atualizarStatus();
         return;
       }
@@ -1435,13 +1430,6 @@ async function verificarCorrida(){
           }else if(resultado&&resultado.success&&resultado.status==="cancelled"){
 
             notificarCancelamentoPassageiro(idAnterior);
-
-            // Se a corrida já saiu da consulta ativa, conserva o painel cancelado
-            // para exibir a mensagem no chat em vez de fechar a tela imediatamente.
-            mostrarCorrida({...(corridaAnterior||{}),ride_id:idAnterior,status:"cancelled"});
-            document.getElementById("mensagemCorrida").textContent=
-              "O passageiro cancelou esta corrida. O atendimento foi encerrado.";
-            garantirAvisoCancelamentoNoChat(idAnterior);
 
             ultimaCorridaMonitorada=null;
             sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
