@@ -2694,6 +2694,9 @@ function atualizarTarifaCorrida(){
 /* SOLICITAR CORRIDA */
 
 function clicarSolicitarCorrida(){
+ // Oculta o bloco Nerocar Compartilha assim que o passageiro toca em SOLICITAR CORRIDA.
+ const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
+ if(areaCompartilhaCliente)areaCompartilhaCliente.classList.add("escondido");
  solicitarCorrida();
 }
 
