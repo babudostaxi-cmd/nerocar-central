@@ -621,22 +621,57 @@ button:disabled{opacity:.5;cursor:not-allowed}
  padding:22px 16px;
 }
 
-#telaSolicitacao .solicitacao-titulo{
- display:block;
- width:100%;
- text-align:center;
- font-size:27px;
- font-weight:900;
- line-height:1.25;
- margin:4px auto 25px;
- padding:15px 10px;
- color:#fff;
- border:1px solid #806900;
- border-radius:16px;
- background:linear-gradient(100deg,#24200d,#171717,#24200d);
- box-shadow:0 0 18px rgba(255,208,0,.12);
+/* BOTAO PRINCIPAL: ABRIR FORMULARIO DE SOLICITACAO */
+#telaSolicitacao #btnToggleSolicitacao{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:13px!important;
+ width:100%!important;
+ min-height:78px!important;
+ margin:8px auto 25px!important;
+ padding:17px 16px!important;
+ border:1px solid rgba(255,255,255,.7)!important;
+ border-radius:20px!important;
+ background:linear-gradient(135deg,#fff06a 0%,#ffd000 45%,#f0a900 100%)!important;
+ color:#171300!important;
+ font-size:clamp(20px,5vw,26px)!important;
+ font-weight:900!important;
+ line-height:1.2!important;
+ letter-spacing:.2px!important;
+ text-align:center!important;
+ box-shadow:0 10px 28px rgba(255,196,0,.28),inset 0 1px 0 rgba(255,255,255,.8)!important;
+ cursor:pointer!important;
+ transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important;
 }
-#telaSolicitacao .solicitacao-titulo::first-letter{color:#ffd000;}
+#telaSolicitacao #btnToggleSolicitacao:active{
+ transform:scale(.975)!important;
+ filter:brightness(.96)!important;
+ box-shadow:0 4px 12px rgba(255,196,0,.2),inset 0 2px 5px rgba(0,0,0,.12)!important;
+}
+#telaSolicitacao #btnToggleSolicitacao > span:first-child{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:38px;
+ height:38px;
+ flex:0 0 38px;
+ border-radius:50%;
+ background:rgba(0,0,0,.12);
+ color:#171300;
+ font-size:25px;
+}
+#telaSolicitacao #btnToggleSolicitacao > span:last-child{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:30px;
+ height:30px;
+ flex:0 0 30px;
+ border-radius:50%;
+ background:rgba(0,0,0,.12);
+ font-size:21px;
+}
 
 #telaSolicitacao .solicitacao-passageiro{
  min-height:85px;
@@ -1897,6 +1932,14 @@ function alternarFormularioSolicitacao(){
  const vaiAbrir=conteudo.hidden;
  conteudo.hidden=!vaiAbrir;
  botao.setAttribute("aria-expanded",String(vaiAbrir));
+
+ // Ao abrir, leva o passageiro ate o botao de envio no fim do formulario.
+ if(vaiAbrir){
+  setTimeout(()=>{
+   const destino=document.getElementById("btnSolicitar");
+   if(destino)destino.scrollIntoView({behavior:"smooth",block:"end"});
+  },180);
+ }
 }
 
 
@@ -2265,6 +2308,11 @@ function mostrarTelaPagamento(cobranca){
 
  document.getElementById("pagamentoConfirmado").classList.add("escondido");
  document.getElementById("btnContinuarPagamento").classList.add("escondido");
+
+ setTimeout(()=>{
+  const destino=document.getElementById("telaPagamento");
+  if(destino)destino.scrollIntoView({behavior:"smooth",block:"start"});
+ },120);
 
  if(intervaloCobranca)clearInterval(intervaloCobranca);
 
@@ -2646,7 +2694,6 @@ function atualizarTarifaCorrida(){
 /* SOLICITAR CORRIDA */
 
 function clicarSolicitarCorrida(){
- window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
  solicitarCorrida();
 }
 
@@ -2731,6 +2778,10 @@ if(!referencia){
 
   telaSolicitacao.classList.add("escondido");
   telaCorrida.classList.remove("escondido");
+
+  setTimeout(()=>{
+   telaCorrida.scrollIntoView({behavior:"smooth",block:"start"});
+  },120);
 
   statusCorrida.innerHTML='<span class="destaque">Corrida solicitada!</span><br>Estamos aguardando a confirmação do motorista.';
 
