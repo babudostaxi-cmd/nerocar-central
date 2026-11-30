@@ -1935,6 +1935,10 @@ function alternarFormularioSolicitacao(){
 
  // Ao abrir, leva o passageiro ate o botao de envio no fim do formulario.
  if(vaiAbrir){
+  botao.style.setProperty("display","none","important");
+  const areaCompartilha=document.getElementById("areaCompartilhaCliente");
+  if(areaCompartilha)areaCompartilha.style.setProperty("display","none","important");
+
   setTimeout(()=>{
    const destino=document.getElementById("btnSolicitar");
    if(destino)destino.scrollIntoView({behavior:"smooth",block:"end"});
@@ -2067,6 +2071,10 @@ async function carregarPerfil(user){
 async function entrarConta(){
  const campoEmail=document.getElementById("loginEmail");
  const campoSenha=document.getElementById("loginSenha");
+ if(!window.supabase || !db || !db.auth){
+  notificar("Serviço de acesso indisponível","Não foi possível carregar o serviço de login. Atualize a página e tente novamente.","erro",false);
+  return;
+ }
  const email=campoEmail.value.trim().toLowerCase();
  const senha=campoSenha.value;
  const botao=document.getElementById("btnLogin");
@@ -3353,6 +3361,28 @@ function pararAtualizacoes(){
 
 function novaCorrida(){
  pararAtualizacoes();
+
+ const botaoSolicitacaoTopo=document.getElementById("btnToggleSolicitacao");
+ const conteudoSolicitacao=document.getElementById("conteudoSolicitacao");
+ const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
+ const conteudoCompartilha=document.getElementById("conteudoCompartilhaCliente");
+ const botaoCompartilha=document.getElementById("btnToggleCompartilhaCliente");
+ if(botaoSolicitacaoTopo){
+  botaoSolicitacaoTopo.style.removeProperty("display");
+  botaoSolicitacaoTopo.classList.remove("escondido");
+  botaoSolicitacaoTopo.setAttribute("aria-expanded","false");
+ }
+ if(conteudoSolicitacao)conteudoSolicitacao.hidden=true;
+ if(areaCompartilhaCliente){
+  areaCompartilhaCliente.style.removeProperty("display");
+  areaCompartilhaCliente.classList.remove("escondido");
+ }
+ if(conteudoCompartilha)conteudoCompartilha.hidden=true;
+ if(botaoCompartilha)botaoCompartilha.setAttribute("aria-expanded","false");
+ const textoCompartilha=document.getElementById("textoToggleCompartilhaCliente");
+ const setaCompartilha=document.getElementById("setaToggleCompartilhaCliente");
+ if(textoCompartilha)textoCompartilha.textContent="TOQUE PARA VER AS VIAGENS";
+ if(setaCompartilha)setaCompartilha.textContent="⌄";
 
  localStorage.removeItem("nerocar_corrida_id");
  localStorage.removeItem("nerocar_passageiro_token");
