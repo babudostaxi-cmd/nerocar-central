@@ -1603,8 +1603,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
         <span style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
         <span style="font-size:22px;font-weight:800;color:#fff">Nerocar Compartilha</span>
-        <span style="color:#ccc;font-size:14px;line-height:1.5;font-weight:400">Veja motoristas que já vão viajar para outras cidades. Escolha uma viagem e combine diretamente com o motorista pelo WhatsApp.</span>
-        <span id="textoToggleCompartilhaCliente" style="color:#f5c542;font-size:12px;font-weight:800">TOQUE PARA VER AS VIAGENS</span>
+        <span style="color:#ccc;font-size:14px;line-height:1.5;font-weight:400">Encontre caronas para outras cidades e viaje pagando muito menos! Escolha seu destino e combine diretamente com o motorista pelo WhatsApp.</span>
+        <span id="textoToggleCompartilhaCliente" style="color:#f5c542;font-size:12px;font-weight:800">TOQUE E ENCONTRE SUA CARONA!</span>
       </span>
       <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#f5c542;font-size:24px;line-height:1">⌄</span>
     </button>
@@ -1962,7 +1962,7 @@ function alternarCompartilhaCliente(){
  const abrir=conteudo.hidden;
  conteudo.hidden=!abrir;
  botao.setAttribute("aria-expanded",String(abrir));
- if(texto)texto.textContent=abrir?"TOQUE PARA RECOLHER":"TOQUE PARA VER AS VIAGENS";
+ if(texto)texto.textContent=abrir?"TOQUE PARA RECOLHER":"TOQUE E ENCONTRE SUA CARONA!";
  if(seta)seta.textContent=abrir?"⌃":"⌄";
 }
 
@@ -3381,7 +3381,7 @@ function novaCorrida(){
  if(botaoCompartilha)botaoCompartilha.setAttribute("aria-expanded","false");
  const textoCompartilha=document.getElementById("textoToggleCompartilhaCliente");
  const setaCompartilha=document.getElementById("setaToggleCompartilhaCliente");
- if(textoCompartilha)textoCompartilha.textContent="TOQUE PARA VER AS VIAGENS";
+ if(textoCompartilha)textoCompartilha.textContent="TOQUE E ENCONTRE SUA CARONA!";
  if(setaCompartilha)setaCompartilha.textContent="⌄";
 
  localStorage.removeItem("nerocar_corrida_id");
