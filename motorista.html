@@ -1397,8 +1397,15 @@ async function verificarCorrida(){
     if(data&&data.success&&data.ride_id){
 
       if(data.status==="cancelled"){
-        // Primeiro dispara o aviso sonoro/visual; em seguida encerra a tela da corrida.
-        notificarCancelamentoPassageiro(data.ride_id);
+        // Só avisa quando esta corrida estava aberta/ativa nesta sessão.
+        // Ao reabrir o app, uma corrida cancelada antiga não deve gerar alerta novamente.
+        const eraCorridaDestaSessao =
+          corridaAtual &&
+          String(corridaAtual.ride_id) === String(data.ride_id);
+
+        if(eraCorridaDestaSessao){
+          notificarCancelamentoPassageiro(data.ride_id);
+        }
 
         ultimaCorridaMonitorada=null;
         sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
@@ -1459,7 +1466,15 @@ async function verificarCorrida(){
 
           }else if(resultado&&resultado.success&&resultado.status==="cancelled"){
 
-            notificarCancelamentoPassageiro(idAnterior);
+            // O ID salvo no sessionStorage pode ser de uma corrida antiga.
+            // Só exibe o aviso se a corrida estava realmente aberta nesta sessão.
+            const eraCorridaDestaSessao =
+              corridaAnterior &&
+              String(corridaAnterior.ride_id) === String(idAnterior);
+
+            if(eraCorridaDestaSessao){
+              notificarCancelamentoPassageiro(idAnterior);
+            }
 
             ultimaCorridaMonitorada=null;
             sessionStorage.removeItem("nerocar_ultima_corrida_monitorada");
