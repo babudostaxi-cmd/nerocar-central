@@ -2645,24 +2645,9 @@ function atualizarTarifaCorrida(){
 
 /* SOLICITAR CORRIDA */
 
-async function clicarSolicitarCorrida(){
- await solicitarCorrida();
-
- // A tela de solicitação é ocultada quando o pedido é criado.
- // Por isso, role até a tela que realmente ficou visível.
- const telaCorrida=document.getElementById("telaCorrida");
- const telaPagamento=document.getElementById("telaPagamento");
- let destino=null;
-
- if(telaCorrida && !telaCorrida.classList.contains("escondido")){
-  destino=telaCorrida;
- }else if(telaPagamento && !telaPagamento.classList.contains("escondido")){
-  destino=telaPagamento;
- }
-
- if(destino){
-  setTimeout(()=>destino.scrollIntoView({behavior:"smooth",block:"start"}),180);
- }
+function clicarSolicitarCorrida(){
+ window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
+ solicitarCorrida();
 }
 
 async function solicitarCorrida(){
