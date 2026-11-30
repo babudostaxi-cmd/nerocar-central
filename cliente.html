@@ -2757,6 +2757,10 @@ if(!referencia){
    throw new Error("A corrida foi criada, mas não recebemos os dados de acompanhamento. Entre em contato com a Nerocar.");
   }
 
+  // Recolhe o bloco Nerocar Compartilha após a solicitação ser confirmada.
+  const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
+  if(areaCompartilhaCliente)areaCompartilhaCliente.classList.add("escondido");
+
   corridaId=id;
   passageiroToken=token;
   nomePassageiro=nome;
