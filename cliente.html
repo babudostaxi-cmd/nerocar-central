@@ -1717,7 +1717,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
       </div>
     </div>
 
-    <button id="btnSolicitar" type="button" onclick="clicarSolicitarCorrida()">
+    <button id="btnSolicitar" type="button" onclick="document.getElementById('areaCompartilhaCliente').style.display='none'; clicarSolicitarCorrida()">
       <span aria-hidden="true">🚘</span> <span>SOLICITAR CORRIDA</span> <span aria-hidden="true">→</span>
     </button>
 
@@ -2696,7 +2696,10 @@ function atualizarTarifaCorrida(){
 function clicarSolicitarCorrida(){
  // Oculta o bloco Nerocar Compartilha assim que o passageiro toca em SOLICITAR CORRIDA.
  const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
- if(areaCompartilhaCliente)areaCompartilhaCliente.classList.add("escondido");
+ if(areaCompartilhaCliente){
+  areaCompartilhaCliente.style.display="none";
+  areaCompartilhaCliente.classList.add("escondido");
+ }
  solicitarCorrida();
 }
 
