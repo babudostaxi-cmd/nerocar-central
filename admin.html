@@ -58,6 +58,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .historico-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}.historico-filtros button{margin:0;min-height:52px}@media(max-width:560px){.historico-filtros{grid-template-columns:1fr}}
 #periodoHistorico{width:100%;padding:13px;margin:8px 0;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font-size:16px}
 .desempenho-motorista{margin-top:14px;padding:14px;background:#10151e;border:1px solid #39465a;border-radius:14px}.desempenho-motorista h3{margin:0 0 10px}.nota-motorista{color:var(--gold);font-size:20px;font-weight:bold}.metricas-motorista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.metricas-motorista>div{background:#202938;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:5px}.metricas-motorista strong{font-size:25px}.metricas-motorista span{font-size:12px;color:var(--muted)}
+#textoMarketing{width:100%;box-sizing:border-box;padding:13px;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font:inherit;resize:vertical}.marketing-check{display:flex;align-items:center;gap:10px;margin:12px 0}.marketing-check input{width:20px;height:20px;margin:0}.marketing-texto{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -92,6 +93,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('cobrancas')"><span class="category-icon">💳</span><strong>COBRANÇAS</strong><span>Consultar pagamentos pendentes</span></button>
     <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
     <button class="category-btn" onclick="abrirCategoria('monitoramento')"><span class="category-icon">📡</span><strong>MONITORAMENTO</strong><span>Acompanhar corridas em andamento</span></button>
+    <button class="category-btn" onclick="abrirCategoria('marketing')"><span class="category-icon">📣</span><strong>MARKETING</strong><span>Promoções e comunicados aos clientes</span></button>
   </div>
 </div>
 <section id="categoriaClientes" class="hidden"><div class="card">
@@ -130,6 +132,17 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Monitoramento de corridas</h2><button class="primary" onclick="carregarMonitoramento()">Atualizar</button></div>
 <p class="small">Atualização automática a cada 5 segundos. Prazos exibidos conforme os dados disponíveis.</p>
 <div id="resumoMonitoramento" class="summary-card"></div><div id="listaMonitoramento"></div>
+</div></section>
+<section id="categoriaMarketing" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Central de marketing</h2><button class="primary" onclick="carregarMarketing()">Atualizar</button></div>
+<form id="formMarketing" onsubmit="publicarMarketing(event)">
+<label for="tituloMarketing">Título da campanha</label><input id="tituloMarketing" maxlength="100" required placeholder="Ex.: Promoção Nerocar">
+<label for="textoMarketing">Mensagem</label><textarea id="textoMarketing" maxlength="1500" rows="5" required placeholder="Escreva sua mensagem aos clientes"></textarea>
+<label class="marketing-check"><input type="checkbox" id="mostrarMarketing" checked> Exibir na tela do cliente</label>
+<label class="marketing-check"><input type="checkbox" id="pushMarketing" checked> Enviar notificação push</label>
+<button id="btnPublicarMarketing" class="primary" type="submit">PUBLICAR CAMPANHA</button>
+</form><p id="mensagemMarketing" role="status" style="white-space:pre-wrap"></p>
+<h2>Histórico de campanhas</h2><div id="listaMarketing"></div>
 </div></section>
 </section>
 </div>
@@ -501,7 +514,7 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -511,11 +524,12 @@ function abrirCategoria(categoria){
  if(categoria==='cobrancas')carregarCobrancas();
  if(categoria==='historico'){filtroHistorico='';carregarHistoricoCorridas();}
  if(categoria==='monitoramento')iniciarMonitoramento();
+ if(categoria==='marketing')carregarMarketing();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -700,6 +714,50 @@ async function carregarMonitoramento(){
  atualizarPrazosMonitoramento();
  }catch(e){if(geracao===geracaoMonitoramento){resumo.textContent="Falha na atualização: "+e.message;lista.textContent="";}}
  finally{monitoramentoOcupado=false;}
+}
+let publicandoMarketing=false;
+async function carregarMarketing(){
+ const lista=document.getElementById("listaMarketing");
+ lista.textContent="Carregando campanhas...";
+ try{
+ const {data,error}=await db.from("marketing_campaigns").select("id,title,message,active,show_in_app,send_push,created_at").order("created_at",{ascending:false});
+ if(error)throw error;
+ lista.innerHTML=(data||[]).map(c=>`<article class="driver-card"><div class="status ${c.active?"aprovado":"reprovado"}">${c.active?"Ativa":"Desativada"}</div><h3>${escapar(c.title)}</h3><p class="marketing-texto">${escapar(c.message)}</p><p class="small">${escapar(new Date(c.created_at).toLocaleString("pt-BR"))} • Tela: ${c.show_in_app?"Sim":"Não"} • Push solicitado: ${c.send_push?"Sim":"Não"}</p>${c.active?`<button class="reject" data-desativar="${escapar(c.id)}">DESATIVAR CAMPANHA</button>`:""}</article>`).join("")||'<div class="empty-state">Nenhuma campanha publicada.</div>';
+ lista.querySelectorAll("[data-desativar]").forEach(b=>b.addEventListener("click",()=>desativarMarketing(b)));
+ }catch(e){lista.textContent="Erro ao consultar campanhas: "+e.message;}
+}
+async function desativarMarketing(btn){
+ if(!confirm("Desativar esta campanha? Notificações já enviadas não serão recolhidas."))return;
+ btn.disabled=true;
+ try{
+ const {error}=await db.from("marketing_campaigns").update({active:false}).eq("id",btn.dataset.desativar);
+ if(error)throw error;
+ await carregarMarketing();
+ }catch(e){alert("Erro: "+e.message);btn.disabled=false;}
+}
+async function publicarMarketing(event){
+ event.preventDefault();
+ if(publicandoMarketing)return;
+ const titulo=document.getElementById("tituloMarketing").value.trim(),mensagem=document.getElementById("textoMarketing").value.trim();
+ const tela=document.getElementById("mostrarMarketing").checked,push=document.getElementById("pushMarketing").checked;
+ const aviso=document.getElementById("mensagemMarketing"),btn=document.getElementById("btnPublicarMarketing");
+ if(!titulo||!mensagem||(!tela&&!push)){aviso.textContent="Preencha título e mensagem e escolha pelo menos um canal.";return;}
+ if(!confirm("Publicar esta campanha para os clientes"+(push?" e solicitar envio push":"")+"?"))return;
+ publicandoMarketing=true;btn.disabled=true;aviso.textContent="Publicando...";
+ let publicada=false;
+ try{
+ const {data,error}=await db.from("marketing_campaigns").insert({title:titulo,message:mensagem,active:true,show_in_app:tela,send_push:push}).select("id").single();
+ if(error)throw error;
+ publicada=true;
+ document.getElementById("formMarketing").reset();
+ aviso.textContent="Campanha publicada.";
+ if(push){
+ const resposta=await db.functions.invoke("enviar-marketing",{body:{campaign_id:data.id}});
+ if(resposta.error||resposta.data?.success!==true)throw new Error(resposta.data?.error||resposta.error?.message||"Envio não confirmado.");
+ aviso.textContent="Campanha publicada. Firebase: "+resposta.data.enviados+" aceitas, "+resposta.data.falhas+" falhas, "+resposta.data.total+" tokens. "+(resposta.data.message||"");
+ }
+ }catch(e){aviso.textContent=publicada?"Campanha salva, mas envio push não confirmado: "+e.message+" Não publique novamente sem verificar.":"Erro ao publicar: "+e.message;}
+ finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
  await db.auth.signOut();
