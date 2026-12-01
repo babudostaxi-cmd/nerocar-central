@@ -386,7 +386,7 @@ header h2{font-size:18px}
 
 <button id="btnEntrarFila" class="primary hidden" onclick="entrarFila()">Entrar na fila</button>
 <button id="btnSairFila" class="danger hidden" onclick="sairFila()">Sair da fila</button>
-<button class="secondary" onclick="atualizarStatus()">Atualizar situação</button>
+<button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button>
 <button class="secondary" onclick="sairConta()">Sair da conta</button>
 <p id="mensagemFila" class="small"></p>
 </div>
@@ -869,7 +869,7 @@ async function cadastrar(){
 
     if(data.session){
       mensagem("Cadastro realizado! Entrando na sua conta...");
-      await carregarConta(data.session.user);
+      try{await carregarConta(data.session.user);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
     }else{
       mensagem("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois faça login.");
     }
@@ -923,7 +923,6 @@ async function entrar(){
 async function carregarConta(user){
   document.getElementById("acesso").classList.add("hidden");
   document.getElementById("conta").classList.remove("hidden");
-  carregarMinhaReputacaoMotorista();
 
   const {data,error}=await db.from("drivers")
     .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved")
@@ -952,15 +951,18 @@ async function carregarConta(user){
     const agora=new Date();
     campoDataCompartilha.min=[agora.getFullYear(),String(agora.getMonth()+1).padStart(2,"0"),String(agora.getDate()).padStart(2,"0")].join("-");
   }
-  await carregarMinhasViagensCompartilha();
-
   document.getElementById("nomeMotorista").textContent=data.name;
   const modalidade = data.vehicle_type === "moto" ? "Moto" : "Carro";
   document.getElementById("veiculoMotorista").textContent=
     modalidade+" • "+data.vehicle_model+" • "+data.vehicle_color+" • "+data.vehicle_plate;
 
-  await atualizarStatus();
   iniciarVerificacao();
+  atualizarStatus().catch(e=>console.error("Erro na situação inicial:",e));
+  Promise.resolve().then(()=>carregarMinhaReputacaoMotorista()).catch(e=>console.error("Erro na reputação:",e));
+  Promise.resolve().then(()=>carregarMinhasViagensCompartilha()).catch(e=>{
+    console.error("Erro no Compartilha:",e);
+    document.getElementById("minhasViagensCompartilha").textContent="Não foi possível carregar as publicações.";
+  });
 }
 
 /* =========================================
@@ -1045,7 +1047,7 @@ async function carregarMinhasViagensCompartilha(){
   data.forEach(v=>{
     const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;border:1px solid #555;border-radius:10px";
     const info=document.createElement("p");info.className="small";
-    const [ano,mes,dia]=v.departure_date.split("-");
+    const [ano,mes,dia]=String(v.departure_date||"").split("-");
     info.textContent=v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5)+" • "+(v.status==="available"?"Disponível":"Retirada");
     card.appendChild(info);
     if(v.status==="available"){
@@ -1169,6 +1171,7 @@ async function entrarFila(){
   }
 
   m.textContent=data;
+  iniciarVerificacao();
   await atualizarStatus();
 }
 
@@ -2230,7 +2233,7 @@ db.auth.getSession().then(async({data,error})=>{
   }
 
   if(data.session){
-    await carregarConta(data.session.user);
+    try{await carregarConta(data.session.user);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
   }
 });
 </script>
