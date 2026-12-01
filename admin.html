@@ -60,6 +60,9 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .desempenho-motorista{margin-top:14px;padding:14px;background:#10151e;border:1px solid #39465a;border-radius:14px}.desempenho-motorista h3{margin:0 0 10px}.nota-motorista{color:var(--gold);font-size:20px;font-weight:bold}.metricas-motorista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.metricas-motorista>div{background:#202938;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:5px}.metricas-motorista strong{font-size:25px}.metricas-motorista span{font-size:12px;color:var(--muted)}
 #textoMarketing{width:100%;box-sizing:border-box;padding:13px;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font:inherit;resize:vertical}.marketing-check{display:flex;align-items:center;gap:10px;margin:12px 0}.marketing-check input{width:20px;height:20px;margin:0}.marketing-texto{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>#categoriaTarifas label{display:block;margin-top:10px}#categoriaTarifas select,#categoriaTarifas textarea{width:100%;padding:12px;background:#0e131c;color:white;border:1px solid #394354;border-radius:11px;font:inherit}#nrMapa{height:340px;border-radius:12px;background:#202938}#categoriaTarifas .nrGrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#categoriaTarifas input[type=checkbox]{width:auto} </style>
 </head>
 <body>
 <div class="container">
@@ -94,6 +97,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
     <button class="category-btn" onclick="abrirCategoria('monitoramento')"><span class="category-icon">📡</span><strong>MONITORAMENTO</strong><span>Acompanhar corridas em andamento</span></button>
     <button class="category-btn" onclick="abrirCategoria('marketing')"><span class="category-icon">📣</span><strong>MARKETING</strong><span>Promoções e comunicados aos clientes</span></button>
+    <button class="category-btn" onclick="abrirCategoria('tarifas')"><span class="category-icon">📍</span><strong>TARIFAS E REGIÕES</strong><span>Configurar preços e áreas especiais</span></button>
   </div>
 </div>
 <section id="categoriaClientes" class="hidden"><div class="card">
@@ -144,6 +148,14 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 </form><p id="mensagemMarketing" role="status" style="white-space:pre-wrap"></p>
 <h2>Histórico de campanhas</h2><div id="listaMarketing"></div>
 </div></section>
+<section id="categoriaTarifas" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Tarifas e regiões</h2><button class="primary" onclick="nrCarregar()">Atualizar</button></div>
+<p class="small">Configurações para o futuro cálculo automático. As corridas atuais ainda utilizam os preços antigos.</p>
+<div id="nrTarifas" class="nrGrade"></div><p id="nrTarMsg" role="status"></p>
+<h2 class="subtitulo">Regiões especiais</h2>
+<label>Chave Geoapify (somente nesta sessão)</label><input id="nrKey" type="password" autocomplete="off"><button class="neutral" onclick="nrMapaAbrir()">Carregar mapa</button><p id="nrMapMsg" class="small"></p><div id="nrMapa"></div>
+<form id="nrForm"><h3 id="nrTitulo">Nova região</h3><label>Nome<input name="nome" required maxlength="150"></label><label>Descrição<textarea name="descricao" maxlength="500"></textarea></label><label>Tipo<select name="tipo"><option value="estrada_chao">Estrada de chão</option><option value="regiao_especial">Região especial</option></select></label><div class="nrGrade"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><label>Raio em metros<input name="raio_metros" type="number" min="1" max="2147483647" step="1" value="500" required></label><label>Carro R$/km (opcional)<input name="valor_km_carro" type="number" min="0" max="99999999.99" step="0.01"></label><label>Moto R$/km (opcional)<input name="valor_km_moto" type="number" min="0" max="99999999.99" step="0.01"></label></div><p class="small">Valores vazios usam a tarifa padrão do tipo de região. Clique no mapa para definir o centro ou informe as coordenadas.</p><label>Aviso ao motorista<textarea name="aviso_motorista" maxlength="500"></textarea></label><label><input type="checkbox" name="ativo" checked> Região ativa</label><button class="primary" type="submit">SALVAR REGIÃO</button><button class="neutral" type="button" onclick="nrLimpar()">Nova região / cancelar edição</button></form><p id="nrRegMsg" role="status"></p><div id="nrRegioes"></div></div></section>
+
 </section>
 </div>
 
@@ -514,7 +526,7 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -525,11 +537,12 @@ function abrirCategoria(categoria){
  if(categoria==='historico'){filtroHistorico='';carregarHistoricoCorridas();}
  if(categoria==='monitoramento')iniciarMonitoramento();
  if(categoria==='marketing')carregarMarketing();
+ if(categoria==='tarifas')nrCarregar();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -777,6 +790,22 @@ async function sair(){
 db.auth.getSession().then(async({data})=>{
  if(data.session)await verificarAdmin();
 });
+</script>
+<script>
+const nrEl=id=>document.getElementById(id),nrCampos={tarifa_minima:'Tarifa mínima (R$)',valor_km_normal:'Km normal (R$)',valor_km_estrada_chao:'Km estrada de chão (R$)',valor_km_regiao_especial:'Km região especial (R$)',limite_km_adicional:'Limite do adicional (km)',valor_km_adicional:'Adicional por km excedente (R$)'};
+let nrMap,nrTiles,nrCircle,nrEdit=null,nrRows=[];
+async function nrCarregar(){
+ nrEl('nrTarMsg').textContent='Carregando tarifas...';
+ try{const {data,error}=await db.from('nerocar_tarifas').select('*').order('vehicle_type');if(error)throw error;
+ nrEl('nrTarifas').innerHTML=data.map(t=>`<form class="queue-card" data-tipo="${escapar(t.vehicle_type)}"><h3>${t.vehicle_type==='carro'?'Carro':'Moto'}</h3>${Object.entries(nrCampos).map(([k,v])=>`<label>${v}<input name="${k}" type="number" required min="0" max="99999999.99" step="0.01" value="${escapar(t[k])}"></label>`).join('')}<button class="primary">SALVAR TARIFAS</button></form>`).join('');
+ nrEl('nrTarifas').querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!confirm('Salvar tarifas de '+f.dataset.tipo+'?'))return;const b=f.querySelector('button');b.disabled=true;try{const dados=Object.fromEntries(Object.keys(nrCampos).map(k=>[k,Number(f.elements[k].value)]));dados.updated_at=new Date().toISOString();const {error}=await db.from('nerocar_tarifas').update(dados).eq('vehicle_type',f.dataset.tipo).select('vehicle_type').single();if(error)throw error;nrEl('nrTarMsg').textContent='Tarifas salvas com sucesso.';}catch(e){nrEl('nrTarMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}});nrEl('nrTarMsg').textContent=data.length?'':'Nenhuma tarifa encontrada.';
+ }catch(e){nrEl('nrTarMsg').textContent='Erro: '+e.message;}await nrListar();if(nrMap)setTimeout(()=>nrMap.invalidateSize(),100);
+}
+function nrMapaAbrir(){const key=nrEl('nrKey').value.trim();if(!key||!window.L){nrEl('nrMapMsg').textContent='Informe a chave Geoapify e confira a conexão.';return;}if(!nrMap){nrMap=L.map('nrMapa').setView([-16.406,-49.222],13);nrMap.on('click',e=>{const f=nrEl('nrForm');f.elements.latitude.value=e.latlng.lat.toFixed(7);f.elements.longitude.value=e.latlng.lng.toFixed(7);nrDesenhar();});}if(nrTiles)nrTiles.remove();nrTiles=L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(key),{attribution:'© OpenStreetMap contributors | © Geoapify',maxZoom:20}).addTo(nrMap);nrTiles.on('tileerror',()=>nrEl('nrMapMsg').textContent='Falha ao carregar mapa. Confira chave e restrições Geoapify.');nrEl('nrMapMsg').textContent='Clique no mapa para selecionar o centro da região.';nrMap.invalidateSize();nrDesenhar();}
+function nrDesenhar(){if(!nrMap)return;const f=nrEl('nrForm').elements;if(nrCircle){nrCircle.remove();nrCircle=null;}if(!f.latitude.value||!f.longitude.value)return;const a=Number(f.latitude.value),b=Number(f.longitude.value),r=Number(f.raio_metros.value);if(Math.abs(a)>90||Math.abs(b)>180||r<=0)return;nrCircle=L.circle([a,b],{radius:r,color:'#eab308'}).addTo(nrMap);}
+function nrLimpar(){nrEdit=null;nrEl('nrForm').reset();nrEl('nrTitulo').textContent='Nova região';nrDesenhar();}
+async function nrListar(){try{const {data,error}=await db.from('nerocar_regioes_especiais').select('*').order('created_at',{ascending:false});if(error)throw error;nrRows=data;const l=nrEl('nrRegioes');l.innerHTML=data.map((r,i)=>`<article class="queue-card"><h3>${escapar(r.nome)}</h3><p>${r.ativo?'Ativa':'Desativada'} • ${escapar(r.tipo)} • ${r.raio_metros} m</p><p>Carro: ${escapar(r.valor_km_carro??'Padrão')} | Moto: ${escapar(r.valor_km_moto??'Padrão')}</p><p>${escapar(r.aviso_motorista||'')}</p><button class="primary" data-ed="${i}">Editar</button><button class="neutral" data-toggle="${i}">${r.ativo?'Desativar':'Ativar'}</button><button class="reject" data-del="${i}">Excluir</button></article>`).join('')||'<p class="small">Nenhuma região cadastrada.</p>';l.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const r=nrRows[Number(b.dataset.ed)];nrEdit=r.id;const f=nrEl('nrForm');Object.keys(r).forEach(k=>{if(f.elements[k]){if(k==='ativo')f.elements[k].checked=r[k];else f.elements[k].value=r[k]??'';}});nrEl('nrTitulo').textContent='Editar região';nrDesenhar();if(nrMap)nrMap.setView([r.latitude,r.longitude],15);f.scrollIntoView({behavior:'smooth'});});for(const [attr,del] of [['toggle',false],['del',true]])l.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=async()=>{const r=nrRows[Number(b.dataset[attr])];if(!confirm(del?'Excluir definitivamente esta região?':'Alterar situação desta região?'))return;b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=del?q.delete():q.update({ativo:!r.ativo});const {error}=await q.eq('id',r.id).select('id').single();if(error)throw error;if(nrEdit===r.id)nrLimpar();await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;b.disabled=false;}});}catch(e){nrEl('nrRegioes').textContent='Erro: '+e.message;}}
+nrEl('nrForm').addEventListener('input',nrDesenhar);nrEl('nrForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');const d=Object.fromEntries(new FormData(f));d.ativo=f.elements.ativo.checked;for(const k of ['latitude','longitude','raio_metros','valor_km_carro','valor_km_moto'])d[k]=d[k]===''?null:Number(d[k]);d.nome=d.nome.trim();if(!d.nome)return; b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=nrEdit?q.update(d).eq('id',nrEdit):q.insert(d);const {error}=await q.select('id').single();if(error)throw error;nrLimpar();nrEl('nrRegMsg').textContent='Região salva.';await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}};
 </script>
 </body>
 </html>
