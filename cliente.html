@@ -3575,5 +3575,52 @@ document.addEventListener("click", function (evento) {
   }
 });
 </script>
+
+<style>
+#nerocarMarketing[hidden]{display:none!important}
+#nerocarMarketing{position:fixed;inset:0;z-index:9000;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}
+#nerocarMarketing .marketing-box{width:100%;max-width:420px;max-height:85vh;overflow:auto;background:#171717;border:1px solid #f5c400;border-radius:22px;padding:24px;box-shadow:0 16px 50px #000a}
+#nerocarMarketing .marketing-marca{color:#f5c400;font-size:12px;font-weight:900;letter-spacing:2px;margin-bottom:18px}
+#nerocarMarketing h2{color:#ffd000;font-size:23px;overflow-wrap:anywhere}
+#nerocarMarketing p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;color:#eee}
+</style>
+<div id="nerocarMarketing" hidden role="dialog" aria-modal="true" aria-labelledby="nerocarMarketingTitulo">
+<div class="marketing-box"><div class="marketing-marca">NEROCAR • COMUNICADO</div><h2 id="nerocarMarketingTitulo"></h2><p id="nerocarMarketingTexto"></p><button type="button" id="nerocarMarketingFechar">ENTENDI</button></div></div>
+<script>
+(()=>{
+ const modal=document.getElementById('nerocarMarketing');
+ let atual=null, ocupado=false, vistosMemoria=new Set(), tokenPendente=null, tokenSalvo=null;
+ let destino=new URLSearchParams(location.search).get('campaign_id');
+ const valido=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+ if(!valido(destino))destino=null;
+ const chave=(uid,id)=>'nerocar_marketing_visto:'+uid+':'+id;
+ function visto(uid,id){const k=chave(uid,id);try{return vistosMemoria.has(k)||localStorage.getItem(k)==='1'}catch{return vistosMemoria.has(k)}}
+ function fechar(){modal.hidden=true;atual=null;}
+ document.getElementById('nerocarMarketingFechar').addEventListener('click',()=>{
+ if(atual){const k=chave(atual.uid,atual.id);vistosMemoria.add(k);try{localStorage.setItem(k,'1')}catch{}}
+ fechar();consultar();
+ });
+ window.nerocarAbrirCampanha=function(id){if(valido(id)){destino=id;consultar();}};
+ window.nerocarRegistrarTokenCliente=function(token){if(typeof token==='string'&&token.trim().length>=20&&token.length<=4096){tokenPendente=token.trim();consultar();}};
+ async function consultar(){
+ const uid=usuarioAtual?.id;
+ if(!uid||!perfilPassageiro||areaPassageiro.classList.contains('escondido')){fechar();return;}
+ if(atual&&atual.uid!==uid)fechar();
+ if(ocupado)return;
+ ocupado=true;
+ try{
+ if(tokenPendente&&tokenSalvo!==uid+':'+tokenPendente){const token=tokenPendente;const {data,error}=await db.rpc('salvar_token_fcm_cliente',{p_token:token});if(!error&&data===true)tokenSalvo=uid+':'+token;}
+ if(document.hidden||telaSolicitacao.classList.contains('escondido')||!telaCorrida.classList.contains('escondido')||!document.getElementById('telaPagamento')?.classList.contains('escondido')){fechar();return;}
+ if(atual&&!destino){const {data,error}=await db.from('marketing_campaigns').select('id').eq('id',atual.id).eq('active',true).maybeSingle();if(!error&&!data)fechar();else return;}
+ let campanha=null;
+ if(destino){const id=destino;const {data,error}=await db.from('marketing_campaigns').select('id,title,message').eq('id',id).eq('active',true).maybeSingle();if(error)throw error;campanha=data;destino=null;const url=new URL(location.href);if(url.searchParams.has('campaign_id')){url.searchParams.delete('campaign_id');history.replaceState(null,'',url.href);}}
+ if(!campanha){const {data,error}=await db.from('marketing_campaigns').select('id,title,message').eq('active',true).eq('show_in_app',true).order('created_at',{ascending:false});if(error)throw error;campanha=(data||[]).find(c=>!visto(uid,c.id));}
+ if(!campanha||usuarioAtual?.id!==uid||areaPassageiro.classList.contains('escondido')||telaSolicitacao.classList.contains('escondido')||!telaCorrida.classList.contains('escondido'))return;
+ atual={id:campanha.id,uid};document.getElementById('nerocarMarketingTitulo').textContent=campanha.title;document.getElementById('nerocarMarketingTexto').textContent=campanha.message;modal.hidden=false;
+ }catch(e){console.warn('Marketing:',e.message)}finally{ocupado=false;}
+ }
+ setInterval(consultar,10000);document.addEventListener('visibilitychange',consultar);window.addEventListener('focus',consultar);consultar();
+})();
+</script>
 </body>
 </html>
