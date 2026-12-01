@@ -265,6 +265,13 @@ header h2{font-size:18px}
 .cancelamento-acoes button{margin:0;min-height:54px;border-radius:14px;font-size:14px}
 @keyframes cancelamentoPulse{0%,100%{box-shadow:0 0 0 5px #ff343422,0 18px 55px #000c}50%{box-shadow:0 0 0 9px #ff343433,0 18px 55px #000c}}
 
+
+#modalAvaliacaoPassageiro{position:fixed;inset:0;z-index:11000;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px}
+#modalAvaliacaoPassageiro.hidden{display:none!important}
+#modalAvaliacaoPassageiro .avaliacao-card{width:min(100%,420px);background:#171717;border:1px solid #ffc107;border-radius:22px;padding:22px;text-align:center;box-shadow:0 15px 50px #000b}
+#estrelasPassageiro{display:flex;gap:5px;justify-content:center;margin:18px 0}
+#estrelasPassageiro button{flex:1;width:auto;margin:0;padding:8px 0;background:transparent;color:#888;font-size:32px}
+#estrelasPassageiro button.selecionada{color:#ffc107}
 </style>
 </head>
 
@@ -353,6 +360,10 @@ header h2{font-size:18px}
 <div class="profile-eyebrow">NEROCAR • CENTRAL DO MOTORISTA</div>
 <h3 class="profile-greeting">Olá, <strong id="nomeMotorista"></strong></h3>
 <p id="veiculoMotorista" class="small"></p>
+<details id="minhaReputacaoMotorista" style="margin-top:12px;border-top:1px solid #444;padding-top:12px">
+<summary style="cursor:pointer;color:#ffc629;font-weight:bold">Minha avaliação: <span id="notaMinhaReputacao">Carregando...</span></summary>
+<p class="small">Avaliações e comentários recebidos</p><div id="listaMinhaReputacao"></div>
+</details>
 </div>
 
 <div class="alert-card">
@@ -410,6 +421,7 @@ header h2{font-size:18px}
 
 <div class="info">
 <p><strong>Passageiro:</strong> <span id="passageiro"></span></p>
+<p id="reputacaoPassageiroCorrida" style="color:#ffc629;font-weight:bold" aria-live="polite"></p>
 <p><strong>Origem:</strong> <span id="origem"></span></p>
 <p><strong>Referência:</strong> <span id="referencia"></span></p>
 <p><strong>Valor:</strong> <span id="valorCorrida"></span></p>
@@ -911,6 +923,7 @@ async function entrar(){
 async function carregarConta(user){
   document.getElementById("acesso").classList.add("hidden");
   document.getElementById("conta").classList.remove("hidden");
+  carregarMinhaReputacaoMotorista();
 
   const {data,error}=await db.from("drivers")
     .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved")
@@ -1289,6 +1302,7 @@ function mostrarCorrida(c){
   const mudou=!corridaAtual||String(corridaAtual.ride_id)!==String(c.ride_id);
 
   corridaAtual=c;
+  carregarReputacaoPassageiroCorrida(c.ride_id);
 
   /* Mantém o alerta ativo enquanto a corrida estiver pendente */
   if(c.status==="pending"){
@@ -2113,6 +2127,7 @@ async function cancelarCorridaMotorista(){
 async function finalizarCorrida(){
   if(!corridaAtual)return;
 
+  const idParaAvaliar=corridaAtual.ride_id;
   const btn=document.getElementById("btnFinalizar");
 
   btn.disabled=true;
@@ -2141,6 +2156,7 @@ async function finalizarCorrida(){
     );
 
     esconderCorrida();
+    abrirAvaliacaoPassageiro(idParaAvaliar);
     await atualizarStatus();
 
   }catch(e){
@@ -2216,5 +2232,95 @@ db.auth.getSession().then(async({data,error})=>{
 });
 </script>
 
+
+<div id="modalAvaliacaoPassageiro" class="hidden" role="dialog" aria-modal="true" aria-labelledby="tituloAvaliacaoPassageiro">
+ <div class="avaliacao-card">
+  <div class="small" style="color:#43d17a">CORRIDA FINALIZADA</div>
+  <h2 id="tituloAvaliacaoPassageiro">Avalie o passageiro</h2>
+  <p class="small">Como foi sua experiência nesta corrida?</p>
+  <div id="estrelasPassageiro" role="group" aria-label="Nota de 1 a 5 estrelas">
+   <button type="button" onclick="selecionarNotaPassageiro(1)" aria-label="1 estrela" aria-pressed="false">★</button>
+   <button type="button" onclick="selecionarNotaPassageiro(2)" aria-label="2 estrelas" aria-pressed="false">★</button>
+   <button type="button" onclick="selecionarNotaPassageiro(3)" aria-label="3 estrelas" aria-pressed="false">★</button>
+   <button type="button" onclick="selecionarNotaPassageiro(4)" aria-label="4 estrelas" aria-pressed="false">★</button>
+   <button type="button" onclick="selecionarNotaPassageiro(5)" aria-label="5 estrelas" aria-pressed="false">★</button>
+  </div>
+  <p id="mensagemAvaliacaoPassageiro" class="small" aria-live="polite">Selecione uma nota.</p>
+  <textarea id="comentarioAvaliacaoPassageiro" maxlength="500" rows="3" placeholder="Comentário opcional (até 500 caracteres)" style="width:100%;box-sizing:border-box;background:#202124;color:#fff;border:1px solid #555;border-radius:10px;padding:12px;margin:8px 0;resize:vertical"></textarea>
+  <button id="btnEnviarAvaliacaoPassageiro" class="primary" onclick="enviarAvaliacaoPassageiro()" disabled>ENVIAR AVALIAÇÃO</button>
+  <button id="btnPularAvaliacaoPassageiro" class="secondary" onclick="fecharAvaliacaoPassageiro()">PULAR</button>
+ </div>
+</div>
+
+<script>
+let corridaParaAvaliarPassageiro=null,notaPassageiro=0,enviandoNotaPassageiro=false;
+function abrirAvaliacaoPassageiro(id){
+ corridaParaAvaliarPassageiro=id;
+ document.getElementById("comentarioAvaliacaoPassageiro").value="";
+ selecionarNotaPassageiro(0);
+ document.getElementById("modalAvaliacaoPassageiro").classList.remove("hidden");
+}
+function selecionarNotaPassageiro(n){
+ if(enviandoNotaPassageiro)return;
+ notaPassageiro=n;
+ document.querySelectorAll("#estrelasPassageiro button").forEach((b,i)=>{
+ b.classList.toggle("selecionada",i<n);b.setAttribute("aria-pressed",String(i+1===n));
+ });
+ document.getElementById("mensagemAvaliacaoPassageiro").textContent=n?n+" de 5 estrelas":"Selecione uma nota.";
+ document.getElementById("btnEnviarAvaliacaoPassageiro").disabled=!n;
+}
+function fecharAvaliacaoPassageiro(){
+ if(enviandoNotaPassageiro)return;
+ document.getElementById("modalAvaliacaoPassageiro").classList.add("hidden");
+ corridaParaAvaliarPassageiro=null;
+}
+async function enviarAvaliacaoPassageiro(){
+ if(enviandoNotaPassageiro||!corridaParaAvaliarPassageiro||!notaPassageiro)return;
+ enviandoNotaPassageiro=true;
+ const btn=document.getElementById("btnEnviarAvaliacaoPassageiro"),pular=document.getElementById("btnPularAvaliacaoPassageiro"),msg=document.getElementById("mensagemAvaliacaoPassageiro");
+ btn.disabled=true;pular.disabled=true;msg.textContent="Enviando avaliação...";
+ let sucesso=false;
+ try{
+ const {data,error}=await db.rpc("avaliar_corrida",{p_corrida_id:corridaParaAvaliarPassageiro,p_nota:notaPassageiro,p_comentario:document.getElementById("comentarioAvaliacaoPassageiro").value.trim()});
+ if(error)throw error;
+ if(data===false||data?.success===false)throw new Error(data?.message||"Avaliação não registrada.");
+ sucesso=true;
+ }catch(e){msg.textContent="Não foi possível avaliar: "+e.message;}
+ finally{enviandoNotaPassageiro=false;btn.disabled=false;pular.disabled=false;}
+ if(sucesso){fecharAvaliacaoPassageiro();mostrarNotificacao("AVALIAÇÃO ENVIADA","Obrigado pela sua avaliação.","sucesso");}
+}
+</script>
+
+<script>
+function textoReputacaoMotorista(d){
+ const total=Number(d?.total||0), media=Number(d?.media);
+ if(!total||!Number.isFinite(media))return "Ainda sem avaliações";
+ const n=Math.max(0,Math.min(5,Math.round(media)));
+ return "★".repeat(n)+"☆".repeat(5-n)+" "+media.toFixed(1).replace(".",",")+" ("+total+ (total===1?" avaliação)":" avaliações)");
+}
+async function carregarMinhaReputacaoMotorista(){
+ const nota=document.getElementById("notaMinhaReputacao"), lista=document.getElementById("listaMinhaReputacao");
+ try{
+ const {data,error}=await db.rpc("minha_reputacao");if(error)throw error;
+ nota.textContent=textoReputacaoMotorista(data);lista.replaceChildren();
+ for(const a of (data?.avaliacoes||[])){
+ const item=document.createElement("div");item.style.cssText="border-top:1px solid #444;padding:10px 0;overflow-wrap:anywhere";
+ const estrelas=document.createElement("div"),n=Math.max(0,Math.min(5,Math.round(Number(a.nota)||0)));estrelas.style.color="#ffc629";estrelas.textContent="★".repeat(n)+"☆".repeat(5-n)+" "+n+"/5";item.append(estrelas);
+ const comentario=document.createElement("p");comentario.className="small";comentario.textContent=a.comentario||"Sem comentário";item.append(comentario);lista.append(item);
+ }
+ }catch(e){nota.textContent="Avaliação indisponível";lista.textContent="Tente novamente mais tarde.";}
+}
+let reputacaoCorridaId=null,reputacaoCorridaPendente=false,reputacaoCorridaHorario=0;
+async function carregarReputacaoPassageiroCorrida(id){
+ if(!id)return;const el=document.getElementById("reputacaoPassageiroCorrida");
+ if(reputacaoCorridaId!==id){reputacaoCorridaId=id;reputacaoCorridaHorario=0;reputacaoCorridaPendente=false;el.textContent="Consultando avaliação do passageiro...";}
+ if(reputacaoCorridaPendente||Date.now()-reputacaoCorridaHorario<15000)return;
+ reputacaoCorridaPendente=true;reputacaoCorridaHorario=Date.now();
+ try{const {data,error}=await db.rpc("reputacao_participante_corrida",{p_corrida_id:id});if(error)throw error;if(corridaAtual?.ride_id===id&&reputacaoCorridaId===id)el.textContent=textoReputacaoMotorista(data);}
+ catch(e){if(corridaAtual?.ride_id===id&&reputacaoCorridaId===id)el.textContent="Avaliação indisponível";}
+ finally{if(reputacaoCorridaId===id)reputacaoCorridaPendente=false;}
+}
+document.getElementById("minhaReputacaoMotorista").addEventListener("toggle",e=>{if(e.currentTarget.open)carregarMinhaReputacaoMotorista();});
+</script>
 </body>
 </html>
