@@ -2260,7 +2260,12 @@ db.auth.getSession().then(async({data,error})=>{
 
 <script>
 let corridaParaAvaliarPassageiro=null,notaPassageiro=0,enviandoNotaPassageiro=false;
-function abrirAvaliacaoPassageiro(id){
+async function abrirAvaliacaoPassageiro(id){
+ try{
+ const {data,error}=await db.rpc("pode_avaliar_corrida",{p_corrida_id:id});
+ if(error)throw error;
+ if(data!==true)return;
+ }catch(e){console.warn("Falha ao verificar avaliacao:",e);return;}
  corridaParaAvaliarPassageiro=id;
  document.getElementById("comentarioAvaliacaoPassageiro").value="";
  selecionarNotaPassageiro(0);
