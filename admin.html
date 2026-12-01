@@ -55,6 +55,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .category-head .neutral{margin-left:auto}
 @media(max-width:560px){.category-grid{grid-template-columns:1fr}.category-btn{min-height:105px}}
 
+.historico-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}.historico-filtros button{margin:0;min-height:52px}@media(max-width:560px){.historico-filtros{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -456,7 +457,7 @@ function abrirCategoria(categoria){
  if(categoria==='motoristas')carregar();
  if(categoria==='fila')carregarFila();
  if(categoria==='cobrancas')carregarCobrancas();
- if(categoria==='historico')carregarHistoricoCorridas();
+ if(categoria==='historico'){filtroHistorico='';carregarHistoricoCorridas();}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
@@ -540,6 +541,7 @@ function mostrarAbaMotoristas(tipo){
 }
 
 
+let filtroHistorico="";
 async function carregarHistoricoCorridas(){
  const lista=document.getElementById("listaHistorico");
  const resumo=document.getElementById("resumoHistorico");
@@ -556,8 +558,17 @@ async function carregarHistoricoCorridas(){
   const tentativas=r=>arr(r.attempts||r.dispatch_attempts||r.tentativas);
   const notas=r=>arr(r.ratings||r.avaliacoes);
   corridas.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
-  resumo.textContent=`Total: ${corridas.length} • Concluídas: ${corridas.filter(r=>r.status==="completed").length} • Canceladas: ${corridas.filter(r=>r.status==="cancelled").length} • Tentativas: ${corridas.reduce((n,r)=>n+tentativas(r).length,0)}`;
-  lista.innerHTML=corridas.map(r=>`<article class="driver-card">
+  const filtros=[["completed","Concluídas",corridas.filter(r=>r.status==="completed").length],["cancelled","Canceladas",corridas.filter(r=>r.status==="cancelled").length],["attempts","Tentativas",corridas.reduce((n,r)=>n+tentativas(r).length,0)]];
+  resumo.innerHTML=`<div style="width:100%"><strong>Total de corridas: ${corridas.length}</strong></div><div class="historico-filtros">${filtros.map(([id,nome,total])=>`<button class="${filtroHistorico===id?"primary":"neutral"}" data-filtro="${id}" aria-pressed="${filtroHistorico===id}">${nome}: ${total}</button>`).join("")}</div>`;
+  function exibir(){
+   resumo.querySelectorAll("[data-filtro]").forEach(btn=>{
+    const ativo=btn.dataset.filtro===filtroHistorico;
+    btn.className=ativo?"primary":"neutral";
+    btn.setAttribute("aria-pressed",String(ativo));
+   });
+   if(!filtroHistorico){lista.innerHTML='<div class="empty-state">Selecione uma categoria acima para consultar os registros.</div>';return;}
+   const selecionadas=corridas.filter(r=>filtroHistorico==="attempts"?tentativas(r).length>0:r.status===filtroHistorico);
+  lista.innerHTML=selecionadas.map(r=>`<article class="driver-card">
    <h2>${escapar(r.passenger_name||"Corrida")}</h2>
    <div class="status">${escapar(status(r.status))}</div>
    ${campo("Solicitada em",dt(r.created_at))}
@@ -579,6 +590,9 @@ async function carregarHistoricoCorridas(){
     ${campo("Nota",Number.isInteger(Number(n.rating))&&Number(n.rating)>=1&&Number(n.rating)<=5?"★".repeat(Number(n.rating))+"☆".repeat(5-Number(n.rating))+" ("+n.rating+"/5)":n.rating)}
     ${campo("Data",dt(n.created_at))}</div>`).join("")||'<p class="small">Nenhuma avaliação registrada.</p>'}
    </article>`).join("")||'<div class="empty-state">Nenhuma corrida registrada.</div>';
+  }
+  resumo.querySelectorAll("[data-filtro]").forEach(btn=>btn.addEventListener("click",()=>{filtroHistorico=btn.dataset.filtro;exibir();}));
+  exibir();
  }catch(e){resumo.textContent="Não foi possível consultar o histórico.";lista.textContent=e.message||String(e);}
 }
 
