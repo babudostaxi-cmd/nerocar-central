@@ -56,6 +56,8 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 @media(max-width:560px){.category-grid{grid-template-columns:1fr}.category-btn{min-height:105px}}
 
 .historico-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%}.historico-filtros button{margin:0;min-height:52px}@media(max-width:560px){.historico-filtros{grid-template-columns:1fr}}
+#periodoHistorico{width:100%;padding:13px;margin:8px 0;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font-size:16px}
+.desempenho-motorista{margin-top:14px;padding:14px;background:#10151e;border:1px solid #39465a;border-radius:14px}.desempenho-motorista h3{margin:0 0 10px}.nota-motorista{color:var(--gold);font-size:20px;font-weight:bold}.metricas-motorista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.metricas-motorista>div{background:#202938;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:5px}.metricas-motorista strong{font-size:25px}.metricas-motorista span{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -89,6 +91,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('fila')"><span class="category-icon">📋</span><strong>FILA DE ESPERA</strong><span>Consultar fila de carros e motos</span></button>
     <button class="category-btn" onclick="abrirCategoria('cobrancas')"><span class="category-icon">💳</span><strong>COBRANÇAS</strong><span>Consultar pagamentos pendentes</span></button>
     <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
+    <button class="category-btn" onclick="abrirCategoria('monitoramento')"><span class="category-icon">📡</span><strong>MONITORAMENTO</strong><span>Acompanhar corridas em andamento</span></button>
   </div>
 </div>
 <section id="categoriaClientes" class="hidden"><div class="card">
@@ -117,7 +120,16 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 </div></section>
 <section id="categoriaHistorico" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Histórico de corridas</h2><button class="primary" onclick="carregarHistoricoCorridas()">↻ Atualizar</button></div>
-<div id="resumoHistorico" class="summary-card"></div><div id="listaHistorico"></div>
+<div class="queue-card">
+<label for="periodoHistorico">Período da solicitação</label>
+<select id="periodoHistorico" onchange="alterarPeriodoHistorico()"><option value="all">Todo o período</option><option value="today">Hoje</option><option value="yesterday">Ontem</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="custom">Personalizado</option></select>
+<div id="datasHistorico" class="hidden"><label>Data inicial<input type="date" id="inicioHistorico"></label><label>Data final<input type="date" id="fimHistorico"></label><button class="primary" onclick="carregarHistoricoCorridas()">Aplicar filtro</button></div>
+</div><div id="resumoHistorico" class="summary-card"></div><div id="listaHistorico"></div>
+</div></section>
+<section id="categoriaMonitoramento" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Monitoramento de corridas</h2><button class="primary" onclick="carregarMonitoramento()">Atualizar</button></div>
+<p class="small">Atualização automática a cada 5 segundos. Prazos exibidos conforme os dados disponíveis.</p>
+<div id="resumoMonitoramento" class="summary-card"></div><div id="listaMonitoramento"></div>
 </div></section>
 </section>
 </div>
@@ -174,6 +186,39 @@ async function verificarAdmin(){
  document.getElementById("painel").classList.remove("hidden");
 }
 
+
+function montarDesempenhoMotorista(d,rows){
+ if(!rows)return '<div class="queue-card">Desempenho indisponível. Atualize a lista.</div>';
+ const ids=new Set([d.id,d.user_id].filter(Boolean).map(String));
+ const pertence=id=>id!=null&&ids.has(String(id));
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+ const aceitas=new Set(),canceladas=new Set(),ignoradas=new Set(),recusadas=new Set(),notas=[];
+ rows.forEach((r,i)=>{
+  const chave=String(r.ride_id||r.id||i);
+  const tentativas=r.attempts||r.dispatch_attempts||r.tentativas||[];
+  const final=pertence(r.driver_id||r.driver?.id||r.driver_user_id);
+  const minhas=(Array.isArray(tentativas)?tentativas:[]).filter(a=>pertence(a.driver_id||a.driver?.id||a.driver_user_id));
+  minhas.forEach(a=>{
+   const st=norm(a.status);
+   if(["aceita","accepted","concluida","completed","cancelada pelo motorista"].includes(st))aceitas.add(chave);
+   if(st==="cancelada pelo motorista")canceladas.add(chave);
+   if(["prazo de aceite encerrado","expired","timeout","ignorada"].includes(st))ignoradas.add(chave);
+   if(["recusada pelo motorista","recusada","rejected","declined"].includes(st))recusadas.add(chave);
+  });
+  if(final&&["accepted","completed","in_progress","arrived"].includes(r.status))aceitas.add(chave);
+  const avaliacoes=r.ratings||r.avaliacoes||[];
+  (Array.isArray(avaliacoes)?avaliacoes:[]).forEach(n=>{
+   if(n.rater_role!=="passenger")return;
+   const destinatario=n.rated_user_id||n.rated_driver_id;
+   const vinculo=destinatario?pertence(destinatario):final||minhas.some(a=>["concluida","completed"].includes(norm(a.status)));
+   const nota=Number(n.rating);
+   if(vinculo&&Number.isInteger(nota)&&nota>=1&&nota<=5)notas.push(nota);
+  });
+ });
+ const media=notas.length?(notas.reduce((a,b)=>a+b,0)/notas.length).toFixed(1).replace(".",","):"Sem avaliações";
+ return `<div class="desempenho-motorista"><h3>Desempenho do motorista</h3><div class="nota-motorista">★ ${media}${notas.length?" / 5":""} <span class="small">(${notas.length} avaliações)</span></div><div class="metricas-motorista">${[["Aceitas",aceitas.size,"#43d17a"],["Canceladas pelo motorista",canceladas.size,"#ff6969"],["Ignoradas",ignoradas.size,"#f5c400"],["Recusadas",recusadas.size,"#9aa5b5"]].map(([nome,n,cor])=>`<div><strong style="color:${cor}">${n}</strong><span>${nome}</span></div>`).join("")}</div><p class="small">Totais por corrida, com base no histórico registrado. Cancelamentos sem autoria identificada não são atribuídos ao motorista.</p></div>`;
+}
+
 async function carregar(){
  const listaCarros=document.getElementById("listaCarros");
  const listaMotos=document.getElementById("listaMotos");
@@ -189,6 +234,13 @@ async function carregar(){
   return;
  }
 
+ let historicoDesempenho=null;
+ try{
+  const resposta=await db.rpc("admin_listar_historico_corridas");
+  if(resposta.error)throw resposta.error;
+  if(!Array.isArray(resposta.data))throw new Error("Formato de histórico indisponível.");
+  historicoDesempenho=resposta.data.map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};});
+ }catch(e){console.warn("Histórico de desempenho:",e.message);}
  motoristasCache=data;
  const carros=data.filter(d=>(d.vehicle_type||"carro")==="carro");
  const motos=data.filter(d=>d.vehicle_type==="moto");
@@ -243,6 +295,7 @@ async function carregar(){
    <div class="status ${classe}">● ${status}</div>
    <h2>${escapar(d.name||"Nome não informado")}</h2>
    <div class="driver-meta">${detalhes}</div>
+   ${montarDesempenhoMotorista(d,historicoDesempenho)}
    <div style="margin-top:12px"><button class="primary" onclick="abrirEdicaoMotorista('${d.id}')">EDITAR PLACA / WHATSAPP</button>${botoes}</div></div>`;
  }
 
@@ -449,7 +502,8 @@ async function confirmarPagamento(id){
 }
 
 function abrirCategoria(categoria){
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico'};
+ pararMonitoramento();
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -458,10 +512,12 @@ function abrirCategoria(categoria){
  if(categoria==='fila')carregarFila();
  if(categoria==='cobrancas')carregarCobrancas();
  if(categoria==='historico'){filtroHistorico='';carregarHistoricoCorridas();}
+ if(categoria==='monitoramento')iniciarMonitoramento();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ pararMonitoramento();
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -542,6 +598,23 @@ function mostrarAbaMotoristas(tipo){
 
 
 let filtroHistorico="";
+function diaGoias(v){const d=new Date(v);if(!Number.isFinite(d.getTime()))return "";return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}
+function deslocarDia(d,n){const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);}
+function alterarPeriodoHistorico(){
+ const personalizado=document.getElementById("periodoHistorico").value==="custom";
+ document.getElementById("datasHistorico").classList.toggle("hidden",!personalizado);
+ if(!personalizado)carregarHistoricoCorridas();
+}
+function filtrarDatasHistorico(rows){
+ const periodo=document.getElementById("periodoHistorico").value;
+ if(periodo==="all")return rows;
+ let fim=diaGoias(Date.now()),inicio=fim;
+ if(periodo==="yesterday")inicio=fim=deslocarDia(fim,-1);
+ if(periodo==="7"||periodo==="30")inicio=deslocarDia(fim,1-Number(periodo));
+ if(periodo==="custom"){inicio=document.getElementById("inicioHistorico").value;fim=document.getElementById("fimHistorico").value;if(!inicio||!fim||inicio>fim)throw new Error("Informe um período válido.");}
+ return rows.filter(r=>{const d=r.created_at?diaGoias(r.created_at):"";return d&&d>=inicio&&d<=fim;});
+}
+
 async function carregarHistoricoCorridas(){
  const lista=document.getElementById("listaHistorico");
  const resumo=document.getElementById("resumoHistorico");
@@ -554,9 +627,10 @@ async function carregarHistoricoCorridas(){
  try{
   const {data,error}=await db.rpc("admin_listar_historico_corridas");
   if(error)throw error;
-  const corridas=arr(data).map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};});
+  let corridas=arr(data).map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};});
   const tentativas=r=>arr(r.attempts||r.dispatch_attempts||r.tentativas);
   const notas=r=>arr(r.ratings||r.avaliacoes);
+  corridas=filtrarDatasHistorico(corridas);
   corridas.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
   const filtros=[["completed","Concluídas",corridas.filter(r=>r.status==="completed").length],["cancelled","Canceladas",corridas.filter(r=>r.status==="cancelled").length],["attempts","Tentativas",corridas.reduce((n,r)=>n+tentativas(r).length,0)]];
   resumo.innerHTML=`<div style="width:100%"><strong>Total de corridas: ${corridas.length}</strong></div><div class="historico-filtros">${filtros.map(([id,nome,total])=>`<button class="${filtroHistorico===id?"primary":"neutral"}" data-filtro="${id}" aria-pressed="${filtroHistorico===id}">${nome}: ${total}</button>`).join("")}</div>`;
@@ -596,6 +670,39 @@ async function carregarHistoricoCorridas(){
  }catch(e){resumo.textContent="Não foi possível consultar o histórico.";lista.textContent=e.message||String(e);}
 }
 
+let timerMonitoramento=null,monitoramentoOcupado=false,geracaoMonitoramento=0;
+function pararMonitoramento(){clearInterval(timerMonitoramento);timerMonitoramento=null;geracaoMonitoramento++;}
+function iniciarMonitoramento(){carregarMonitoramento();timerMonitoramento=setInterval(carregarMonitoramento,5000);}
+function atualizarPrazosMonitoramento(){
+ document.querySelectorAll("#listaMonitoramento [data-prazo]").forEach(el=>{
+ const segundos=Math.max(0,Math.ceil((Number(el.dataset.prazo)-Date.now())/1000));
+ el.textContent=segundos?Math.floor(segundos/60)+":"+String(segundos%60).padStart(2,"0"):"Prazo encerrado";
+ });
+}
+setInterval(atualizarPrazosMonitoramento,1000);
+async function carregarMonitoramento(){
+ if(monitoramentoOcupado||document.getElementById("categoriaMonitoramento").classList.contains("hidden"))return;
+ monitoramentoOcupado=true;
+ const geracao=geracaoMonitoramento;
+ const resumo=document.getElementById("resumoMonitoramento"),lista=document.getElementById("listaMonitoramento");
+ try{
+ const {data,error}=await db.rpc("admin_listar_historico_corridas");
+ if(error)throw error;
+ if(geracao!==geracaoMonitoramento)return;
+ const rows=(Array.isArray(data)?data:[]).map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};}).filter(r=>["pending","accepted","in_progress","arrived"].includes(r.status));
+ resumo.textContent=`Em andamento: ${rows.length} • Aguardando aceite: ${rows.filter(r=>r.status==="pending").length} • Aceitas: ${rows.filter(r=>r.status==="accepted").length} • Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
+ lista.innerHTML=rows.map(r=>{
+ const tentativas=r.attempts||r.dispatch_attempts||r.tentativas||[];
+ const atual=(Array.isArray(tentativas)?tentativas:[]).filter(a=>!a.finished_at).sort((a,b)=>Date.parse(b.assigned_at)-Date.parse(a.assigned_at))[0]||{};
+ const atribuicao=r.assigned_at||atual.assigned_at;
+ const prazo=r.status==="pending"&&atribuicao?Date.parse(atribuicao)+30000:r.status==="accepted"?Date.parse(r.arrival_deadline_at):NaN;
+ const nome=r.driver_name||r.driver?.name||atual.driver_name||atual.name||atual.driver?.name;
+ return `<article class="driver-card"><h2>${escapar(r.passenger_name||"Passageiro")}</h2><div class="status ${r.status==="pending"?"pendente":"aprovado"}">${escapar(({pending:"Aguardando aceite",accepted:"Aceita",in_progress:"Em andamento",arrived:"Motorista chegou"})[r.status])}</div><p>Origem: ${escapar(r.pickup_address||"Não informada")}</p><p>Motorista: ${escapar(nome||"Não informado")}</p><p>Veículo: ${escapar(r.vehicle_model||atual.vehicle_model||atual.driver_vehicle_model||"Não informado")} • ${escapar(r.vehicle_plate||atual.vehicle_plate||atual.driver_vehicle_plate||"")}</p><p>${r.status==="pending"?"Tempo para aceite":"Previsão de chegada"}: ${Number.isFinite(prazo)?`<strong class="numero" data-prazo="${prazo}"></strong>`:"Não disponível"}</p><p class="small">ID: ${escapar(r.ride_id||r.id||"")}</p></article>`;
+ }).join("")||'<div class="empty-state">Nenhuma corrida em andamento retornada pelo servidor.</div>';
+ atualizarPrazosMonitoramento();
+ }catch(e){if(geracao===geracaoMonitoramento){resumo.textContent="Falha na atualização: "+e.message;lista.textContent="";}}
+ finally{monitoramentoOcupado=false;}
+}
 async function sair(){
  await db.auth.signOut();
  location.reload();
