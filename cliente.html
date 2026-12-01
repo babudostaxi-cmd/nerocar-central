@@ -1598,6 +1598,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
   </div>
 
+  <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#171717;border:1px solid #454545;border-radius:14px"><summary style="cursor:pointer;color:#ffd000;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
   <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
     <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#242424!important;color:#fff!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
       <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
@@ -2993,7 +2994,7 @@ async function acompanharCorrida(){
   const mudouMotorista=!!motoristaAtual&&!!ultimoMotorista&&motoristaAtual!==ultimoMotorista;
   const motoristaCancelou=ultimoStatus==="accepted"&&status==="pending";
 
-  if(corrida.driver_name)mostrarMotorista(corrida);
+  if(corrida.driver_name){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
 
   if(status==="pending"){
    statusCorrida.innerHTML='<span class="destaque">Motorista acionado!</span><br>Aguardando o motorista aceitar sua corrida.';
@@ -3028,6 +3029,7 @@ async function acompanharCorrida(){
 
    atualizarEtapas(status);
    pararAtualizacoes();
+   window.nrAvaliarMotorista?.(corridaId, corrida.driver_name);
 
   }else if(status==="cancelled"){
    statusCorrida.innerHTML='<span class="erro">Não foi possível concluir o atendimento desta corrida.</span><br>Você pode solicitar outra corrida.';
@@ -3620,6 +3622,27 @@ document.addEventListener("click", function (evento) {
  }catch(e){console.warn('Marketing:',e.message)}finally{ocupado=false;}
  }
  setInterval(consultar,10000);document.addEventListener('visibilitychange',consultar);window.addEventListener('focus',consultar);consultar();
+})();
+</script>
+
+<style>
+#nrAvaliar[hidden]{display:none!important}#nrAvaliar{position:fixed;inset:0;z-index:9500;background:#000c;display:grid;place-items:center;padding:18px}#nrAvaliar>div{width:100%;max-width:420px;max-height:85vh;overflow:auto;background:#171717;border:1px solid #f5c400;border-radius:20px;padding:22px}#nrEstrelas{display:flex;gap:4px}#nrEstrelas button{flex:1;width:auto;padding:8px 0;margin:8px 0;background:transparent;color:#777;font-size:32px}#nrEstrelas button.nrAtiva{color:#ffd000}#nrComentarios p{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #444;padding-top:10px;font-size:14px}
+</style>
+<div id="nrAvaliar" hidden role="dialog" aria-modal="true" aria-labelledby="nrTitulo"><div><small style="color:#ffd000">NEROCAR • AVALIAÇÃO</small><h2 id="nrTitulo" style="margin-top:15px">Avalie seu motorista</h2><p id="nrNome"></p><div id="nrEstrelas"></div><label for="nrComentario">Comentário (opcional)</label><textarea id="nrComentario" maxlength="500" placeholder="Como foi sua viagem?"></textarea><p id="nrErro" role="status"></p><button id="nrEnviar" type="button" disabled>ENVIAR AVALIAÇÃO</button><button id="nrPular" type="button" class="secundario">AGORA NÃO</button></div></div>
+<script>
+(()=>{
+const el=id=>document.getElementById(id), modal=el('nrAvaliar');
+let nota=0, alvo=null, enviando=false, uidAnterior=null, carregando=false, ultimaConsulta=0, cache=null, consulta=null;
+const vistos=new Set();
+function resumo(d){return Number(d?.total)>0?'★ '+Number(d.media).toFixed(1).replace('.',',')+' • '+d.total+' avaliação(ões)':'Ainda sem avaliações';}
+async function perfil(forcar=false){const uid=usuarioAtual?.id;if(uid!==uidAnterior){uidAnterior=uid;ultimaConsulta=0;el('nrMedia').textContent='Carregando...';el('nrComentarios').replaceChildren();if(!enviando){modal.hidden=true;alvo=null;}}if(!uid||carregando||(!forcar&&Date.now()-ultimaConsulta<30000))return;carregando=true;try{const {data,error}=await db.rpc('minha_reputacao');if(usuarioAtual?.id!==uid)return;if(error)throw error;el('nrMedia').textContent=resumo(data);const lista=el('nrComentarios');lista.replaceChildren();for(const a of data.avaliacoes||[]){const p=document.createElement('p');p.textContent='★'.repeat(Math.max(0,Math.min(5,Number(a.nota)||0)))+' — '+a.nota+'/5'+(a.comentario?'\n'+a.comentario:'');lista.append(p);}if(!lista.children.length)lista.textContent='Você ainda não recebeu avaliações.';ultimaConsulta=Date.now();}catch(e){if(usuarioAtual?.id===uid)el('nrMedia').textContent='Não foi possível consultar';}finally{carregando=false;}}
+window.nrNotaMotorista=async(id,motorista)=>{const uid=usuarioAtual?.id;if(!uid||!id)return;const chave=uid+':'+id+':'+motorista;const bloco=document.createElement('div');bloco.style.cssText='margin-top:12px;color:#ffd000;font-size:13px;font-weight:bold';bloco.textContent='Consultando avaliação...';dadosMotorista.append(bloco);if(cache?.chave===chave&&Date.now()-cache.tempo<15000){bloco.textContent=cache.texto;return;}if(consulta?.chave!==chave){const promessa=db.rpc('reputacao_participante_corrida',{p_corrida_id:id});consulta={chave,promessa};}const atual=consulta;try{const {data,error}=await atual.promessa;if(error)throw error;const texto=resumo(data);if(usuarioAtual?.id===uid&&corridaId===id){cache={chave,tempo:Date.now(),texto};bloco.textContent=texto;}}catch(e){bloco.textContent='Avaliação indisponível';}finally{if(consulta===atual)consulta=null;}};
+for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{nota=i;[...el('nrEstrelas').children].forEach((x,j)=>{x.classList.toggle('nrAtiva',j<i);x.setAttribute('aria-pressed',String(j<i));});el('nrEnviar').disabled=false;};el('nrEstrelas').append(b);}
+window.nrAvaliarMotorista=(id,nome)=>{const uid=usuarioAtual?.id;if(!uid||!id||enviando)return;const k=uid+':'+id;let visto=vistos.has(k);try{visto=visto||localStorage.getItem('nr_avaliacao:'+k)==='1';}catch{}if(visto||alvo?.k===k)return;alvo={id,uid,k};nota=0;el('nrNome').textContent=nome||'Motorista da sua corrida';el('nrComentario').value='';el('nrErro').textContent='';el('nrEnviar').disabled=true;[...el('nrEstrelas').children].forEach(x=>{x.classList.remove('nrAtiva');x.setAttribute('aria-pressed','false');});modal.hidden=false;};
+function fechar(){if(alvo){vistos.add(alvo.k);try{localStorage.setItem('nr_avaliacao:'+alvo.k,'1');}catch{}}modal.hidden=true;alvo=null;}
+el('nrPular').onclick=()=>{if(!enviando)fechar();};
+el('nrEnviar').onclick=async()=>{if(!alvo||!nota||enviando||usuarioAtual?.id!==alvo.uid)return;enviando=true;el('nrEnviar').disabled=true;el('nrPular').disabled=true;try{const {data,error}=await db.rpc('avaliar_corrida',{p_corrida_id:alvo.id,p_nota:nota,p_comentario:el('nrComentario').value.trim()});if(error)throw error;if(!data?.success&&!String(data?.message||'').includes('já avaliou'))throw new Error(data?.message||'Não foi possível avaliar');fechar();notificar('Avaliação',data.message||'Avaliação registrada.','sucesso');perfil(true);}catch(e){el('nrErro').textContent=e.message||'Tente novamente.';}finally{enviando=false;el('nrEnviar').disabled=!nota;el('nrPular').disabled=false;}};
+setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true));perfil();
 })();
 </script>
 </body>
