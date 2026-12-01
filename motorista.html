@@ -699,7 +699,7 @@ function iniciarRepeticaoAlerta(c){
   corridaComAlerta=id;
 
   if(alertaAtivado){
-    tocarBipes();
+    try{tocarBipes();}catch(e){console.error("Erro na sirene:",e);}
   }
 
   intervaloAlertaCorrida=setInterval(()=>{
@@ -713,7 +713,7 @@ function iniciarRepeticaoAlerta(c){
     }
 
     if(alertaAtivado){
-      tocarBipes();
+      try{tocarBipes();}catch(e){console.error("Erro na sirene:",e);}
     }
   },5000);
 }
@@ -1302,14 +1302,8 @@ function mostrarCorrida(c){
   const mudou=!corridaAtual||String(corridaAtual.ride_id)!==String(c.ride_id);
 
   corridaAtual=c;
-  carregarReputacaoPassageiroCorrida(c.ride_id);
-
-  /* Mantém o alerta ativo enquanto a corrida estiver pendente */
-  if(c.status==="pending"){
-    alertarNovaCorrida(c);
-  }else{
-    pararRepeticaoAlerta(c);
-  }
+  document.getElementById("painelCorrida").classList.remove("hidden");
+  document.body.classList.add("modo-corrida");
 
   atualizarContadorMotorista();
 
@@ -1318,8 +1312,6 @@ function mostrarCorrida(c){
     sessionStorage.setItem("nerocar_ultima_corrida_monitorada",String(c.ride_id));
   }
 
-  document.getElementById("painelCorrida").classList.remove("hidden");
-  document.body.classList.add("modo-corrida");
 
   if(!intervaloContadorMotorista)iniciarContadorMotorista();
 
@@ -1353,6 +1345,15 @@ function mostrarCorrida(c){
   btnChegada.textContent=avisoJaEnviado?"✓ PASSAGEIRO AVISADO":"🔔 AVISAR PASSAGEIRO: CHEGUEI";
 
   document.getElementById("chatArea").classList.remove("hidden");
+
+  // A chamada e os botões não dependem do áudio nem da reputação.
+  try{
+    if(c.status==="pending")alertarNovaCorrida(c);
+    else pararRepeticaoAlerta(c);
+  }catch(e){console.error("Erro no alerta da corrida:",e);}
+  Promise.resolve().then(()=>carregarReputacaoPassageiroCorrida(c.ride_id))
+    .catch(e=>console.error("Erro na reputação do passageiro:",e));
+
 
   if(mudou){
     ultimoConteudoChat="";
@@ -1501,6 +1502,8 @@ async function verificarCorrida(){
     }
 
   }catch(e){
+    console.error("Erro ao verificar corrida:",e);
+    document.getElementById("mensagemFila").textContent="Erro ao verificar corrida: "+e.message;
     document.getElementById("mensagemCorrida").textContent=
       "Erro ao verificar corrida: "+e.message;
 
