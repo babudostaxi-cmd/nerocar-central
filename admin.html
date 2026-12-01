@@ -277,13 +277,11 @@ async function carregar(){
    ["Modelo do veículo",d.vehicle_model],
    ["Cor do veículo",d.vehicle_color],
    ["Placa",d.vehicle_plate],
-   ["ID do cadastro",d.id],
-   ["ID da conta",d.user_id],
    ["Cadastrado em",d.created_at?new Date(d.created_at).toLocaleString("pt-BR"):null],
    ["Conta criada em",d.auth_created_at?new Date(d.auth_created_at).toLocaleString("pt-BR"):null],
    ["Último acesso",d.last_sign_in_at?new Date(d.last_sign_in_at).toLocaleString("pt-BR"):null]
   ];
-  const conhecidos=new Set(["id","user_id","name","email","phone","vehicle_type","vehicle_model","vehicle_color","vehicle_plate","approved","rejected","created_at","auth_created_at","last_sign_in_at"]);
+  const conhecidos=new Set(["id","user_id","active","fcm_token","name","email","phone","vehicle_type","vehicle_model","vehicle_color","vehicle_plate","approved","rejected","created_at","auth_created_at","last_sign_in_at"]);
   Object.entries(d).forEach(([chave,valor])=>{
    if(conhecidos.has(chave)||valor===null||valor===undefined||valor==="")return;
    const rotulo=chave.replace(/_/g," ").replace(/\b\w/g,l=>l.toUpperCase());
