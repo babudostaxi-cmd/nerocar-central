@@ -722,9 +722,19 @@ async function carregarMarketing(){
  try{
  const {data,error}=await db.from("marketing_campaigns").select("id,title,message,active,show_in_app,send_push,created_at").order("created_at",{ascending:false});
  if(error)throw error;
- lista.innerHTML=(data||[]).map(c=>`<article class="driver-card"><div class="status ${c.active?"aprovado":"reprovado"}">${c.active?"Ativa":"Desativada"}</div><h3>${escapar(c.title)}</h3><p class="marketing-texto">${escapar(c.message)}</p><p class="small">${escapar(new Date(c.created_at).toLocaleString("pt-BR"))} • Tela: ${c.show_in_app?"Sim":"Não"} • Push solicitado: ${c.send_push?"Sim":"Não"}</p>${c.active?`<button class="reject" data-desativar="${escapar(c.id)}">DESATIVAR CAMPANHA</button>`:""}</article>`).join("")||'<div class="empty-state">Nenhuma campanha publicada.</div>';
+ lista.innerHTML=(data||[]).map(c=>`<article class="driver-card"><div class="status ${c.active?"aprovado":"reprovado"}">${c.active?"Ativa":"Desativada"}</div><h3>${escapar(c.title)}</h3><p class="marketing-texto">${escapar(c.message)}</p><p class="small">${escapar(new Date(c.created_at).toLocaleString("pt-BR"))} • Tela: ${c.show_in_app?"Sim":"Não"} • Push solicitado: ${c.send_push?"Sim":"Não"}</p>${c.active?`<button class="reject" data-desativar="${escapar(c.id)}">DESATIVAR CAMPANHA</button>`:""}<button class="reject" data-excluir-campanha="${escapar(c.id)}">EXCLUIR CAMPANHA</button></article>`).join("")||'<div class="empty-state">Nenhuma campanha publicada.</div>';
  lista.querySelectorAll("[data-desativar]").forEach(b=>b.addEventListener("click",()=>desativarMarketing(b)));
+ lista.querySelectorAll("[data-excluir-campanha]").forEach(b=>b.addEventListener("click",()=>excluirCampanhaMarketing(b)));
  }catch(e){lista.textContent="Erro ao consultar campanhas: "+e.message;}
+}
+async function excluirCampanhaMarketing(btn){
+ if(!confirm("Excluir definitivamente esta campanha? Notificações já enviadas não serão recolhidas."))return;
+ btn.disabled=true;
+ try{
+ const {data,error}=await db.from("marketing_campaigns").delete().eq("id",btn.dataset.excluirCampanha).select("id").single();
+ if(error||!data)throw error||new Error("Exclusão não confirmada.");
+ await carregarMarketing();
+ }catch(e){alert("Erro ao excluir campanha: "+e.message);btn.disabled=false;}
 }
 async function desativarMarketing(btn){
  if(!confirm("Desativar esta campanha? Notificações já enviadas não serão recolhidas."))return;
