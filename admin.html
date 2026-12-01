@@ -87,6 +87,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('motoristas')"><span class="category-icon">🚘</span><strong>MOTORISTAS</strong><span>Cadastros, aprovação e modalidades</span></button>
     <button class="category-btn" onclick="abrirCategoria('fila')"><span class="category-icon">📋</span><strong>FILA DE ESPERA</strong><span>Consultar fila de carros e motos</span></button>
     <button class="category-btn" onclick="abrirCategoria('cobrancas')"><span class="category-icon">💳</span><strong>COBRANÇAS</strong><span>Consultar pagamentos pendentes</span></button>
+    <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
   </div>
 </div>
 <section id="categoriaClientes" class="hidden"><div class="card">
@@ -112,6 +113,10 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
   <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Cobranças de passageiros</h2><button class="primary" onclick="carregarCobrancas()">Atualizar</button></div>
   <p class="small">Taxas de cancelamento de R$ 8,00. Confira o recebimento do Pix no banco antes de confirmar.</p>
   <div id="resumoCobrancas" class="numero">Abra esta categoria para consultar.</div><div id="listaCobrancas"></div>
+</div></section>
+<section id="categoriaHistorico" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Histórico de corridas</h2><button class="primary" onclick="carregarHistoricoCorridas()">↻ Atualizar</button></div>
+<div id="resumoHistorico" class="summary-card"></div><div id="listaHistorico"></div>
 </div></section>
 </section>
 </div>
@@ -443,7 +448,7 @@ async function confirmarPagamento(id){
 }
 
 function abrirCategoria(categoria){
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -451,10 +456,11 @@ function abrirCategoria(categoria){
  if(categoria==='motoristas')carregar();
  if(categoria==='fila')carregarFila();
  if(categoria==='cobrancas')carregarCobrancas();
+ if(categoria==='historico')carregarHistoricoCorridas();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -531,6 +537,49 @@ function mostrarAbaMotoristas(tipo){
  document.getElementById("tabMotos").classList.toggle("active",!carros);
  document.getElementById("tabCarros").setAttribute("aria-selected",String(carros));
  document.getElementById("tabMotos").setAttribute("aria-selected",String(!carros));
+}
+
+
+async function carregarHistoricoCorridas(){
+ const lista=document.getElementById("listaHistorico");
+ const resumo=document.getElementById("resumoHistorico");
+ resumo.textContent="Consultando histórico...";
+ lista.textContent="Carregando...";
+ const arr=v=>Array.isArray(v)?v:[];
+ const dt=v=>v&&!isNaN(Date.parse(v))?new Date(v).toLocaleString("pt-BR"):"—";
+ const status=v=>({completed:"Concluída",cancelled:"Cancelada",accepted:"Aceita",pending:"Pendente",expired:"Prazo de aceite encerrado",rejected:"Recusada"}[v]||v||"—");
+ const campo=(k,v)=>v==null||v===""?"":`<p><strong>${escapar(k)}:</strong> ${escapar(v)}</p>`;
+ try{
+  const {data,error}=await db.rpc("admin_listar_historico_corridas");
+  if(error)throw error;
+  const corridas=arr(data).map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};});
+  const tentativas=r=>arr(r.attempts||r.dispatch_attempts||r.tentativas);
+  const notas=r=>arr(r.ratings||r.avaliacoes);
+  corridas.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+  resumo.textContent=`Total: ${corridas.length} • Concluídas: ${corridas.filter(r=>r.status==="completed").length} • Canceladas: ${corridas.filter(r=>r.status==="cancelled").length} • Tentativas: ${corridas.reduce((n,r)=>n+tentativas(r).length,0)}`;
+  lista.innerHTML=corridas.map(r=>`<article class="driver-card">
+   <h2>${escapar(r.passenger_name||"Corrida")}</h2>
+   <div class="status">${escapar(status(r.status))}</div>
+   ${campo("Solicitada em",dt(r.created_at))}
+   ${campo("Origem",r.pickup_address)}
+   ${campo("Referência",r.reference_point)}
+   ${campo("Destino",r.destination_address)}
+   ${campo("Valor",r.price??r.fare??r.amount)}
+   ${campo("ID",r.ride_id||r.id)}
+   <h3 class="subtitulo">Tentativas de distribuição (${tentativas(r).length})</h3>
+   ${tentativas(r).map((a,i)=>`<div class="queue-card"><strong>${i+1}. ${escapar(a.driver_name||a.name||a.driver?.name||"Motorista")}</strong>
+    ${campo("Veículo",a.vehicle_model||a.driver_vehicle_model||a.driver?.vehicle_model)}
+    ${campo("Placa",a.vehicle_plate||a.driver_vehicle_plate||a.driver?.vehicle_plate)}
+    ${campo("Status",status(a.status))}
+    ${campo("Enviada em",dt(a.assigned_at))}
+    ${campo("Encerrada em",dt(a.finished_at))}
+   </div>`).join("")||'<p class="small">Nenhuma tentativa registrada.</p>'}
+   <h3 class="subtitulo">Avaliações</h3>
+   ${notas(r).map(n=>`<div class="queue-card">${campo("Avaliação feita por",n.rater_role==="passenger"?"Passageiro":n.rater_role==="driver"?"Motorista":n.rater_role)}
+    ${campo("Nota",Number.isInteger(Number(n.rating))&&Number(n.rating)>=1&&Number(n.rating)<=5?"★".repeat(Number(n.rating))+"☆".repeat(5-Number(n.rating))+" ("+n.rating+"/5)":n.rating)}
+    ${campo("Data",dt(n.created_at))}</div>`).join("")||'<p class="small">Nenhuma avaliação registrada.</p>'}
+   </article>`).join("")||'<div class="empty-state">Nenhuma corrida registrada.</div>';
+ }catch(e){resumo.textContent="Não foi possível consultar o histórico.";lista.textContent=e.message||String(e);}
 }
 
 async function sair(){
