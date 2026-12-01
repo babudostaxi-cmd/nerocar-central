@@ -424,7 +424,10 @@ header h2{font-size:18px}
 <p id="reputacaoPassageiroCorrida" style="color:#ffc629;font-weight:bold" aria-live="polite"></p>
 <p><strong>Origem:</strong> <span id="origem"></span></p>
 <p><strong>Referência:</strong> <span id="referencia"></span></p>
+<p id="blocoDestinoCorrida" class="hidden" style="grid-column:1/-1"><strong>Destino:</strong> <span id="destinoCorrida"></span><a id="linkDestinoCorrida" class="link-localizacao hidden" target="_blank" rel="noopener noreferrer">ABRIR DESTINO NO MAPA</a></p>
+<p id="blocoDistanciaCorrida" class="hidden"><strong>Distância da viagem:</strong> <span id="distanciaCorrida"></span></p>
 <p><strong>Valor:</strong> <span id="valorCorrida"></span></p>
+<p id="blocoRegiaoCorrida" class="hidden" style="grid-column:1/-1;background:#33230d;border-color:#c68b22"><strong style="color:#ffc107">⚠ ATENÇÃO — ACESSO ESPECIAL</strong><span id="regiaoCorrida"></span><span id="avisoRegiaoCorrida" style="margin-top:5px;color:#ffe0a0"></span></p>
 </div>
 
 <div id="tempoChegadaBox" class="hidden">
@@ -1323,7 +1326,28 @@ function mostrarCorrida(c){
   document.getElementById("referencia").textContent=c.reference_point||"Não informada";
 
   document.getElementById("valorCorrida").textContent=
-    Number(c.fare||18).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+    Number(c.fare??18).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+
+  // Dados adicionais da cotação; corridas antigas continuam compatíveis.
+  const destino=String(c.destination_address||"").trim();
+  document.getElementById("destinoCorrida").textContent=destino;
+  document.getElementById("blocoDestinoCorrida").classList.toggle("hidden",!destino);
+  const linkDestino=document.getElementById("linkDestinoCorrida");
+  const lat=Number(c.destination_latitude),lon=Number(c.destination_longitude);
+  const coordenadasValidas=c.destination_latitude!=null&&c.destination_longitude!=null&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
+  linkDestino.classList.toggle("hidden",!destino||!coordenadasValidas);
+  if(destino&&coordenadasValidas)linkDestino.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(lat+","+lon);
+  else linkDestino.removeAttribute("href");
+  const km=Number(c.distance_km);
+  const temKm=c.distance_km!=null&&Number.isFinite(km)&&km>=0;
+  document.getElementById("blocoDistanciaCorrida").classList.toggle("hidden",!temKm);
+  document.getElementById("distanciaCorrida").textContent=temKm?km.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:2})+" km":"";
+  const tipoEspecial=c.tariff_type==="estrada_chao"?"Estrada de chão":c.tariff_type==="regiao_especial"?"Região especial":"";
+  const regiao=[tipoEspecial,c.regiao_especial_nome].filter(Boolean).join(" • ");
+  const avisoEspecial=String(c.aviso_motorista||"").trim();
+  document.getElementById("blocoRegiaoCorrida").classList.toggle("hidden",!regiao&&!avisoEspecial);
+  document.getElementById("regiaoCorrida").textContent=regiao;
+  document.getElementById("avisoRegiaoCorrida").textContent=avisoEspecial;
 
   const pendente=c.status==="pending";
   const aceita=c.status==="accepted";
