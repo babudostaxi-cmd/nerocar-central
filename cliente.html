@@ -1460,6 +1460,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #conteudoCompartilhaCliente[hidden]{display:none!important;}
 #conteudoSolicitacao{padding-top:1px;}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -1664,12 +1666,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
         <span class="modalidade-emoji" aria-hidden="true">🚘</span>
         <strong>CARRO</strong>
-        <small>Corrida por R$ 18,00</small>
+        <small>Tarifa calculada pela rota</small>
       </button>
       <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
         <span class="modalidade-emoji" aria-hidden="true">🏍️</span>
         <strong>MOTO</strong>
-        <small>Corrida por R$ 8,00</small>
+        <small>Tarifa calculada pela rota</small>
       </button>
     </div>
 
@@ -1694,26 +1696,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div id="sugestoesEndereco" class="sugestoes-endereco"></div>
 </div>
 
-<label for="referencia">📍 &nbsp; Quadra e lote (obrigatório)</label>
-
-<div class="campo-nerocar">
-  <span class="campo-icone">★</span>
-
-  <input
-    id="referencia"
-    type="text"
-    placeholder="Ex.: Quadra 05, Lote 12"
-    maxlength="300"
-    required
-  >
-</div>
-
+<label for="destinoRota">Endereço de destino</label>
+<div class="campo-nerocar campo-autocomplete"><span class="campo-icone">📍</span><input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Digite o destino"><div id="sugestoesDestino" class="sugestoes-endereco"></div></div>
+<input id="referencia" type="hidden" value="">
+<div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#252525"></div>
+<div style="display:flex;gap:8px"><button type="button" onclick="nrMarcar(0)">Marcar origem</button><button type="button" onclick="nrMarcar(1)">Marcar destino</button></div>
+<p id="rotaInfo" role="status" style="font-size:13px;color:#ddd"></p>
+<button type="button" id="nrRecalcular" onclick="nrCalcular()">CALCULAR VALOR</button>
     <div class="tarifa-nerocar">
       <div class="tarifa-carro" id="iconeTarifaCorrida">🚘</div>
 
       <div class="tarifa-info">
-        Valor da corrida dentro de Nerópolis
-        <span class="tarifa-valor" id="valorTarifaCorrida">R$ 18,00</span>
+        Valor calculado da corrida
+        <span class="tarifa-valor" id="valorTarifaCorrida">—</span>
         <span id="textoModalidadeTarifa">Modalidade: Carro</span>
       </div>
     </div>
@@ -1723,7 +1718,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
 
     <div id="mensagemInicial" class="aviso">
-      🛡 Informe o endereço de origem e solicite sua viagem.
+      🛡 Informe origem e destino para calcular sua viagem.
     </div>
     </div>
 
@@ -2696,7 +2691,7 @@ function atualizarTarifaCorrida(){
  carro.setAttribute("aria-pressed",String(!ehMoto));
  moto.setAttribute("aria-pressed",String(ehMoto));
  document.getElementById("iconeTarifaCorrida").textContent=ehMoto?"🏍️":"🚘";
- document.getElementById("valorTarifaCorrida").textContent=ehMoto?"R$ 8,00":"R$ 18,00";
+ if(window.nrModalidadeAlterada)window.nrModalidadeAlterada();
  document.getElementById("textoModalidadeTarifa").textContent="Modalidade: "+(ehMoto?"Moto":"Carro");
 }
 
@@ -2727,10 +2722,8 @@ async function solicitarCorrida(){
   notificar("Endereço obrigatório","Informe o endereço de origem.","erro",false);
   return;
  }
-if(!referencia){
-  notificar("Quadra e lote obrigatório","Informe sua quadra e seu lote antes de solicitar a corrida.","erro",false);
-  return;
-}
+ const cotacao = window.nrCotacaoValida?.();
+ if(!cotacao){notificar("Calcule o valor","Selecione origem e destino e calcule uma cotação válida.","erro",false);return;}
  btnSolicitar.disabled=true;
  btnSolicitar.textContent="SOLICITANDO...";
 
@@ -2739,11 +2732,9 @@ if(!referencia){
  try{
   await liberarAudio();
 
-  const {data,error}=await db.rpc("solicitar_corrida",{
-   p_nome:nome,
-   p_endereco:endereco,
-   p_referencia:referencia||null,
-   p_vehicle_type:vehicle_type
+  const {data,error}=await db.rpc("solicitar_corrida_cotacao",{
+   p_cotacao_id:cotacao.cotacao_id,
+   p_referencia:null
   });
 
   if(error)throw error;
@@ -2776,6 +2767,7 @@ if(!referencia){
   const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
   if(areaCompartilhaCliente)areaCompartilhaCliente.classList.add("escondido");
 
+  window.nrLimparRota?.();
   corridaId=id;
   passageiroToken=token;
   nomePassageiro=nome;
@@ -3405,6 +3397,7 @@ function novaCorrida(){
 
  document.getElementById("endereco").value="";
  document.getElementById("referencia").value="";
+ window.nrLimparRota?.();
 
  dadosMotorista.innerHTML="";
  dadosMotorista.classList.add("escondido");
@@ -3423,7 +3416,7 @@ function novaCorrida(){
 
  mensagens.innerHTML="";
  document.getElementById("statusChat").textContent="";
- document.getElementById("mensagemInicial").textContent="Informe o endereço de origem e solicite sua viagem.";
+ document.getElementById("mensagemInicial").textContent="Informe origem e destino para calcular sua viagem.";
 
  mostrarTelaSolicitacao();
 }
@@ -3526,51 +3519,6 @@ function normalizarEndereco(texto) {
     .trim();
 }
 
-campoEndereco.addEventListener("input", function () {
-  const pesquisa = normalizarEndereco(this.value);
-
-  listaSugestoes.innerHTML = "";
-
-  if (pesquisa.length < 2) {
-    listaSugestoes.style.display = "none";
-    return;
-  }
-
-  const encontrados = window.nerocarRuas.filter(item => {
-    return normalizarEndereco(item.rua + " " + item.bairro)
-      .includes(pesquisa);
-  }).slice(0, 10);
-
-  if (encontrados.length === 0) {
-    listaSugestoes.style.display = "none";
-    return;
-  }
-
-  encontrados.forEach(item => {
-    const opcao = document.createElement("div");
-    opcao.className = "sugestao-endereco";
-
-    const nomeRua = document.createElement("strong");
-    nomeRua.textContent = item.rua;
-
-    const nomeBairro = document.createElement("small");
-    nomeBairro.textContent = item.bairro;
-
-    opcao.appendChild(nomeRua);
-    opcao.appendChild(nomeBairro);
-
-    opcao.addEventListener("mousedown", function (evento) {
-      evento.preventDefault();
-      campoEndereco.value = item.rua + " - " + item.bairro;
-      listaSugestoes.style.display = "none";
-    });
-
-    listaSugestoes.appendChild(opcao);
-  });
-
-  listaSugestoes.style.display = "block";
-});
-
 document.addEventListener("click", function (evento) {
   if (!evento.target.closest(".campo-autocomplete")) {
     listaSugestoes.style.display = "none";
@@ -3644,6 +3592,27 @@ function fechar(){if(alvo){vistos.add(alvo.k);try{localStorage.setItem('nr_avali
 el('nrPular').onclick=()=>{if(!enviando)fechar();};
 el('nrEnviar').onclick=async()=>{if(!alvo||!nota||enviando||usuarioAtual?.id!==alvo.uid)return;enviando=true;el('nrEnviar').disabled=true;el('nrPular').disabled=true;try{const {data,error}=await db.rpc('avaliar_corrida',{p_corrida_id:alvo.id,p_nota:nota,p_comentario:el('nrComentario').value.trim()});if(error)throw error;if(!data?.success&&!String(data?.message||'').includes('já avaliou'))throw new Error(data?.message||'Não foi possível avaliar');fechar();notificar('Avaliação',data.message||'Avaliação registrada.','sucesso');perfil(true);}catch(e){el('nrErro').textContent=e.message||'Tente novamente.';}finally{enviando=false;el('nrEnviar').disabled=!nota;el('nrPular').disabled=false;}};
 setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true));perfil();
+})();
+</script>
+<script>
+(()=>{
+// Chave PUBLICA Geoapify, restrita ao dominio do aplicativo. Nunca use service_role.
+const GEOAPIFY_PUBLIC_KEY = "COLE_AQUI_A_CHAVE_PUBLICA_GEOAPIFY";
+const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')], lists=[$('sugestoesEndereco'),$('sugestoesDestino')];
+let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
+const info=t=>$('rotaInfo').textContent=t;
+const keyOK=()=>!GEOAPIFY_PUBLIC_KEY.startsWith('COLE_AQUI');
+function invalidate(){revision++;quote=null;$('valorTarifaCorrida').textContent='—';if(line&&map){map.removeLayer(line);line=null;}}
+function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
+function initMap(){if(map){map.invalidateSize();return;}if(!window.L){info('Mapa indisponível.');return;}map=L.map('rotaMapa').setView([-16.406,-49.222],13);if(keyOK())L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(GEOAPIFY_PUBLIC_KEY),{attribution:'© OpenStreetMap contributors © Geoapify',maxZoom:19}).addTo(map);else info('Configure a chave pública Geoapify no HTML.');map.on('click',async e=>{if(pick===null)return;const i=pick;pick=null;const {lat,lng}=e.latlng;let address=lat.toFixed(6)+', '+lng.toFixed(6);select(i,{lat,lon:lng,address});});}
+function select(i,p){searches[i]++;clearTimeout(timers[i]);invalidate();points[i]=p;fields[i].value=p.address;lists[i].style.display='none';initMap();if(map){if(markers[i])map.removeLayer(markers[i]);markers[i]=L.marker([p.lat,p.lon]).addTo(map);if(ready())map.fitBounds(points.map(x=>[x.lat,x.lon]),{padding:[25,25],maxZoom:16});else map.setView([p.lat,p.lon],15);}if(ready())window.nrCalcular();}
+fields.forEach((field,i)=>field.addEventListener('input',()=>{invalidate();points[i]=null;if(markers[i]&&map){map.removeLayer(markers[i]);markers[i]=null;}clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3)return;if(!keyOK()){info('Configure a chave pública Geoapify.');return;}timers[i]=setTimeout(async()=>{try{const url=new URL('https://api.geoapify.com/v1/geocode/autocomplete');url.search=new URLSearchParams({text:q+', Nerópolis, Goiás, Brasil',filter:'countrycode:br',bias:'proximity:-49.222,-16.406',lang:'pt',limit:'5',apiKey:GEOAPIFY_PUBLIC_KEY});const res=await fetch(url);if(!res.ok)throw Error('Busca indisponível');const data=await res.json();if(seq!==searches[i])return;lists[i].replaceChildren();for(const f of data.features||[]){const [lon,lat]=f.geometry.coordinates;const address=f.properties.formatted;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=address;el.addEventListener('click',()=>select(i,{lat,lon,address}));lists[i].append(el);}lists[i].style.display=lists[i].children.length?'block':'none';}catch(e){if(seq===searches[i])info('Não foi possível buscar endereços.');}},450);}));
+window.nrMarcar=i=>{initMap();pick=i;info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
+window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};$('valorTarifaCorrida').textContent=Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);initMap();if(map&&data.geometry){line=L.geoJSON(data.geometry,{style:{color:'#ffc629',weight:5}}).addTo(map);map.fitBounds(line.getBounds(),{padding:[20,20]});}}catch(e){if(rev===revision)info(e.message||'Erro ao calcular.');}};
+window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
+window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
+window.nrLimparRota=()=>{invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)map.removeLayer(m);});markers=[null,null];info('');};
+$('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('conteudoSolicitacao').hidden)initMap();},100));
 })();
 </script>
 </body>
