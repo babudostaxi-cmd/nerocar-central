@@ -1486,14 +1486,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 <script>
 const NR_GOOGLE_PUBLIC_KEY='AIzaSyDaCeV0dMuSiCKFU6osGlE3TjmLlJimbXw';
-let nrGooglePromise;
+let nrGooglePromise, nrGoogleAuthFailed=false;
+function nrGoogleErro(msg){
+ console.error('[NEROCAR GOOGLE]',msg);
+ for(const id of ['rotaInfo','nrGpsStatus','nrLiveInfo']){const el=document.getElementById(id);if(el)el.textContent=msg;}
+}
+window.gm_authFailure=function(){nrGoogleAuthFailed=true;nrGoogleErro('Google Maps: autenticação recusada. Confira a chave, as APIs permitidas e o domínio no Google Cloud.');};
 function nrGoogle(){
- if(window.google?.maps?.importLibrary)return Promise.resolve();
+ if(nrGoogleAuthFailed)return Promise.reject(Error('Google Maps: autenticação recusada.'));
+ if(nrGooglePromise)return nrGooglePromise;
  if(NR_GOOGLE_PUBLIC_KEY.startsWith('COLE_AQUI'))return Promise.reject(Error('Configure a chave pública Google no HTML.'));
- if(!nrGooglePromise)nrGooglePromise=new Promise((resolve,reject)=>{
- const script=document.createElement('script');window.nrGoogleReady=resolve;
+ nrGooglePromise=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');
+ const fail=msg=>{clearTimeout(timer);nrGoogleErro(msg);reject(Error(msg));};
+ const timer=setTimeout(()=>fail('Google Maps: tempo limite de carregamento. Recarregue a página.'),20000);
+ window.nrGoogleReady=()=>{clearTimeout(timer);if(nrGoogleAuthFailed){fail('Google Maps: autenticação recusada.');return;}resolve();};
+ script.async=true;
  script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:NR_GOOGLE_PUBLIC_KEY,loading:'async',callback:'nrGoogleReady',language:'pt-BR',region:'BR',v:'weekly'});
- script.onerror=()=>{nrGooglePromise=null;script.remove();reject(Error('Mapa indisponível.'));};document.head.append(script);
+ script.onerror=()=>fail('Google Maps: falha ao baixar a API. Verifique a conexão.');
+ document.head.append(script);
  });return nrGooglePromise;
 }
 const nrLL=a=>({lat:a[0],lng:a[1]});
