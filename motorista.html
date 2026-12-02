@@ -818,39 +818,38 @@ async function testarNotificacaoNerocar(){
   alert(JSON.stringify(data));
 }
 
+let registroFirebaseEmAndamento=false;
+let usuarioFirebaseRegistrado="";
 async function registrarTokenFirebase(token){
-  if(!token||token===tokenFirebaseRecebido)return;
-
-  tokenFirebaseRecebido=token;
-
-  const {data,error}=await db.rpc("registrar_fcm_token",{
-    p_fcm_token:token
-  });
-
-  if(error){
-    console.error("Erro ao registrar token Firebase:",error.message);
-    tokenFirebaseRecebido="";
-    return;
-  }
-
-  console.log("Token Firebase registrado com sucesso!");
+  if(!token||registroFirebaseEmAndamento)return;
+  registroFirebaseEmAndamento=true;
+  try{
+    const {data:auth,error:authError}=await db.auth.getSession();
+    const usuario=auth?.session?.user?.id;
+    if(authError||!usuario)return;
+    if(token===tokenFirebaseRecebido&&usuario===usuarioFirebaseRegistrado)return;
+    const {data,error}=await db.rpc("registrar_fcm_token",{p_fcm_token:token});
+    if(error||data===false||data?.success===false){
+      console.error("Erro ao registrar token Firebase:",error?.message||"Registro recusado");
+      return;
+    }
+    tokenFirebaseRecebido=token;
+    usuarioFirebaseRegistrado=usuario;
+    console.log("Token Firebase registrado com sucesso!");
+  }catch(erro){console.error("Erro ao registrar token Firebase:",erro);}
+  finally{registroFirebaseEmAndamento=false;}
 }
 
 function verificarTokenKodular(){
-  try{
-    if(!window.Kodular||
-       typeof window.Kodular.getWebViewString!=="function")return;
-
-    const mensagemKodular=window.Kodular.getWebViewString();
-
-    if(mensagemKodular&&mensagemKodular.startsWith("NEROCAR_TOKEN:")){
-      const token=mensagemKodular.substring("NEROCAR_TOKEN:".length).trim();
-
-      if(token)registrarTokenFirebase(token);
-    }
-
-  }catch(erro){
-    console.error("Erro ao receber token:",erro);
+  for(const ponte of [window.AppInventor,window.Kodular]){
+    try{
+      if(!ponte||typeof ponte.getWebViewString!=="function")continue;
+      const mensagemKodular=ponte.getWebViewString();
+      if(typeof mensagemKodular==="string"&&mensagemKodular.startsWith("NEROCAR_TOKEN:")){
+        const token=mensagemKodular.substring("NEROCAR_TOKEN:".length).trim();
+        if(token){registrarTokenFirebase(token);return;}
+      }
+    }catch(erro){console.error("Erro ao receber token:",erro);}
   }
 }
 
