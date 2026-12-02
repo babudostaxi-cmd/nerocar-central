@@ -1480,6 +1480,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .nr-gps-spinner{width:18px;height:18px;flex:0 0 18px;border:2px solid #ffc62955;border-top-color:#ffc629;border-radius:50%;animation:nrGirarPreco .8s linear infinite}
 @media(prefers-reduced-motion:reduce){.nr-gps-spinner{animation:none}}
 </style>
+<style>
+#areaPassageiro.nr-tela-compacta > .passageiro-topbar,
+#areaPassageiro.nr-tela-compacta > .nerocar-user-card,
+#areaPassageiro.nr-tela-compacta > #nrMinhaNota {display:none!important;}
+</style>
 </head>
 
 <body>
@@ -3691,5 +3696,19 @@ function nrReset(){nrEpoch++;nrRouteKey='';nrLastRoute=0;document.getElementById
 async function nrRoute(a,b){const u=new URL('https://api.geoapify.com/v1/routing');u.search=new URLSearchParams({waypoints:a.join(',')+'|'+b.join(','),mode:'drive',apiKey:nrKey});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Rota indisponível');const f=(await r.json()).features?.[0];if(!f||!Number.isFinite(f.properties.time)||!Number.isFinite(f.properties.distance))throw Error('Rota indisponível');return f;}
 function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
 async function nrDraw(c,a){const box=document.getElementById('nrLive');box.hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!window.L){nrInfo('Mapa indisponível.');return;}if(!nrMap){nrMap=L.map('nrLiveMap').setView(b,15);L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(nrKey),{attribution:'© OpenStreetMap © Geoapify',maxZoom:19}).addTo(nrMap);nrTarget=L.marker(b).addTo(nrMap);}nrMap.invalidateSize();nrTarget.setLatLng(b);if(!a){if(nrCar){nrMap.removeLayer(nrCar);nrCar=null;}if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}if(!nrCar)nrCar=L.marker(a,{icon:L.divIcon({className:'',html:'<span style="font-size:26px">🚘</span>',iconSize:[32,32]})}).addTo(nrMap);else nrCar.setLatLng(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrEpoch++;if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrMap.fitBounds([a,b],{padding:[24,24],maxZoom:16});}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}if(nrBusy||Date.now()-nrLastRoute<30000)return;nrBusy=true;nrLastRoute=Date.now();const epoch=nrEpoch;try{const f=await nrRoute(a,b);if(epoch!==nrEpoch||!nrMap)return;if(nrLine)nrMap.removeLayer(nrLine);nrLine=L.geoJSON(f.geometry,{style:{color:'#ffc629',weight:5}}).addTo(nrMap);nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(f.properties.time/60))+' min • '+(f.properties.distance/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
-async function nrPassengerRender(c){try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id});if(String(corridaId)!==String(c.ride_id))return;await nrDraw(c,!error&&data?.success?nrPoint(data.latitude,data.longitude):null);}catch(e){nrInfo('Localização indisponível.');}}</script></body>
+async function nrPassengerRender(c){try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id});if(String(corridaId)!==String(c.ride_id))return;await nrDraw(c,!error&&data?.success?nrPoint(data.latitude,data.longitude):null);}catch(e){nrInfo('Localização indisponível.');}}</script><script>
+(()=>{
+ const area=document.getElementById('areaPassageiro');
+ const form=document.getElementById('conteudoSolicitacao');
+ const corrida=document.getElementById('telaCorrida');
+ const solicitacao=document.getElementById('telaSolicitacao');
+ if(!area||!form||!corrida||!solicitacao)return;
+ const atualizar=()=>area.classList.toggle('nr-tela-compacta',(!form.hidden&&!solicitacao.classList.contains('escondido'))||!corrida.classList.contains('escondido'));
+ const observer=new MutationObserver(atualizar);
+ observer.observe(form,{attributes:true,attributeFilter:['hidden']});
+ for(const el of [corrida,solicitacao])observer.observe(el,{attributes:true,attributeFilter:['class']});
+ atualizar();
+})();
+</script>
+</body>
 </html>
