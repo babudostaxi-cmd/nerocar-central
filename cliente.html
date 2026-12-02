@@ -1460,8 +1460,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #conteudoCompartilhaCliente[hidden]{display:none!important;}
 #conteudoSolicitacao{padding-top:1px;}
 </style>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <style>.nr-live{margin:12px 0;padding:12px;border:1px solid #393b40;border-radius:18px;background:#15171b;color:#fff}.nr-live-map{height:240px;border-radius:12px;z-index:0}.nr-live-info{padding:10px 0;color:#ffc629;font-weight:700;font-size:14px}.nr-live small{color:#a5aab3}</style><style>
 #telaCorrida #contadorPrazoPassageiro{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"legenda tempo" "detalhe tempo";align-items:center;column-gap:14px;row-gap:3px;padding:11px 15px;margin:12px 0;border-radius:15px;text-align:left;background:linear-gradient(120deg,#202127,#101115)}
 #telaCorrida #contadorPrazoPassageiro .legenda{grid-area:legenda;font-size:10px;letter-spacing:.55px}
@@ -1485,6 +1484,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #areaPassageiro.nr-tela-compacta > .nerocar-user-card,
 #areaPassageiro.nr-tela-compacta > #nrMinhaNota {display:none!important;}
 </style>
+<script>
+const NR_GOOGLE_PUBLIC_KEY='AIzaSyDaCeV0dMuSiCKFU6osGlE3TjmLlJimbXw';
+let nrGooglePromise;
+function nrGoogle(){
+ if(window.google?.maps?.importLibrary)return Promise.resolve();
+ if(NR_GOOGLE_PUBLIC_KEY.startsWith('COLE_AQUI'))return Promise.reject(Error('Configure a chave pública Google no HTML.'));
+ if(!nrGooglePromise)nrGooglePromise=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');window.nrGoogleReady=resolve;
+ script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:NR_GOOGLE_PUBLIC_KEY,loading:'async',callback:'nrGoogleReady',language:'pt-BR',region:'BR',v:'weekly'});
+ script.onerror=()=>{nrGooglePromise=null;script.remove();reject(Error('Mapa indisponível.'));};document.head.append(script);
+ });return nrGooglePromise;
+}
+const nrLL=a=>({lat:a[0],lng:a[1]});
+async function nrMapCreate(id,center,zoom){await nrGoogle();const {Map}=await google.maps.importLibrary('maps');return new Map(document.getElementById(id),{center:nrLL(center),zoom,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'cooperative'});}
+function nrBounds(map,pts){const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(nrLL(p)));map.fitBounds(b,24);google.maps.event.addListenerOnce(map,'idle',()=>{if(map.getZoom()>16)map.setZoom(16);});}
+function nrMarker(map,p,label){return new google.maps.Marker({map,position:nrLL(p),label});}
+function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'?geometry.coordinates.flat():geometry.coordinates;return new google.maps.Polyline({map,path:coords.map(p=>({lat:p[1],lng:p[0]})),strokeColor:'#e5a900',strokeWeight:5});}
+async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({location:{lat,lng:lon}});return r.results[0]?.formatted_address;}
+</script>
 </head>
 
 <body>
@@ -3632,16 +3650,15 @@ setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true))
 </script>
 <script>
 (()=>{
-// Chave PUBLICA Geoapify, restrita ao dominio do aplicativo. Nunca use service_role.
-const GEOAPIFY_PUBLIC_KEY = "df85502b1a334857adc3fbd72d5ece95";
+
 const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')], lists=[$('sugestoesEndereco'),$('sugestoesDestino')];
 let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
 const info=t=>$('rotaInfo').textContent=t;
-const keyOK=()=>!GEOAPIFY_PUBLIC_KEY.startsWith('COLE_AQUI');
 function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
-function invalidate(){revision++;quote=null;precoTexto('—');if(line&&map){map.removeLayer(line);line=null;}}
+function invalidate(){revision++;quote=null;precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
-function initMap(){if(map){map.invalidateSize();return;}if(!window.L){info('Mapa indisponível.');return;}map=L.map('rotaMapa').setView([-16.406,-49.222],13);if(keyOK())L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(GEOAPIFY_PUBLIC_KEY),{attribution:'© OpenStreetMap contributors © Geoapify',maxZoom:19}).addTo(map);else info('Configure a chave pública Geoapify no HTML.');map.on('click',async e=>{if(pick===null)return;const i=pick;pick=null;const {lat,lng}=e.latlng;let address=lat.toFixed(6)+', '+lng.toFixed(6);select(i,{lat,lon:lng,address});});}
+let mapPromise=null, gpsBias=null;
+async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',e=>{if(pick===null)return;const i=pick;pick=null;const lat=e.latLng.lat(),lon=e.latLng.lng();select(i,{lat,lon,address:lat.toFixed(6)+', '+lon.toFixed(6)});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
 function select(i,p){
  searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';pick=null;
  if(ready())window.nrCalcular();
@@ -3655,17 +3672,18 @@ function select(i,p){
    }
   },350);
  }
- try{initMap();if(map){if(markers[i])map.removeLayer(markers[i]);markers[i]=L.marker([p.lat,p.lon]).addTo(map);if(ready())map.fitBounds(points.map(x=>[x.lat,x.lon]),{padding:[25,25],maxZoom:16});else map.setView([p.lat,p.lon],15);}}catch(e){console.warn('Mapa:',e);}
+ const selected=points[i];initMap().then(m=>{if(!m||points[i]!==selected)return;if(markers[i])markers[i].setMap(null);markers[i]=nrMarker(m,[p.lat,p.lon],i?'D':'O');if(ready())nrBounds(m,points.map(x=>[x.lat,x.lon]));else{m.setCenter(nrLL([p.lat,p.lon]));m.setZoom(15);}}).catch(e=>console.warn('Mapa:',e));
 }
-fields.forEach((field,i)=>field.addEventListener('input',()=>{invalidate();points[i]=null;if(markers[i]&&map){map.removeLayer(markers[i]);markers[i]=null;}clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3)return;if(!keyOK()){info('Configure a chave pública Geoapify.');return;}timers[i]=setTimeout(async()=>{try{const url=new URL('https://api.geoapify.com/v1/geocode/autocomplete');url.search=new URLSearchParams({text:q+', Nerópolis, Goiás, Brasil',filter:'countrycode:br',bias:'proximity:-49.222,-16.406',lang:'pt',limit:'5',apiKey:GEOAPIFY_PUBLIC_KEY});const res=await fetch(url);if(!res.ok)throw Error('Busca indisponível');const data=await res.json();if(seq!==searches[i])return;lists[i].replaceChildren();for(const f of data.features||[]){const [lon,lat]=f.geometry.coordinates;const address=f.properties.formatted;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=address;el.addEventListener('click',()=>select(i,{lat,lon,address}));lists[i].append(el);}lists[i].style.display=lists[i].children.length?'block':'none';}catch(e){if(seq===searches[i])info('Não foi possível buscar endereços.');}},450);}));
-window.nrMarcar=i=>{window.nrCancelarGPS();searches[i]++;clearTimeout(timers[i]);lists[i].style.display='none';pick=i;initMap();if(!map){info('Mapa indisponível. Digite o endereço.');return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');$('rotaMapa').scrollIntoView({block:'center'});requestAnimationFrame(()=>map.invalidateSize());};
-window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};precoTexto(Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);initMap();if(map&&data.geometry){line=L.geoJSON(data.geometry,{style:{color:'#ffc629',weight:5}}).addTo(map);map.fitBounds(line.getBounds(),{padding:[20,20]});}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
+let sessions=[null,null];
+fields.forEach((field,i)=>field.addEventListener('input',()=>{invalidate();points[i]=null;if(markers[i]){markers[i].setMap(null);markers[i]=null;}clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3){sessions[i]=null;return;}timers[i]=setTimeout(async()=>{try{await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==searches[i])return;sessions[i]??=new AutocompleteSessionToken();const bias=gpsBias||(points[0]?{lat:points[0].lat,lng:points[0].lon}:{lat:-16.406,lng:-49.222});const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:30000},sessionToken:sessions[i]});if(seq!==searches[i])return;lists[i].replaceChildren();for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=pred.text.toString();el.onclick=async()=>{if(seq!==searches[i])return;const chosen=++searches[i];lists[i].style.display='none';sessions[i]=null;try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(chosen!==searches[i])return;if(!place.location)throw Error('Local sem coordenadas');select(i,{lat:place.location.lat(),lon:place.location.lng(),address:pred.text.toString()});}catch(e){if(chosen===searches[i])info('Não foi possível localizar o endereço.');}};lists[i].append(el);}if(lists[i].children.length){const credit=document.createElement('div');credit.style.cssText='padding:8px;text-align:right;font-size:12px;color:#555';credit.textContent='Google Maps';lists[i].append(credit);lists[i].style.display='block';}else info('Nenhum endereço encontrado.');}catch(e){if(seq===searches[i])info(e.message||'Não foi possível buscar endereços.');}},450);}));
+window.nrMarcar=async i=>{window.nrCancelarGPS();searches[i]++;clearTimeout(timers[i]);lists[i].style.display='none';pick=i;const m=await initMap();if(!m)return;info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');$('rotaMapa').scrollIntoView({block:'center'});};
+window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};precoTexto(Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)map.removeLayer(m);});markers=[null,null];info('');};
+window.nrLimparRota=()=>{window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
 let gpsRequest=0, gpsManual=false;
 document.body.appendChild($('nrGpsAviso'));
-function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'flex':'none';aviso.style.pointerEvents=ativo?'auto':'none';if(!ativo&&map)requestAnimationFrame(()=>map.invalidateSize());}
+function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'flex':'none';aviso.style.pointerEvents=ativo?'auto':'none';}
 window.nrCancelarGPS=(focar=false)=>{gpsManual=true;gpsRequest++;gpsAviso(false);$('nrGpsBtn').disabled=false;$('nrGpsStatus').textContent='';if($('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');if(focar){fields[0].scrollIntoView({block:'center'});fields[0].focus();}};
 window.nrUsarGPS=async(force=false)=>{
  if(!force&&(gpsManual||fields[0].value.trim()||points[0]))return;
@@ -3683,12 +3701,7 @@ window.nrUsarGPS=async(force=false)=>{
   if(!valid())return;
   const {latitude:lat,longitude:lon}=pos.coords;
   let address=lat.toFixed(6)+', '+lon.toFixed(6);
-  if(keyOK())try{
-   const url=new URL('https://api.geoapify.com/v1/geocode/reverse');
-   url.search=new URLSearchParams({lat:String(lat),lon:String(lon),lang:'pt',apiKey:GEOAPIFY_PUBLIC_KEY});
-   const res=await fetch(url,{signal:AbortSignal.timeout(10000)});
-   if(res.ok){const data=await res.json();address=data.features?.[0]?.properties?.formatted||address;}
-  }catch(e){}
+  gpsBias={lat,lng:lon};try{address=await nrReverse(lat,lon)||address;}catch(e){}
   if(!valid())return;
   gpsAviso(false);select(0,{lat,lon,address});status.textContent='';
  }catch(e){if(valid())status.textContent='Não foi possível obter sua localização. Digite a origem ou marque no mapa.';}
@@ -3699,13 +3712,11 @@ $('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('co
 })();
 </script>
 <script>
-const nrKey='df85502b1a334857adc3fbd72d5ece95';
-let nrMap,nrCar,nrTarget,nrLine,nrLastRoute=0,nrRouteKey='',nrBusy=false,nrEpoch=0;
+let nrMap,nrCar,nrTarget,nrLine,nrLastRoute=0,nrRouteKey='',nrBusy=false,nrEpoch=0,nrMapPromise=null,nrLastPosition=null;
 function nrPoint(a,b){return a!=null&&b!=null&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(a)<=90&&Math.abs(b)<=180?[Number(a),Number(b)]:null;}
-function nrReset(){nrEpoch++;nrRouteKey='';nrLastRoute=0;document.getElementById('nrLive').hidden=true;if(nrMap){nrMap.remove();nrMap=null;nrCar=nrTarget=nrLine=null;}}
-async function nrRoute(a,b){const u=new URL('https://api.geoapify.com/v1/routing');u.search=new URLSearchParams({waypoints:a.join(',')+'|'+b.join(','),mode:'drive',apiKey:nrKey});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Rota indisponível');const f=(await r.json()).features?.[0];if(!f||!Number.isFinite(f.properties.time)||!Number.isFinite(f.properties.distance))throw Error('Rota indisponível');return f;}
+function nrReset(){nrEpoch++;nrRouteKey='';nrLastRoute=0;nrLastPosition=null;document.getElementById('nrLive').hidden=true;for(const x of [nrCar,nrTarget,nrLine])x?.setMap(null);nrCar=nrTarget=nrLine=null;}
 function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
-async function nrDraw(c,a){const box=document.getElementById('nrLive');box.hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!window.L){nrInfo('Mapa indisponível.');return;}if(!nrMap){nrMap=L.map('nrLiveMap').setView(b,15);L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(nrKey),{attribution:'© OpenStreetMap © Geoapify',maxZoom:19}).addTo(nrMap);nrTarget=L.marker(b).addTo(nrMap);}nrMap.invalidateSize();nrTarget.setLatLng(b);if(!a){if(nrCar){nrMap.removeLayer(nrCar);nrCar=null;}if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}if(!nrCar)nrCar=L.marker(a,{icon:L.divIcon({className:'',html:'<span style="font-size:26px">🚘</span>',iconSize:[32,32]})}).addTo(nrMap);else nrCar.setLatLng(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrEpoch++;if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrMap.fitBounds([a,b],{padding:[24,24],maxZoom:16});}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}if(nrBusy||Date.now()-nrLastRoute<30000)return;nrBusy=true;nrLastRoute=Date.now();const epoch=nrEpoch;try{const f=await nrRoute(a,b);if(epoch!==nrEpoch||!nrMap)return;if(nrLine)nrMap.removeLayer(nrLine);nrLine=L.geoJSON(f.geometry,{style:{color:'#ffc629',weight:5}}).addTo(nrMap);nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(f.properties.time/60))+' min • '+(f.properties.distance/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
+async function nrDraw(c,a){const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));if(!a){nrCar?.setMap(null);nrLine?.setMap(null);nrCar=nrLine=null;nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}if(!nrCar)nrCar=nrMarker(nrMap,a,'M');else nrCar.setPosition(nrLL(a));const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrLastPosition=null;nrEpoch++;nrLine?.setMap(null);nrLine=null;nrBounds(nrMap,[a,b]);}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}const elapsed=Date.now()-nrLastRoute;const moved=!nrLastPosition||Math.hypot((a[0]-nrLastPosition[0])*111000,(a[1]-nrLastPosition[1])*106000)>250;if(nrBusy||elapsed<60000||(elapsed<180000&&!moved))return;nrBusy=true;nrLastRoute=Date.now();nrLastPosition=a;const epoch=nrEpoch;try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});const r=routes?.[0];if(!r)throw Error('Rota indisponível');if(epoch!==nrEpoch)return;nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeWeight:5});nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(r.durationMillis/60000))+' min • '+(r.distanceMeters/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
 async function nrPassengerRender(c){try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id});if(String(corridaId)!==String(c.ride_id))return;await nrDraw(c,!error&&data?.success?nrPoint(data.latitude,data.longitude):null);}catch(e){nrInfo('Localização indisponível.');}}</script><script>
 (()=>{
  const area=document.getElementById('areaPassageiro');
