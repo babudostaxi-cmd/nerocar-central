@@ -278,7 +278,19 @@ body:not(.modo-corrida) .container{max-width:650px}
 #conta .profile-card{padding:13px 15px}#conta .profile-greeting{font-size:18px;margin-bottom:4px}#conta .profile-eyebrow{margin-bottom:5px}
 .nr-home-queue{padding:13px!important}.nr-online-row{display:flex;align-items:center;gap:14px}.nr-power-area{flex:0 0 126px}.nr-power{width:126px;height:126px;border-radius:50%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:11px;color:white;letter-spacing:0;border:3px solid #ffffff30;box-shadow:0 5px 18px #0006;padding:8px}.nr-power span{font-size:36px;line-height:1}.nr-go{background:#16864a}.nr-stop{background:#b92332}.nr-state-area{flex:1;min-width:0}.nr-state-area .status{margin:0 0 4px;padding:8px;font-size:15px}.nr-state-area #explicacao{margin:4px 0}.nr-state-area #posicaoFila{padding:8px;margin:8px 0 0}.nr-state-area .posicao-numero{font-size:29px;margin:3px 0}.nr-state-area #detalhePosicao{font-size:11px}.nr-home-actions{display:flex;gap:8px}.nr-home-actions button{flex:1;font-size:11px;padding:10px 5px}.nr-audio-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px!important}.nr-audio-row strong{font-size:13px}.nr-audio-row #statusAlerta{margin:4px 0 0;font-size:11px}.nr-audio-row #btnAlerta{width:auto;flex-shrink:0;margin:0;padding:9px;font-size:10px}.nr-audio-row #btnAlerta.nr-audio-ready{display:none}
 @media(max-width:340px){.nr-power-area{flex-basis:106px}.nr-power{width:106px;height:106px}.nr-online-row{gap:8px}}
-</style></head>
+</style>
+<style id="nr-power-modern">
+.nr-power-area{flex:0 0 136px;padding:5px;box-sizing:content-box}
+.nr-power{--power:#35db87;--glow:rgba(53,219,135,.20);position:relative;width:136px;height:136px;gap:3px;padding:12px;border:2px solid var(--power);background:radial-gradient(circle at 50% 20%,#252c30 0%,#15191e 48%,#0d1014 100%);box-shadow:0 0 0 5px var(--glow),0 0 22px var(--glow),inset 0 0 16px #0008;transition:transform .18s,box-shadow .18s;letter-spacing:1px;color:#f4f5f6}
+.nr-power.nr-stop{--power:#ff6262;--glow:rgba(255,98,98,.20)}
+.nr-power svg{width:34px;height:34px;color:var(--power);margin-bottom:5px;flex-shrink:0}
+.nr-power .nr-power-verb{font-size:10px;line-height:1.2;font-weight:600;letter-spacing:1.8px;color:#d3d7dc}
+.nr-power .nr-power-label{font-size:17px;line-height:1.2;font-weight:800;color:var(--power);letter-spacing:.5px}
+.nr-power:active{transform:scale(.96)}.nr-power:focus-visible{outline:3px solid white;outline-offset:8px}.nr-power:disabled{opacity:.55;cursor:wait}
+@media(max-width:380px){.nr-power-area{flex-basis:116px}.nr-power{width:116px;height:116px}.nr-power svg{width:28px;height:28px}.nr-power .nr-power-label{font-size:15px}.nr-online-row{gap:10px}}
+@media(max-width:320px){.nr-power-area{flex-basis:100px}.nr-power{width:100px;height:100px}.nr-power .nr-power-label{font-size:13px}}
+</style>
+</head>
 
 <body>
 <div class="container">
@@ -374,8 +386,8 @@ body:not(.modo-corrida) .container{max-width:650px}
 <div class="queue-card nr-home-queue">
 <div class="nr-online-row">
 <div class="nr-power-area">
-<button id="btnEntrarFila" class="nr-power nr-go hidden" onclick="entrarFila()"><span aria-hidden="true">⏻</span>FICAR ONLINE</button>
-<button id="btnSairFila" class="nr-power nr-stop hidden" onclick="sairFila()"><span aria-hidden="true">⏻</span>FICAR OFFLINE</button>
+<button id="btnEntrarFila" class="nr-power nr-go hidden" onclick="entrarFila()"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M16 3v12M8 7a12 12 0 1 0 16 0"/></svg><span class="nr-power-verb">FICAR</span><span class="nr-power-label">ONLINE</span></button>
+<button id="btnSairFila" class="nr-power nr-stop hidden" onclick="sairFila()"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M16 3v12M8 7a12 12 0 1 0 16 0"/></svg><span class="nr-power-verb">FICAR</span><span class="nr-power-label">OFFLINE</span></button>
 </div>
 <div class="nr-state-area"><div id="status" class="status">Verificando situação...</div><p id="explicacao" class="small"></p>
 <div id="posicaoFila" class="info hidden"><div class="small">POSIÇÃO NA FILA</div><div class="posicao-numero" id="numeroPosicao">—</div><div id="detalhePosicao" class="small"></div></div></div>
