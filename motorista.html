@@ -2148,14 +2148,30 @@ async function avisarChegada(){
    CANCELAR CORRIDA
 ========================================= */
 
+function confirmarCancelamentoMotorista(){
+  if(document.getElementById("nrConfirmarCancelamento"))return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const overlay=document.createElement("div");
+    overlay.id="nrConfirmarCancelamento";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-label","Cancelar corrida?");
+    overlay.style.cssText="position:fixed;inset:0;z-index:20001;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px";
+    overlay.innerHTML=`<div class="modal-tempo-card"><h3>Cancelar corrida?</h3><p>Tem certeza que deseja cancelar esta corrida? Ela será encaminhada ao próximo motorista disponível na fila.</p><button type="button" class="secondary" data-resposta="nao">CONTINUAR CORRIDA</button><button type="button" class="danger" data-resposta="sim">CONFIRMAR CANCELAMENTO</button></div>`;
+    const fechar=valor=>{overlay.remove();resolve(valor);};
+    overlay.querySelector('[data-resposta="nao"]').onclick=()=>fechar(false);
+    overlay.querySelector('[data-resposta="sim"]').onclick=()=>fechar(true);
+    document.body.appendChild(overlay);
+  });
+}
+
 async function cancelarCorridaMotorista(){
   if(!corridaAtual||corridaAtual.status!=="accepted")return;
 
   const id=corridaAtual.ride_id;
 
-  if(!confirm("Tem certeza que deseja cancelar esta corrida? Ela será encaminhada ao próximo motorista disponível na fila.")){
-    return;
-  }
+  if(!await confirmarCancelamentoMotorista())return;
+  if(!corridaAtual||corridaAtual.ride_id!==id||corridaAtual.status!=="accepted")return;
 
   const btn=document.getElementById("btnCancelarCorrida");
 
