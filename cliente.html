@@ -1471,6 +1471,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #telaCorrida #nrChatToggle{width:100%;margin-top:12px;padding:12px;border:1px solid #ffc107;border-radius:12px;background:#242015;color:#ffc107;font-weight:800;font-size:13px;cursor:pointer}
 @media(max-width:380px){#telaCorrida #contadorPrazoPassageiro .tempo{font-size:30px;min-width:68px}}
 </style>
+<style>
+#telaSolicitacao .tarifa-valor.nr-carregando{font-size:14px;display:inline-flex;align-items:center;gap:8px;line-height:1.4;white-space:normal}
+#valorTarifaCorrida.nr-carregando::before{content:"";width:15px;height:15px;flex:0 0 15px;border:2px solid #ffc62955;border-top-color:#ffc629;border-radius:50%;animation:nrGirarPreco .8s linear infinite}
+@keyframes nrGirarPreco{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#valorTarifaCorrida.nr-carregando::before{animation:none}}
+.nr-gps-spinner{width:18px;height:18px;flex:0 0 18px;border:2px solid #ffc62955;border-top-color:#ffc629;border-radius:50%;animation:nrGirarPreco .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.nr-gps-spinner{animation:none}}
+</style>
 </head>
 
 <body>
@@ -1654,6 +1662,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </button>
 
     <div id="conteudoSolicitacao" hidden>
+<div id="nrGpsAviso" hidden style="display:none;margin:10px 0 14px;padding:14px;border:1px solid #665324;border-radius:14px;background:#242015">
+  <div role="status" style="display:flex;align-items:center;gap:10px;color:#ffc629;font-weight:700;font-size:14px"><span class="nr-gps-spinner" aria-hidden="true"></span>Carregando sua localização...</div>
+  <p style="font-size:12px;color:#ddd;margin:8px 0">Identificando seu endereço de origem.</p>
+  <button type="button" onclick="nrCancelarGPS(true)" style="margin:4px 0 0;padding:11px;background:#34302a;color:#fff;border:1px solid #746749;border-radius:10px;font-size:12px">CANCELAR E DIGITAR ORIGEM</button>
+</div>
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
@@ -1706,7 +1719,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
       <div class="tarifa-info">
         Valor calculado da corrida
-        <span class="tarifa-valor" id="valorTarifaCorrida">—</span>
+        <span class="tarifa-valor" id="valorTarifaCorrida" aria-live="polite">—</span>
         <span id="textoModalidadeTarifa">Modalidade: Carro</span>
       </div>
     </div>
@@ -3620,24 +3633,29 @@ const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')]
 let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
 const info=t=>$('rotaInfo').textContent=t;
 const keyOK=()=>!GEOAPIFY_PUBLIC_KEY.startsWith('COLE_AQUI');
-function invalidate(){revision++;quote=null;$('valorTarifaCorrida').textContent='—';if(line&&map){map.removeLayer(line);line=null;}}
+function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
+function invalidate(){revision++;quote=null;precoTexto('—');if(line&&map){map.removeLayer(line);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
 function initMap(){if(map){map.invalidateSize();return;}if(!window.L){info('Mapa indisponível.');return;}map=L.map('rotaMapa').setView([-16.406,-49.222],13);if(keyOK())L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(GEOAPIFY_PUBLIC_KEY),{attribution:'© OpenStreetMap contributors © Geoapify',maxZoom:19}).addTo(map);else info('Configure a chave pública Geoapify no HTML.');map.on('click',async e=>{if(pick===null)return;const i=pick;pick=null;const {lat,lng}=e.latlng;let address=lat.toFixed(6)+', '+lng.toFixed(6);select(i,{lat,lon:lng,address});});}
 function select(i,p){searches[i]++;clearTimeout(timers[i]);invalidate();points[i]=p;fields[i].value=p.address;lists[i].style.display='none';initMap();if(map){if(markers[i])map.removeLayer(markers[i]);markers[i]=L.marker([p.lat,p.lon]).addTo(map);if(ready())map.fitBounds(points.map(x=>[x.lat,x.lon]),{padding:[25,25],maxZoom:16});else map.setView([p.lat,p.lon],15);}if(ready())window.nrCalcular();}
 fields.forEach((field,i)=>field.addEventListener('input',()=>{invalidate();points[i]=null;if(markers[i]&&map){map.removeLayer(markers[i]);markers[i]=null;}clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3)return;if(!keyOK()){info('Configure a chave pública Geoapify.');return;}timers[i]=setTimeout(async()=>{try{const url=new URL('https://api.geoapify.com/v1/geocode/autocomplete');url.search=new URLSearchParams({text:q+', Nerópolis, Goiás, Brasil',filter:'countrycode:br',bias:'proximity:-49.222,-16.406',lang:'pt',limit:'5',apiKey:GEOAPIFY_PUBLIC_KEY});const res=await fetch(url);if(!res.ok)throw Error('Busca indisponível');const data=await res.json();if(seq!==searches[i])return;lists[i].replaceChildren();for(const f of data.features||[]){const [lon,lat]=f.geometry.coordinates;const address=f.properties.formatted;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=address;el.addEventListener('click',()=>select(i,{lat,lon,address}));lists[i].append(el);}lists[i].style.display=lists[i].children.length?'block':'none';}catch(e){if(seq===searches[i])info('Não foi possível buscar endereços.');}},450);}));
-window.nrMarcar=i=>{if(i===0){searches[0]++;clearTimeout(timers[0]);}initMap();pick=i;info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
-window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};$('valorTarifaCorrida').textContent=Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);initMap();if(map&&data.geometry){line=L.geoJSON(data.geometry,{style:{color:'#ffc629',weight:5}}).addTo(map);map.fitBounds(line.getBounds(),{padding:[20,20]});}}catch(e){if(rev===revision)info(e.message||'Erro ao calcular.');}};
+window.nrMarcar=i=>{if(i===0){window.nrCancelarGPS();searches[0]++;clearTimeout(timers[0]);}initMap();pick=i;info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
+window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};precoTexto(Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);initMap();if(map&&data.geometry){line=L.geoJSON(data.geometry,{style:{color:'#ffc629',weight:5}}).addTo(map);map.fitBounds(line.getBounds(),{padding:[20,20]});}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)map.removeLayer(m);});markers=[null,null];info('');};
-let gpsRequest=0;
+window.nrLimparRota=()=>{window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)map.removeLayer(m);});markers=[null,null];info('');};
+let gpsRequest=0, gpsManual=false;
+function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'block':'none';}
+window.nrCancelarGPS=(focar=false)=>{gpsManual=true;gpsRequest++;gpsAviso(false);$('nrGpsBtn').disabled=false;$('nrGpsStatus').textContent='';if($('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');if(focar)fields[0].focus();};
 window.nrUsarGPS=async(force=false)=>{
- if(!force&&(fields[0].value.trim()||points[0]))return;
+ if(!force&&(gpsManual||fields[0].value.trim()||points[0]))return;
+ if(force)gpsManual=false;
  const status=$('nrGpsStatus'), btn=$('nrGpsBtn');
  if(!navigator.geolocation){status.textContent='GPS indisponível. Digite a origem manualmente.';return;}
  const seq=++gpsRequest, originSeq=searches[0], uid=usuarioAtual?.id;
  const valid=()=>seq===gpsRequest&&originSeq===searches[0]&&uid===usuarioAtual?.id&&!$('conteudoSolicitacao').hidden;
- btn.disabled=true;status.textContent='Identificando sua localização...';
+ btn.disabled=true;gpsAviso(true);status.textContent='';
+ const gpsRev=revision;const gpsPreco=!quote&&!$('valorTarifaCorrida').classList.contains('nr-carregando');if(gpsPreco)precoTexto('Localizando...',true);
  try{
   const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));
   if(!valid())return;
@@ -3650,11 +3668,11 @@ window.nrUsarGPS=async(force=false)=>{
    if(res.ok){const data=await res.json();address=data.features?.[0]?.properties?.formatted||address;}
   }catch(e){}
   if(!valid())return;
-  select(0,{lat,lon,address});status.textContent='Localização identificada pelo GPS. Você pode editar a origem.';
+  select(0,{lat,lon,address});status.textContent='';
  }catch(e){if(valid())status.textContent='Não foi possível obter sua localização. Digite a origem ou marque no mapa.';}
- finally{if(seq===gpsRequest){btn.disabled=false;if(!valid()&&status.textContent==='Identificando sua localização...')status.textContent='';}}
+ finally{if(seq===gpsRequest){gpsAviso(false);if(gpsPreco&&gpsRev===revision&&$('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');btn.disabled=false;if(!valid()&&status.textContent==='Identificando sua localização...')status.textContent='';}}
 };
-fields[0].addEventListener('input',()=>{$('nrGpsStatus').textContent='';});
+fields[0].addEventListener('input',()=>{window.nrCancelarGPS();});
 $('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('conteudoSolicitacao').hidden){initMap();if(!$('nrGpsBtn').disabled)window.nrUsarGPS();}},100));
 })();
 </script>
