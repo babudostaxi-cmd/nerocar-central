@@ -273,7 +273,12 @@ header h2{font-size:18px}
 #estrelasPassageiro button{flex:1;width:auto;margin:0;padding:8px 0;background:transparent;color:#888;font-size:32px}
 #estrelasPassageiro button.selecionada{color:#ffc107}
 </style>
-<style>.nr-live{margin:12px 0;padding:12px;border:1px solid #393b40;border-radius:18px;background:#15171b;color:#fff}.nr-live-map{height:240px;border-radius:12px;z-index:0}.nr-live-info{padding:10px 0;color:#ffc629;font-weight:700;font-size:14px}.nr-live small{color:#a5aab3}</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head>
+<style>.nr-live{margin:12px 0;padding:12px;border:1px solid #393b40;border-radius:18px;background:#15171b;color:#fff}.nr-live-map{height:240px;border-radius:12px;z-index:0}.nr-live-info{padding:10px 0;color:#ffc629;font-weight:700;font-size:14px}.nr-live small{color:#a5aab3}</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>
+body:not(.modo-corrida) .container{max-width:650px}
+#conta .profile-card{padding:13px 15px}#conta .profile-greeting{font-size:18px;margin-bottom:4px}#conta .profile-eyebrow{margin-bottom:5px}
+.nr-home-queue{padding:13px!important}.nr-online-row{display:flex;align-items:center;gap:14px}.nr-power-area{flex:0 0 126px}.nr-power{width:126px;height:126px;border-radius:50%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:11px;color:white;letter-spacing:0;border:3px solid #ffffff30;box-shadow:0 5px 18px #0006;padding:8px}.nr-power span{font-size:36px;line-height:1}.nr-go{background:#16864a}.nr-stop{background:#b92332}.nr-state-area{flex:1;min-width:0}.nr-state-area .status{margin:0 0 4px;padding:8px;font-size:15px}.nr-state-area #explicacao{margin:4px 0}.nr-state-area #posicaoFila{padding:8px;margin:8px 0 0}.nr-state-area .posicao-numero{font-size:29px;margin:3px 0}.nr-state-area #detalhePosicao{font-size:11px}.nr-home-actions{display:flex;gap:8px}.nr-home-actions button{flex:1;font-size:11px;padding:10px 5px}.nr-audio-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px!important}.nr-audio-row strong{font-size:13px}.nr-audio-row #statusAlerta{margin:4px 0 0;font-size:11px}.nr-audio-row #btnAlerta{width:auto;flex-shrink:0;margin:0;padding:9px;font-size:10px}.nr-audio-row #btnAlerta.nr-audio-ready{display:none}
+@media(max-width:340px){.nr-power-area{flex-basis:106px}.nr-power{width:106px;height:106px}.nr-online-row{gap:8px}}
+</style></head>
 
 <body>
 <div class="container">
@@ -366,30 +371,19 @@ header h2{font-size:18px}
 </details>
 </div>
 
-<div class="alert-card">
-<h3>Alerta de novas corridas</h3>
-<p class="small">Mantenha o alerta ativado para não perder chamadas.</p>
-<button id="btnAlerta" class="primary" onclick="ativarAlertaSonoro()">ATIVAR ALERTA SONORO</button>
-<p id="statusAlerta" class="small">Alerta sonoro ainda não ativado.</p>
+<div class="queue-card nr-home-queue">
+<div class="nr-online-row">
+<div class="nr-power-area">
+<button id="btnEntrarFila" class="nr-power nr-go hidden" onclick="entrarFila()"><span aria-hidden="true">⏻</span>FICAR ONLINE</button>
+<button id="btnSairFila" class="nr-power nr-stop hidden" onclick="sairFila()"><span aria-hidden="true">⏻</span>FICAR OFFLINE</button>
 </div>
-
-<div class="queue-card">
-<h3>Situação na fila</h3>
-<div id="status" class="status">Verificando situação...</div>
-<p id="explicacao" class="small"></p>
-
-<div id="posicaoFila" class="info hidden">
-<div class="small">SUA POSIÇÃO NA FILA</div>
-<div class="posicao-numero" id="numeroPosicao">—</div>
-<div id="detalhePosicao" class="small"></div>
+<div class="nr-state-area"><div id="status" class="status">Verificando situação...</div><p id="explicacao" class="small"></p>
+<div id="posicaoFila" class="info hidden"><div class="small">POSIÇÃO NA FILA</div><div class="posicao-numero" id="numeroPosicao">—</div><div id="detalhePosicao" class="small"></div></div></div>
 </div>
-
-<button id="btnEntrarFila" class="primary hidden" onclick="entrarFila()">Entrar na fila</button>
-<button id="btnSairFila" class="danger hidden" onclick="sairFila()">Sair da fila</button>
-<button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button>
-<button class="secondary" onclick="sairConta()">Sair da conta</button>
+<div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button><button class="secondary" onclick="sairConta()">Sair da conta</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
+<div class="alert-card nr-audio-row"><div><strong>Alerta sonoro</strong><p id="statusAlerta" class="small">Áudio será liberado ao tocar na tela.</p></div><button id="btnAlerta" class="secondary" onclick="ativarAlertaSonoro()">ATIVAR SOM</button></div>
 
 <details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
   <summary><span>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -576,7 +570,7 @@ function fecharAvisoCancelamento(){
    ALERTA SONORO E VIBRAÇÃO - SIRENE
 ========================================= */
 
-async function ativarAlertaSonoro(){
+async function ativarAlertaSonoro(teste=true){
   const btn=document.getElementById("btnAlerta");
   const status=document.getElementById("statusAlerta");
 
@@ -602,13 +596,15 @@ async function ativarAlertaSonoro(){
     }
 
     alertaAtivado=true;
+    try{localStorage.setItem("nerocar_sirene_preferida","1");}catch(e){}
+    btn.classList.add("nr-audio-ready");
     btn.textContent="SIRENE ATIVADA";
     btn.style.background="#25884b";
     btn.style.color="white";
 
-    status.textContent="Sirene ativada! Alertas repetidos a cada 15 segundos.";
+    status.textContent="Sirene ativa • alertas a cada 5 segundos.";
 
-    tocarBipes();
+    if(teste) tocarBipes();
 
     if(corridaAtual&&corridaAtual.status==="pending"){
       iniciarRepeticaoAlerta(corridaAtual);
@@ -616,6 +612,7 @@ async function ativarAlertaSonoro(){
 
   }catch(e){
     alertaAtivado=false;
+    btn.classList.remove("nr-audio-ready");
     status.textContent="Erro ao ativar a sirene. Tente novamente.";
     console.error("Erro ao ativar áudio:",e);
   }
@@ -1105,7 +1102,7 @@ async function atualizarStatus(){
 
   }else if(data==="waiting"){
     status.className="status green";
-    status.textContent="Você está na fila!";
+    status.textContent="Você está online";
     exp.textContent="Aguarde sua vez para receber uma corrida.";
     sair.classList.remove("hidden");
 
@@ -1115,7 +1112,7 @@ async function atualizarStatus(){
     exp.textContent="Você possui uma corrida em andamento.";
 
   }else if(data==="outside"){
-    status.textContent="Fora da fila";
+    status.textContent="Você está offline";
     exp.textContent="Quando quiser receber corridas, clique no botão abaixo.";
     entrar.classList.remove("hidden");
 
@@ -1158,6 +1155,7 @@ async function atualizarPosicaoFila(){
 }
 
 async function entrarFila(){
+  if(!alertaAtivado||audioContext?.state!=="running") void ativarAlertaSonoro(false);
   const b=document.getElementById("btnEntrarFila");
   const m=document.getElementById("mensagemFila");
 
@@ -2379,5 +2377,12 @@ function nrDriverRender(c){if(!['pending','accepted'].includes(c.status)){nrStop
 async function nrAccept(){if(nrAccepting||corridaAtual?.status!=='pending')return;nrAccepting=true;const c=corridaAtual;const btn=document.getElementById('btnAceitar');btn.disabled=true;try{nrInfo('Calculando previsão de chegada…');const b=nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b)throw Error('Origem sem coordenadas.');const p=nrPos&&Date.now()-nrPos.time<15000?nrPos:await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(x=>resolve({a:[x.coords.latitude,x.coords.longitude]}),reject,{enableHighAccuracy:true,timeout:7000,maximumAge:5000}));const f=await nrRoute(p.a,b);const m=Math.max(1,Math.ceil(f.properties.time/60));if(m>60)throw Error('Previsão acima de 60 minutos.');if(corridaAtual?.ride_id!==c.ride_id||corridaAtual.status!=='pending')throw Error('Corrida indisponível.');await aceitarCorrida(m);}catch(e){mostrarNotificacao('NÃO FOI POSSÍVEL ACEITAR',e.message||'GPS indisponível','erro');}finally{nrAccepting=false;btn.disabled=false;}}
 async function nrStartTrip(){const c=corridaAtual;if(!c||c.fase_viagem!=='aguardando_passageiro')return;const b=document.getElementById('nrStart');b.disabled=true;try{const {data,error}=await db.rpc('alterar_fase_viagem',{p_corrida_id:c.ride_id,p_fase:'em_viagem'});if(error||!data?.success)throw Error(error?.message||data?.message);await verificarCorrida();}catch(e){mostrarNotificacao('ERRO',e.message,'erro');}finally{b.disabled=false;}}
 setInterval(()=>{if(corridaAtual&&['pending','accepted'].includes(corridaAtual.status))nrDriverRender(corridaAtual);},5000);
+</script><script>
+(()=>{let liberando=false;
+function liberar(){if(liberando||(alertaAtivado&&audioContext?.state==="running"))return;liberando=true;Promise.resolve(ativarAlertaSonoro(false)).finally(()=>{liberando=false;});}
+function preferencia(){try{return localStorage.getItem("nerocar_sirene_preferida")==="1";}catch(e){return false;}}
+document.addEventListener("click",e=>{if(e.isTrusted&&e.target.closest("#btnAlerta,#btnEntrarFila")==null)liberar();},true);
+if(preferencia())liberar();
+})();
 </script></body>
 </html>
