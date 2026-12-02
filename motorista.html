@@ -273,7 +273,7 @@ header h2{font-size:18px}
 #estrelasPassageiro button{flex:1;width:auto;margin:0;padding:8px 0;background:transparent;color:#888;font-size:32px}
 #estrelasPassageiro button.selecionada{color:#ffc107}
 </style>
-</head>
+<style>.nr-live{margin:12px 0;padding:12px;border:1px solid #393b40;border-radius:18px;background:#15171b;color:#fff}.nr-live-map{height:240px;border-radius:12px;z-index:0}.nr-live-info{padding:10px 0;color:#ffc629;font-weight:700;font-size:14px}.nr-live small{color:#a5aab3}</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head>
 
 <body>
 <div class="container">
@@ -435,7 +435,7 @@ header h2{font-size:18px}
 <input id="tempoChegada" type="number" min="1" max="60" step="1" placeholder="Informe de 1 a 60 minutos">
 </div>
 
-<button id="btnAceitar" class="primary hidden" onclick="abrirModalTempo()">ESCOLHER TEMPO E ACEITAR</button>
+<section id="nrLive" class="nr-live" hidden><div class="nr-live-info" id="nrLiveInfo">Aguardando GPS…</div><div id="nrLiveMap" class="nr-live-map"></div><small>Localização atualizada durante a corrida</small></section><button id="btnAceitar" class="primary hidden" onclick="nrAccept()">ACEITAR CORRIDA</button><button id="nrStart" class="primary hidden" onclick="nrStartTrip()">INICIAR VIAGEM</button>
 <button id="btnRecusar" class="danger hidden" onclick="recusarCorrida()">RECUSAR CORRIDA</button>
 <button id="btnAvisarChegada" class="primary hidden" onclick="avisarChegada()">🔔 AVISAR PASSAGEIRO: CHEGUEI</button>
 <button id="btnFinalizar" class="primary hidden" onclick="finalizarCorrida()">FINALIZAR CORRIDA</button>
@@ -1222,6 +1222,7 @@ function atualizarContadorMotorista(){
   const detalhe=document.getElementById("textoPrazoMotorista");
 
   if(corridaAtual.status==="accepted"){
+    if(corridaAtual.fase_viagem!=="embarque"){caixa.classList.add("hidden");return;}
     caixa.classList.remove("hidden","encerrado");
     caixa.classList.add("aceita");
 
@@ -1382,6 +1383,7 @@ function mostrarCorrida(c){
     .catch(e=>console.error("Erro na reputação do passageiro:",e));
 
 
+  nrDriverRender(c);
   if(mudou){
     ultimoConteudoChat="";
     document.getElementById("listaMensagens").innerHTML=
@@ -1396,6 +1398,7 @@ function mostrarCorrida(c){
 }
 
 function esconderCorrida(){
+ nrStop();
   pararRepeticaoAlerta();
 
   corridaAtual=null;
@@ -1967,7 +1970,7 @@ async function aceitarCorrida(minutosEscolhidos){
 
   const minutos=Number(minutosEscolhidos);
   const temposPermitidos=[5,6,8,10,12,15];
-  if(!temposPermitidos.includes(minutos)){
+  if(!Number.isInteger(minutos)||minutos<1||minutos>60){
     mostrarNotificacao("TEMPO INVÁLIDO","Escolha uma das opções disponíveis.","erro");
     return;
   }
@@ -2061,7 +2064,10 @@ async function avisarChegada(){
       throw new Error(data?.message||"Não foi possível avisar o passageiro.");
     }
 
+    const fase=await db.rpc("alterar_fase_viagem",{p_corrida_id:id,p_fase:"aguardando_passageiro"});
+    if(fase.error||!fase.data?.success)throw Error(fase.error?.message||fase.data?.message||"Falha na etapa da viagem");
     sessionStorage.setItem(chave,"1");
+    await verificarCorrida();
     atualizarContadorMotorista();
     btn.textContent="✓ PASSAGEIRO AVISADO";
     status.textContent="Aviso enviado ao passageiro.";
@@ -2357,5 +2363,21 @@ async function carregarReputacaoPassageiroCorrida(id){
 }
 document.getElementById("minhaReputacaoMotorista").addEventListener("toggle",e=>{if(e.currentTarget.open)carregarMinhaReputacaoMotorista();});
 </script>
-</body>
+<script>
+const nrKey='df85502b1a334857adc3fbd72d5ece95';
+let nrMap,nrCar,nrTarget,nrLine,nrLastRoute=0,nrRouteKey='',nrBusy=false,nrEpoch=0;
+function nrPoint(a,b){return a!=null&&b!=null&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(a)<=90&&Math.abs(b)<=180?[Number(a),Number(b)]:null;}
+function nrReset(){nrEpoch++;nrRouteKey='';nrLastRoute=0;document.getElementById('nrLive').hidden=true;if(nrMap){nrMap.remove();nrMap=null;nrCar=nrTarget=nrLine=null;}}
+async function nrRoute(a,b){const u=new URL('https://api.geoapify.com/v1/routing');u.search=new URLSearchParams({waypoints:a.join(',')+'|'+b.join(','),mode:'drive',apiKey:nrKey});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Rota indisponível');const f=(await r.json()).features?.[0];if(!f||!Number.isFinite(f.properties.time)||!Number.isFinite(f.properties.distance))throw Error('Rota indisponível');return f;}
+function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
+async function nrDraw(c,a){const box=document.getElementById('nrLive');box.hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!window.L){nrInfo('Mapa indisponível.');return;}if(!nrMap){nrMap=L.map('nrLiveMap').setView(b,15);L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(nrKey),{attribution:'© OpenStreetMap © Geoapify',maxZoom:19}).addTo(nrMap);nrTarget=L.marker(b).addTo(nrMap);}nrMap.invalidateSize();nrTarget.setLatLng(b);if(!a){if(nrCar){nrMap.removeLayer(nrCar);nrCar=null;}if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}if(!nrCar)nrCar=L.marker(a,{icon:L.divIcon({className:'',html:'<span style="font-size:26px">🚘</span>',iconSize:[32,32]})}).addTo(nrMap);else nrCar.setLatLng(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrEpoch++;if(nrLine){nrMap.removeLayer(nrLine);nrLine=null;}nrMap.fitBounds([a,b],{padding:[24,24],maxZoom:16});}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}if(nrBusy||Date.now()-nrLastRoute<30000)return;nrBusy=true;nrLastRoute=Date.now();const epoch=nrEpoch;try{const f=await nrRoute(a,b);if(epoch!==nrEpoch||!nrMap)return;if(nrLine)nrMap.removeLayer(nrLine);nrLine=L.geoJSON(f.geometry,{style:{color:'#ffc629',weight:5}}).addTo(nrMap);nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(f.properties.time/60))+' min • '+(f.properties.distance/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
+
+let nrWatch=null,nrPos=null,nrSent=0,nrRide='',nrAccepting=false;
+function nrStop(){if(nrWatch!==null)navigator.geolocation.clearWatch(nrWatch);nrWatch=null;nrPos=null;nrRide='';nrReset();}
+function nrWatchGps(){if(nrWatch!==null||!navigator.geolocation)return;nrWatch=navigator.geolocation.watchPosition(p=>{nrPos={a:[p.coords.latitude,p.coords.longitude],accuracy:p.coords.accuracy,time:p.timestamp};},()=>{nrPos=null;},{enableHighAccuracy:true,maximumAge:5000,timeout:10000});}
+function nrDriverRender(c){if(!['pending','accepted'].includes(c.status)){nrStop();return;}if(nrRide!==c.ride_id){nrStop();nrRide=c.ride_id;nrSent=0;}nrWatchGps();const accepted=c.status==='accepted',phase=c.fase_viagem||'embarque';document.getElementById('nrStart').classList.toggle('hidden',!accepted||phase!=='aguardando_passageiro');document.getElementById('btnFinalizar').classList.toggle('hidden',!accepted||phase!=='em_viagem');document.getElementById('btnAvisarChegada').classList.toggle('hidden',!accepted||phase!=='embarque');if(accepted)document.getElementById('avisoCorrida').textContent=phase==='em_viagem'?'Viagem em andamento':phase==='aguardando_passageiro'?'Aguardando embarque':'A caminho do passageiro';const a=nrPos&&Date.now()-nrPos.time<20000?nrPos.a:null;nrDraw(c,a);if(accepted&&a&&Date.now()-nrSent>=5000){nrSent=Date.now();db.rpc('atualizar_gps_motorista',{p_corrida_id:c.ride_id,p_latitude:a[0],p_longitude:a[1],p_precisao:nrPos.accuracy}).then(({error})=>{if(error)console.error(error);});}}
+async function nrAccept(){if(nrAccepting||corridaAtual?.status!=='pending')return;nrAccepting=true;const c=corridaAtual;const btn=document.getElementById('btnAceitar');btn.disabled=true;try{nrInfo('Calculando previsão de chegada…');const b=nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b)throw Error('Origem sem coordenadas.');const p=nrPos&&Date.now()-nrPos.time<15000?nrPos:await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(x=>resolve({a:[x.coords.latitude,x.coords.longitude]}),reject,{enableHighAccuracy:true,timeout:7000,maximumAge:5000}));const f=await nrRoute(p.a,b);const m=Math.max(1,Math.ceil(f.properties.time/60));if(m>60)throw Error('Previsão acima de 60 minutos.');if(corridaAtual?.ride_id!==c.ride_id||corridaAtual.status!=='pending')throw Error('Corrida indisponível.');await aceitarCorrida(m);}catch(e){mostrarNotificacao('NÃO FOI POSSÍVEL ACEITAR',e.message||'GPS indisponível','erro');}finally{nrAccepting=false;btn.disabled=false;}}
+async function nrStartTrip(){const c=corridaAtual;if(!c||c.fase_viagem!=='aguardando_passageiro')return;const b=document.getElementById('nrStart');b.disabled=true;try{const {data,error}=await db.rpc('alterar_fase_viagem',{p_corrida_id:c.ride_id,p_fase:'em_viagem'});if(error||!data?.success)throw Error(error?.message||data?.message);await verificarCorrida();}catch(e){mostrarNotificacao('ERRO',e.message,'erro');}finally{b.disabled=false;}}
+setInterval(()=>{if(corridaAtual&&['pending','accepted'].includes(corridaAtual.status))nrDriverRender(corridaAtual);},5000);
+</script></body>
 </html>
