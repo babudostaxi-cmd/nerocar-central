@@ -3645,6 +3645,16 @@ function initMap(){if(map){map.invalidateSize();return;}if(!window.L){info('Mapa
 function select(i,p){
  searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';pick=null;
  if(ready())window.nrCalcular();
+ if(i===1){
+  fields[1].blur();
+  const destinoSelecionado=points[1];
+  setTimeout(()=>{
+   const fim=$('mensagemInicial');
+   if(points[1]===destinoSelecionado && fim && fim.getClientRects().length){
+    fim.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'end'});
+   }
+  },350);
+ }
  try{initMap();if(map){if(markers[i])map.removeLayer(markers[i]);markers[i]=L.marker([p.lat,p.lon]).addTo(map);if(ready())map.fitBounds(points.map(x=>[x.lat,x.lon]),{padding:[25,25],maxZoom:16});else map.setView([p.lat,p.lon],15);}}catch(e){console.warn('Mapa:',e);}
 }
 fields.forEach((field,i)=>field.addEventListener('input',()=>{invalidate();points[i]=null;if(markers[i]&&map){map.removeLayer(markers[i]);markers[i]=null;}clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3)return;if(!keyOK()){info('Configure a chave pública Geoapify.');return;}timers[i]=setTimeout(async()=>{try{const url=new URL('https://api.geoapify.com/v1/geocode/autocomplete');url.search=new URLSearchParams({text:q+', Nerópolis, Goiás, Brasil',filter:'countrycode:br',bias:'proximity:-49.222,-16.406',lang:'pt',limit:'5',apiKey:GEOAPIFY_PUBLIC_KEY});const res=await fetch(url);if(!res.ok)throw Error('Busca indisponível');const data=await res.json();if(seq!==searches[i])return;lists[i].replaceChildren();for(const f of data.features||[]){const [lon,lat]=f.geometry.coordinates;const address=f.properties.formatted;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=address;el.addEventListener('click',()=>select(i,{lat,lon,address}));lists[i].append(el);}lists[i].style.display=lists[i].children.length?'block':'none';}catch(e){if(seq===searches[i])info('Não foi possível buscar endereços.');}},450);}));
