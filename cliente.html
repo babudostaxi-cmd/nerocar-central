@@ -2307,26 +2307,8 @@ function mensagemErroAuth(error){
  return msg;
 }
 
-function nrConfirmarSaida(mensagem){
- if(document.getElementById("nrConfirmarSaida"))return Promise.resolve(false);
- return new Promise(resolve=>{
-  const overlay=document.createElement("div");
-  overlay.id="nrConfirmarSaida";
-  overlay.setAttribute("role","dialog");
-  overlay.setAttribute("aria-modal","true");
-  overlay.setAttribute("aria-label","Sair da conta?");
-  overlay.style.cssText="position:fixed;inset:0;z-index:200001;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px";
-  overlay.innerHTML=`<div style="width:100%;max-width:420px;background:#171717;color:#fff;border:1px solid #ffc107;border-radius:18px;padding:22px"><h2 style="color:#ffc107">Sair da conta?</h2><p style="white-space:pre-line;line-height:1.5"></p><button type="button" class="secundario" data-resposta="nao">VOLTAR</button><button type="button" data-resposta="sim">SAIR DA CONTA</button></div>`;
-  overlay.querySelector("p").textContent=mensagem;
-  const fechar=valor=>{overlay.remove();resolve(valor);};
-  overlay.querySelector('[data-resposta="nao"]').onclick=()=>fechar(false);
-  overlay.querySelector('[data-resposta="sim"]').onclick=()=>fechar(true);
-  document.body.appendChild(overlay);
- });
-}
-
 async function sairConta(){
- if(!await nrConfirmarSaida("Deseja realmente sair da sua conta?"))return;
+ if(!confirm("Deseja realmente sair da sua conta?"))return;
 
  pararAtualizacoes();
 
@@ -3097,6 +3079,8 @@ async function acompanharCorrida(){
 
   if(corrida.driver_name){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
 
+  window.nrReporteBotao?.(corrida, corridaId, status);
+
   if(status==="pending"){
    statusCorrida.innerHTML='<span class="destaque">Motorista acionado!</span><br>Aguardando o motorista aceitar sua corrida.';
 
@@ -3833,6 +3817,34 @@ async function nrPassengerRender(c){try{const {data,error}=await db.rpc('consult
  observer.observe(form,{attributes:true,attributeFilter:['hidden']});
  for(const el of [corrida,solicitacao])observer.observe(el,{attributes:true,attributeFilter:['class']});
  atualizar();
+})();
+</script>
+
+<style>
+#nrReporte[hidden]{display:none!important}#nrReporte{position:fixed;inset:0;z-index:10020;background:#000c;display:grid;place-items:center;padding:16px}#nrReporte>form{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:#171717;border:1px solid #665500;border-radius:18px;padding:20px}#nrReporte select{width:100%;padding:14px;background:#292929;color:white;border:1px solid #555;border-radius:9px;font:inherit}#nrReporteBotao{background:#292929;color:#ffd000;border:1px solid #806900;margin-top:12px}#nrReporteMsg{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<div id="nrReporte" hidden role="dialog" aria-modal="true" aria-labelledby="nrReporteTitulo">
+<form id="nrReporteForm">
+<small style="color:#ffd000">NEROCAR • SEGURANÇA</small><h2 id="nrReporteTitulo">Reportar motorista</h2><p id="nrReporteNome"></p>
+<p class="aviso">Seu relato será encaminhado à administração. Em caso de perigo imediato, procure um local seguro e ligue 190.</p>
+<label for="nrReporteMotivo">Motivo do reporte</label><select id="nrReporteMotivo" required><option value="">Selecione o motivo</option>
+<option>Comportamento inadequado</option><option>Cobrança indevida</option><option>Direção perigosa</option><option>Dirigir sob efeito de álcool ou outras substâncias</option><option>Assédio</option><option>Outros</option>
+</select><label for="nrReporteDescricao">Descreva o ocorrido</label><textarea id="nrReporteDescricao" required maxlength="2000" rows="5" placeholder="Conte o que aconteceu..."></textarea><p id="nrReporteMsg" role="status"></p><button id="nrReporteEnviar" type="submit">ENVIAR REPORTE</button><button id="nrReporteFechar" type="button" class="secundario">Voltar</button>
+</form></div>
+<script>
+(()=>{
+const el=id=>document.getElementById(id), modal=el('nrReporte');let alvo=null,enviando=false;
+function fechar(){modal.hidden=true;alvo=null;}
+window.nrReporteBotao=(c,id,status)=>{
+ el('nrReporteBotao')?.remove();
+ if(!usuarioAtual?.id||!id||!c.driver_name||!['accepted','arrived','in_progress','completed'].includes(status))return;
+ const b=document.createElement('button');b.id='nrReporteBotao';b.type='button';b.textContent='⚑ REPORTAR MOTORISTA';
+ const contexto={id,uid:usuarioAtual.id,nome:c.driver_name};
+ b.onclick=()=>{if(enviando||usuarioAtual?.id!==contexto.uid||corridaId!==contexto.id)return;alvo=contexto;el('nrReporteForm').reset();el('nrReporteNome').textContent=contexto.nome;el('nrReporteMsg').textContent='';modal.hidden=false;el('nrReporteMotivo').focus();};dadosMotorista.append(b);
+};
+el('nrReporteFechar').onclick=()=>{if(!enviando)fechar();};
+el('nrReporteForm').onsubmit=async e=>{e.preventDefault();if(enviando||!alvo||usuarioAtual?.id!==alvo.uid||corridaId!==alvo.id)return;const descricao=el('nrReporteDescricao').value.trim();if(!descricao){el('nrReporteMsg').textContent='Descreva o ocorrido.';return;}enviando=true;el('nrReporteEnviar').disabled=true;el('nrReporteFechar').disabled=true;el('nrReporteMsg').textContent='Enviando...';try{const {data,error}=await db.rpc('enviar_reporte_motorista',{p_corrida_id:alvo.id,p_motivo:el('nrReporteMotivo').value,p_descricao:descricao});if(error)throw error;if(data?.success!==true)throw new Error('Não foi possível confirmar o envio.');fechar();notificar('Reporte enviado','Seu relato foi encaminhado à administração.','sucesso');}catch(e){el('nrReporteMsg').textContent='Não foi possível enviar: '+(e.message||'Tente novamente.');}finally{enviando=false;el('nrReporteEnviar').disabled=false;el('nrReporteFechar').disabled=false;}};
+setInterval(()=>{if(alvo&&!enviando&&(usuarioAtual?.id!==alvo.uid||corridaId!==alvo.id))fechar();},500);
 })();
 </script>
 </body>
