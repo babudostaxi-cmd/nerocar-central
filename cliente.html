@@ -2307,8 +2307,26 @@ function mensagemErroAuth(error){
  return msg;
 }
 
+function nrConfirmarSaida(mensagem){
+ if(document.getElementById("nrConfirmarSaida"))return Promise.resolve(false);
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.id="nrConfirmarSaida";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Sair da conta?");
+  overlay.style.cssText="position:fixed;inset:0;z-index:200001;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px";
+  overlay.innerHTML=`<div style="width:100%;max-width:420px;background:#171717;color:#fff;border:1px solid #ffc107;border-radius:18px;padding:22px"><h2 style="color:#ffc107">Sair da conta?</h2><p style="white-space:pre-line;line-height:1.5"></p><button type="button" class="secundario" data-resposta="nao">VOLTAR</button><button type="button" data-resposta="sim">SAIR DA CONTA</button></div>`;
+  overlay.querySelector("p").textContent=mensagem;
+  const fechar=valor=>{overlay.remove();resolve(valor);};
+  overlay.querySelector('[data-resposta="nao"]').onclick=()=>fechar(false);
+  overlay.querySelector('[data-resposta="sim"]').onclick=()=>fechar(true);
+  document.body.appendChild(overlay);
+ });
+}
+
 async function sairConta(){
- if(!confirm("Deseja realmente sair da sua conta?"))return;
+ if(!await nrConfirmarSaida("Deseja realmente sair da sua conta?"))return;
 
  pararAtualizacoes();
 
