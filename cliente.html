@@ -2921,10 +2921,30 @@ function iniciarAcompanhamento(){
 
 /* CANCELAMENTO COM TAXA */
 
+function nrConfirmarCancelamento(mensagem){
+ if(document.getElementById("nrConfirmarCancelamento"))return Promise.resolve(false);
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.id="nrConfirmarCancelamento";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-label","Cancelar corrida?");
+  overlay.style.cssText="position:fixed;inset:0;z-index:200001;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px";
+  overlay.innerHTML=`<div style="width:100%;max-width:420px;background:#171717;color:#fff;border:1px solid #ffc107;border-radius:18px;padding:22px"><h2 style="color:#ffc107">Cancelar corrida?</h2><p style="white-space:pre-line;line-height:1.5"></p><button type="button" class="secundario" data-resposta="nao">CONTINUAR CORRIDA</button><button type="button" data-resposta="sim">CONFIRMAR CANCELAMENTO</button></div>`;
+  overlay.querySelector("p").textContent=mensagem;
+  const fechar=valor=>{overlay.remove();resolve(valor);};
+  overlay.querySelector('[data-resposta="nao"]').onclick=()=>fechar(false);
+  overlay.querySelector('[data-resposta="sim"]').onclick=()=>fechar(true);
+  document.body.appendChild(overlay);
+ });
+}
+
 async function cancelarCorridaPassageiro(){
  if(!corridaId||!passageiroToken||cancelandoCorrida)return;
- if(!confirm("Deseja realmente cancelar esta corrida?"))return;
+ const idCancelamento=corridaId, tokenCancelamento=passageiroToken;
 
+ if(!await nrConfirmarCancelamento("Deseja realmente cancelar esta corrida?"))return;
+ if(corridaId!==idCancelamento||passageiroToken!==tokenCancelamento||cancelandoCorrida)return;
  const botao=document.getElementById("btnCancelarCorrida");
 
  cancelandoCorrida=true;
@@ -2943,7 +2963,7 @@ async function cancelarCorridaPassageiro(){
   let resultado=primeiroRegistro(data);
 
   if(resultado?.requires_confirmation){
-   const confirmar=confirm(
+   const confirmar=await nrConfirmarCancelamento(
     "ATENÇÃO: já passaram 5 minutos desde a solicitação.\n\n"+
     "O cancelamento terá uma taxa de R$ 8,00.\n\n"+
     "Deseja confirmar o cancelamento e gerar a cobrança?"
@@ -2954,6 +2974,7 @@ async function cancelarCorridaPassageiro(){
     return;
    }
 
+   if(corridaId!==idCancelamento||passageiroToken!==tokenCancelamento)return;
    const resposta=await db.rpc("cancelar_corrida_passageiro",{
     p_corrida_id:corridaId,
     p_token:passageiroToken,
