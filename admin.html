@@ -59,6 +59,8 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 #periodoHistorico{width:100%;padding:13px;margin:8px 0;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font-size:16px}
 .desempenho-motorista{margin-top:14px;padding:14px;background:#10151e;border:1px solid #39465a;border-radius:14px}.desempenho-motorista h3{margin:0 0 10px}.nota-motorista{color:var(--gold);font-size:20px;font-weight:bold}.metricas-motorista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.metricas-motorista>div{background:#202938;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:5px}.metricas-motorista strong{font-size:25px}.metricas-motorista span{font-size:12px;color:var(--muted)}
 #textoMarketing{width:100%;box-sizing:border-box;padding:13px;background:#0e131c;color:#fff;border:1px solid #394354;border-radius:11px;font:inherit;resize:vertical}.marketing-check{display:flex;align-items:center;gap:10px;margin:12px 0}.marketing-check input{width:20px;height:20px;margin:0}.marketing-texto{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.adm-perms{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.adm-perms label{display:block;color:var(--muted);font-size:13px}.adm-perms select{display:block;width:100%;padding:12px;margin-top:5px;background:#0e131c;color:white;border:1px solid #394354;border-radius:10px}.adm-secret{white-space:pre-wrap;overflow-wrap:anywhere;background:#0e131c;padding:14px;border-radius:10px}
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -81,10 +83,11 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <p id="loginMsg" class="small"></p>
 </section>
 
+<section id="admSenha" class="card hidden"><h2>Alterar minha senha</h2><p id="admSenhaInfo" class="small"></p><form id="admSenhaForm"><input name="atual" type="password" autocomplete="current-password" placeholder="Senha atual" required><input name="nova" type="password" autocomplete="new-password" placeholder="Nova senha (mínimo 8 caracteres)" minlength="8" maxlength="72" required><input name="confirmar" type="password" autocomplete="new-password" placeholder="Confirmar nova senha" required><button class="primary">Salvar nova senha</button></form><p id="admSenhaMsg" role="status"></p><button id="admSenhaVoltar" class="neutral" onclick="admVoltarSenha()">Voltar</button><button class="neutral" onclick="sair()">Sair da conta</button></section>
 <section id="painel" class="hidden">
 <div class="card top">
 <div><div class="small">ÁREA ADMINISTRATIVA</div><strong style="font-size:18px">Central de gerenciamento Nerocar</strong></div>
-<button class="neutral" onclick="sair()">Sair da conta</button>
+<div><p id="admIdentidade" class="small"></p><button class="neutral" onclick="admAbrirSenha()">Alterar minha senha</button><button class="neutral" onclick="sair()">Sair da conta</button></div>
 </div>
 <div id="menuCategorias" class="card">
   <div class="small">PAINEL PRINCIPAL</div><h2 style="margin:6px 0 0">O que deseja gerenciar?</h2>
@@ -99,8 +102,10 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('marketing')"><span class="category-icon">📣</span><strong>MARKETING</strong><span>Promoções e comunicados aos clientes</span></button>
     <button class="category-btn" onclick="abrirCategoria('reportes')"><span class="category-icon">🛡️</span><strong>CENTRAL DE REPORTES <span id="nrReportesBadge" class="tab-count">—</span></strong><span>Caixa de entrada de reportes dos passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('tarifas')"><span class="category-icon">📍</span><strong>TARIFAS E REGIÕES</strong><span>Configurar preços e áreas especiais</span></button>
+    <button id="admMenu" class="category-btn hidden" onclick="abrirCategoria('administradores')"><span class="category-icon">🔐</span><strong>GERENCIAR ADMINISTRADORES</strong><span>Contas, senhas e permissões</span></button>
   </div>
 </div>
+<section id="categoriaAdministradores" class="hidden"><div class="card"><div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Gerenciar administradores</h2><button class="primary" onclick="admListar()">Atualizar</button></div><form id="admCadastro"><h3>Novo administrador</h3><input name="nome" placeholder="Nome completo" minlength="3" maxlength="150" required><input name="email" type="email" placeholder="E-mail" required><div id="admPermCadastro" class="adm-perms"></div><p class="small">A senha provisória será gerada automaticamente.</p><button class="primary">Cadastrar administrador</button></form><p id="admMsg" role="status"></p><div id="admCred" class="hidden"><pre id="admCredTexto" class="adm-secret"></pre><button class="primary" onclick="admCopiar()">Copiar credenciais</button><button class="neutral" onclick="admLimparCred()">Ocultar credenciais</button></div><h3>Administradores cadastrados</h3><div id="admLista"></div></div></section>
 <section id="categoriaClientes" class="hidden"><div class="card">
   <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Clientes da Nerocar</h2><button class="primary" onclick="carregarClientes()">↻ Atualizar</button></div>
   <div class="small">CADASTROS DE PASSAGEIROS</div><input id="buscaClientes" type="search" placeholder="Pesquisar por nome, e-mail, telefone ou CPF" oninput="filtrarClientes()">
@@ -209,17 +214,13 @@ async function login(){
 }
 
 async function verificarAdmin(){
- const {data,error}=await db.rpc("is_admin");
- if(error||data!==true){
-  await db.auth.signOut();
-  document.getElementById("loginMsg").textContent="Acesso permitido somente ao administrador.";
-  return;
- }
- document.getElementById("login").classList.add("hidden");
- document.getElementById("painel").classList.remove("hidden");
- nrReportesIniciar();
+ try{const r=await admChamar('meu_perfil');admPerfil=r.perfil;if(!admPerfil?.ativo)throw new Error('Acesso não autorizado.');
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('admIdentidade').textContent=(admPerfil.nome||admPerfil.email)+' • '+(admPerfil.nivel==='super_admin'?'SUPER ADM':'ADM AUXILIAR');
+ if(admPerfil.alterar_senha){admAbrirSenha();return;}
+ admMostrarPainel();
+ }catch(e){await db.auth.signOut();document.getElementById('loginMsg').textContent=e.message;}
 }
-
 
 function montarDesempenhoMotorista(d,rows){
  if(!rows)return '<div class="queue-card">Desempenho indisponível. Atualize a lista.</div>';
@@ -269,7 +270,7 @@ async function carregar(){
  }
 
  let historicoDesempenho=null;
- try{
+ if(admPode("historico"))try{
   const resposta=await db.rpc("admin_listar_historico_corridas");
   if(resposta.error)throw resposta.error;
   if(!Array.isArray(resposta.data))throw new Error("Formato de histórico indisponível.");
@@ -336,6 +337,7 @@ async function carregar(){
 }
 
 function abrirEdicaoMotorista(id){
+ if(!admPode("motoristas",true))return;
  const motorista=motoristasCache.find(d=>String(d.id)===String(id));
  if(!motorista){alert("Não foi possível localizar este motorista. Atualize a lista e tente novamente.");return;}
  motoristaEmEdicao=motorista;
@@ -353,6 +355,7 @@ function fecharEdicaoMotorista(){
 }
 
 async function salvarEdicaoMotorista(){
+ if(!admPode("motoristas",true))return;
  if(!motoristaEmEdicao)return;
  const placa=document.getElementById("editarPlaca").value.trim().toUpperCase();
  const whatsapp=document.getElementById("editarWhatsApp").value.replace(/\D/g,"");
@@ -371,6 +374,7 @@ async function salvarEdicaoMotorista(){
 }
 
 async function alterar(id,acao){
+ if(!admPode("motoristas",true))return;
  let dados={};
  if(acao==="aprovar")dados={approved:true,rejected:false};
  else if(acao==="reprovar")dados={approved:false,rejected:true};
@@ -383,6 +387,7 @@ async function alterar(id,acao){
 }
 
 async function excluirMotorista(id,nome){
+ if(!admPode("motoristas",true)||admPerfil.nivel!=="super_admin")return;
  const confirmar=confirm(
   "ATENÇÃO! EXCLUSÃO DEFINITIVA\n\n"+
   "Motorista: "+nome+"\n\n"+
@@ -504,6 +509,7 @@ async function carregarCobrancas(){
 }
 
 async function confirmarPagamento(id){
+ if(!admPode("cobrancas",true))return;
  const confirmar=confirm(
   "ATENÇÃO!\n\n"+
   "Você conferiu no extrato bancário que recebeu o Pix de R$ 8,00?\n\n"+
@@ -534,8 +540,10 @@ async function confirmarPagamento(id){
 }
 
 function abrirCategoria(categoria){
+ if(!admPode(categoria))return;
+ admLimparCred();
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -548,11 +556,13 @@ function abrirCategoria(categoria){
  if(categoria==='marketing')carregarMarketing();
  if(categoria==='tarifas')nrCarregar();
  if(categoria==='reportes')nrReportesCarregar();
+ if(categoria==='administradores')admListar();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
+ admLimparCred();
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -599,6 +609,7 @@ function filtrarClientes(){
 }
 
 async function alterarBloqueio(userId,bloquear){
+ if(!admPode("clientes",true))return;
  const acao=bloquear?"bloquear":"desbloquear";
  if(!confirm(`Confirma ${acao} este cliente? ${bloquear?"Ele perderá acesso à área do passageiro.":"Ele poderá voltar a acessar a Nerocar."}`))return;
  try{
@@ -610,6 +621,7 @@ async function alterarBloqueio(userId,bloquear){
 }
 
 async function excluirCliente(userId,nome){
+ if(!admPode("clientes",true)||admPerfil.nivel!=="super_admin")return;
  if(!confirm(`ATENÇÃO: deseja excluir definitivamente o cadastro de ${nome}? A conta de acesso também será removida e essa ação não poderá ser desfeita.`))return;
  if(!confirm("Confirme novamente: excluir permanentemente este cliente da Nerocar?"))return;
  try{
@@ -751,6 +763,7 @@ async function carregarMarketing(){
  }catch(e){lista.textContent="Erro ao consultar campanhas: "+e.message;}
 }
 async function excluirCampanhaMarketing(btn){
+ if(!admPode("marketing",true))return;
  if(!confirm("Excluir definitivamente esta campanha? Notificações já enviadas não serão recolhidas."))return;
  btn.disabled=true;
  try{
@@ -760,6 +773,7 @@ async function excluirCampanhaMarketing(btn){
  }catch(e){alert("Erro ao excluir campanha: "+e.message);btn.disabled=false;}
 }
 async function desativarMarketing(btn){
+ if(!admPode("marketing",true))return;
  if(!confirm("Desativar esta campanha? Notificações já enviadas não serão recolhidas."))return;
  btn.disabled=true;
  try{
@@ -770,6 +784,7 @@ async function desativarMarketing(btn){
 }
 async function publicarMarketing(event){
  event.preventDefault();
+ if(!admPode("marketing",true))return;
  if(publicandoMarketing)return;
  const titulo=document.getElementById("tituloMarketing").value.trim(),mensagem=document.getElementById("textoMarketing").value.trim();
  const tela=document.getElementById("mostrarMarketing").checked,push=document.getElementById("pushMarketing").checked;
@@ -785,6 +800,7 @@ async function publicarMarketing(event){
  document.getElementById("formMarketing").reset();
  aviso.textContent="Campanha publicada.";
  if(push){
+ if(admPerfil.nivel!=='super_admin')throw new Error('Envio push reservado ao SUPER ADM até validação do servidor.');
  const resposta=await db.functions.invoke("enviar-marketing",{body:{campaign_id:data.id}});
  if(resposta.error||resposta.data?.success!==true)throw new Error(resposta.data?.error||resposta.error?.message||"Envio não confirmado.");
  aviso.textContent="Campanha publicada. Firebase: "+resposta.data.enviados+" aceitas, "+resposta.data.falhas+" falhas, "+resposta.data.total+" tokens. "+(resposta.data.message||"");
@@ -793,6 +809,7 @@ async function publicarMarketing(event){
  finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
+ admLimparCred();pararMonitoramento();
  nrReportesParar();
  await db.auth.signOut();
  location.reload();
@@ -823,9 +840,31 @@ function nrReportesRender(){
  const h=document.createElement('h3');h.textContent=r.motivo;card.append(h);
  const p=document.createElement('p');p.className=r.prioridade==='alta'?'reprovado':'small';p.textContent=(r.prioridade==='alta'?'PRIORIDADE ALTA':'Prioridade normal')+' • '+(nrReportesStatus[r.status]||r.status);card.append(p);
  for(const [k,v] of [['Recebido',nrReportesData(r.criado_em)],['Passageiro',r.passageiro_nome],['Motorista',r.motorista_nome],['Veículo',[r.veiculo_modelo,r.veiculo_cor,r.veiculo_placa].filter(Boolean).join(' • ')],['Corrida',r.corrida_id],['Data da corrida',nrReportesData(r.data_corrida)],['Origem',r.origem],['Destino',r.destino],['Descrição do ocorrido',r.descricao]]){const line=document.createElement('p');line.style.whiteSpace='pre-wrap';line.style.overflowWrap='anywhere';const label=document.createElement('strong');label.textContent=k+': ';line.append(label,document.createTextNode(v||'—'));card.append(line);}
- for(const [st,txt] of [['nao_lido','Marcar como não lido'],['em_analise','Em análise'],['resolvido','Resolver']]){if(st===r.status)continue;const b=document.createElement('button');b.className=st==='resolvido'?'success':'neutral';b.textContent=txt;b.disabled=nrReportesSalvando;b.onclick=()=>nrReportesAlterar(r.id,st);card.append(b);}lista.append(card);}
+ for(const [st,txt] of [['nao_lido','Marcar como não lido'],['em_analise','Em análise'],['resolvido','Resolver']]){if(st===r.status||!admPode('reportes',true))continue;const b=document.createElement('button');b.className=st==='resolvido'?'success':'neutral';b.textContent=txt;b.disabled=nrReportesSalvando;b.onclick=()=>nrReportesAlterar(r.id,st);card.append(b);}lista.append(card);}
 }
-async function nrReportesAlterar(id,status){if(!nrReportesAtivo||nrReportesSalvando||nrReportesOcupado)return;nrReportesSalvando=true;const g=nrReportesGeracao;nrReportesRender();try{const {data,error}=await db.rpc('admin_atualizar_reporte',{p_reporte_id:id,p_status:status});if(error)throw error;if(data?.success!==true)throw new Error('Alteração não confirmada.');if(g!==nrReportesGeracao)return;nrReportesDados=nrReportesDados.map(r=>r.id===id?{...r,status}:r);nrReportesEl('nrReportesMsg').textContent='Status atualizado.';}catch(e){if(g===nrReportesGeracao)nrReportesEl('nrReportesMsg').textContent='Erro ao atualizar: '+e.message;}finally{nrReportesSalvando=false;if(g===nrReportesGeracao)nrReportesRender();}}
+async function nrReportesAlterar(id,status){if(!admPode("reportes",true)||!nrReportesAtivo||nrReportesSalvando||nrReportesOcupado)return;nrReportesSalvando=true;const g=nrReportesGeracao;nrReportesRender();try{const {data,error}=await db.rpc('admin_atualizar_reporte',{p_reporte_id:id,p_status:status});if(error)throw error;if(data?.success!==true)throw new Error('Alteração não confirmada.');if(g!==nrReportesGeracao)return;nrReportesDados=nrReportesDados.map(r=>r.id===id?{...r,status}:r);nrReportesEl('nrReportesMsg').textContent='Status atualizado.';}catch(e){if(g===nrReportesGeracao)nrReportesEl('nrReportesMsg').textContent='Erro ao atualizar: '+e.message;}finally{nrReportesSalvando=false;if(g===nrReportesGeracao)nrReportesRender();}}
+
+
+let admPerfil=null,admOcupado=false;
+const admCategorias={clientes:'Clientes',motoristas:'Motoristas',fila:'Fila de espera',cobrancas:'Cobranças',historico:'Histórico',monitoramento:'Monitoramento',marketing:'Marketing',tarifas:'Tarifas e regiões',reportes:'Reportes'};
+const admE=id=>document.getElementById(id);
+function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
+async function admChamar(acao,body={}){const {data,error}=await db.functions.invoke('gerenciar-administradores',{body:{...body,acao}});if(error){let msg=error.message;try{const r=await error.context.json();msg=r.message||msg;}catch{}throw new Error(msg);}if(data?.success!==true)throw new Error(data?.message||'Operação não confirmada.');return data;}
+function admMostrarPainel(){admE('admSenha').classList.add('hidden');admE('painel').classList.remove('hidden');voltarCategorias();for(const b of document.querySelectorAll('#menuCategorias .category-btn')){const c=b.getAttribute('onclick').match(/'([^']+)'/)?.[1];b.classList.toggle('hidden',!admPode(c));}if(admPode('reportes'))nrReportesIniciar();else nrReportesParar();admAplicarLeitura();}
+function admAplicarLeitura(){if(!admPerfil)return;const map={clientes:'#listaClientes button',motoristas:'#listaCarros button,#listaMotos button',cobrancas:'#listaCobrancas button',marketing:'#formMarketing,#listaMarketing button',tarifas:'#nrForm,#nrTarifas button,#nrRegioes button'};for(const [c,sel] of Object.entries(map))for(const el of document.querySelectorAll(sel)){if(!admPode(c,true))el.classList.add('hidden');}if(admPerfil.nivel!=='super_admin'){document.querySelectorAll('#listaClientes .delete,#listaCarros .delete,#listaMotos .delete').forEach(e=>e.classList.add('hidden'));admE('pushMarketing').checked=false;admE('pushMarketing').disabled=true;}}
+new MutationObserver(admAplicarLeitura).observe(admE('painel'),{childList:true,subtree:true});
+function admAbrirSenha(){if(!admPerfil)return;nrReportesParar();pararMonitoramento();admLimparCred();admE('painel').classList.add('hidden');admE('admSenha').classList.remove('hidden');admE('admSenhaForm').reset();admE('admSenhaMsg').textContent='';admE('admSenhaInfo').textContent=admPerfil.alterar_senha?'Troque a senha provisória para liberar o painel.':'Escolha uma nova senha.';admE('admSenhaVoltar').classList.toggle('hidden',!!admPerfil.alterar_senha);}
+function admVoltarSenha(){if(!admPerfil?.alterar_senha){admE('admSenhaForm').reset();admMostrarPainel();}}
+admE('admSenhaForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await admChamar('alterar_senha',{senha_atual:f.elements.atual.value,nova_senha:f.elements.nova.value,confirmar_senha:f.elements.confirmar.value});f.reset();alert('Senha alterada. Entre novamente.');await sair();}catch(err){admE('admSenhaMsg').textContent=err.message;}finally{b.disabled=false;}};
+function admPerms(el,p={}){el.replaceChildren();for(const [k,n] of Object.entries(admCategorias)){const l=document.createElement('label');l.textContent=n;const sel=document.createElement('select');sel.dataset.perm=k;for(const [v,t] of [['none','Sem acesso'],['read','Somente visualizar'],['manage','Gerenciar']])sel.add(new Option(t,v));sel.value=['none','read','manage'].includes(p[k])?p[k]:'none';l.append(sel);el.append(l);}}
+function admLer(el){return Object.fromEntries([...el.querySelectorAll('select[data-perm]')].map(s=>[s.dataset.perm,s.value]));}
+function admLimparCred(){admE('admCredTexto').textContent='';admE('admCred').classList.add('hidden');}
+function admCredenciais(email,senha){admE('admCredTexto').textContent='E-mail: '+email+'\nSenha provisória: '+senha;admE('admCred').classList.remove('hidden');}
+async function admCopiar(){try{await navigator.clipboard.writeText(admE('admCredTexto').textContent);admE('admMsg').textContent='Credenciais copiadas.';}catch{admE('admMsg').textContent='Selecione e copie as credenciais manualmente.';}}
+async function admOperar(acao,body,btn,callback){if(!admPode('administradores')||admOcupado)return;admOcupado=true;btn.disabled=true;admE('admMsg').textContent='Processando...';try{const r=await admChamar(acao,body);admE('admMsg').textContent=r.message||'Operação concluída.';callback?.(r);await admListar();}catch(e){admE('admMsg').textContent=e.message;}finally{admOcupado=false;btn.disabled=false;}}
+admPerms(admE('admPermCadastro'));
+admE('admCadastro').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;admLimparCred();admOperar('cadastrar',{nome:f.elements.nome.value,email:f.elements.email.value,permissoes:admLer(admE('admPermCadastro'))},f.querySelector('button'),r=>{admCredenciais(r.administrador.email,r.administrador.senha_provisoria);f.reset();admPerms(admE('admPermCadastro'));});};
+async function admListar(){if(!admPode('administradores'))return;const l=admE('admLista');l.textContent='Carregando...';try{const r=await admChamar('listar');l.replaceChildren();for(const a of r.administradores){const card=document.createElement('article');card.className='queue-card';const h=document.createElement('h3');h.textContent=a.nome||a.email;card.append(h);const p=document.createElement('p');p.textContent=a.email+' • '+(a.nivel==='super_admin'?'SUPER ADM':'ADM AUXILIAR')+' • '+(a.ativo?'Ativo':'Suspenso')+(a.alterar_senha?' • Senha provisória':'');card.append(p);const u=document.createElement('p');u.className='small';u.textContent='Último acesso: '+(a.ultimo_acesso?new Date(a.ultimo_acesso).toLocaleString('pt-BR'):'—');card.append(u);if(a.nivel==='auxiliar'){const perms=document.createElement('div');perms.className='adm-perms';admPerms(perms,a.permissoes);card.append(perms);for(const [acao,txt] of [['editar_permissoes','Salvar permissões'],[a.ativo?'suspender':'reativar',a.ativo?'Suspender':'Reativar'],['redefinir_senha','Redefinir senha']]){const b=document.createElement('button');b.className=acao==='editar_permissoes'?'primary':'neutral';b.textContent=txt;b.onclick=()=>{if(!confirm(txt+' para '+a.email+'?'))return;admLimparCred();admOperar(acao,{user_id:a.user_id,permissoes:admLer(perms)},b,r=>{if(r.senha_provisoria)admCredenciais(a.email,r.senha_provisoria);});};card.append(b);}}l.append(card);}}catch(e){l.textContent=e.message;}}
 
 db.auth.getSession().then(async({data})=>{
  if(data.session)await verificarAdmin();
@@ -838,14 +877,14 @@ async function nrCarregar(){
  nrEl('nrTarMsg').textContent='Carregando tarifas...';
  try{const {data,error}=await db.from('nerocar_tarifas').select('*').order('vehicle_type');if(error)throw error;
  nrEl('nrTarifas').innerHTML=data.map(t=>`<form class="queue-card" data-tipo="${escapar(t.vehicle_type)}"><h3>${t.vehicle_type==='carro'?'Carro':'Moto'}</h3>${Object.entries(nrCampos).map(([k,v])=>`<label>${v}<input name="${k}" type="number" required min="0" max="99999999.99" step="0.01" value="${escapar(t[k])}"></label>`).join('')}<button class="primary">SALVAR TARIFAS</button></form>`).join('');
- nrEl('nrTarifas').querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!confirm('Salvar tarifas de '+f.dataset.tipo+'?'))return;const b=f.querySelector('button');b.disabled=true;try{const dados=Object.fromEntries(Object.keys(nrCampos).map(k=>[k,Number(f.elements[k].value)]));dados.updated_at=new Date().toISOString();const {error}=await db.from('nerocar_tarifas').update(dados).eq('vehicle_type',f.dataset.tipo).select('vehicle_type').single();if(error)throw error;nrEl('nrTarMsg').textContent='Tarifas salvas com sucesso.';}catch(e){nrEl('nrTarMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}});nrEl('nrTarMsg').textContent=data.length?'':'Nenhuma tarifa encontrada.';
+ nrEl('nrTarifas').querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!admPode('tarifas',true))return;if(!confirm('Salvar tarifas de '+f.dataset.tipo+'?'))return;const b=f.querySelector('button');b.disabled=true;try{const dados=Object.fromEntries(Object.keys(nrCampos).map(k=>[k,Number(f.elements[k].value)]));dados.updated_at=new Date().toISOString();const {error}=await db.from('nerocar_tarifas').update(dados).eq('vehicle_type',f.dataset.tipo).select('vehicle_type').single();if(error)throw error;nrEl('nrTarMsg').textContent='Tarifas salvas com sucesso.';}catch(e){nrEl('nrTarMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}});nrEl('nrTarMsg').textContent=data.length?'':'Nenhuma tarifa encontrada.';
  }catch(e){nrEl('nrTarMsg').textContent='Erro: '+e.message;}await nrListar();if(nrMap)setTimeout(()=>nrMap.invalidateSize(),100);
 }
 function nrMapaAbrir(){const key=nrEl('nrKey').value.trim();if(!key||!window.L){nrEl('nrMapMsg').textContent='Informe a chave Geoapify e confira a conexão.';return;}if(!nrMap){nrMap=L.map('nrMapa').setView([-16.406,-49.222],13);nrMap.on('click',e=>{const f=nrEl('nrForm');f.elements.latitude.value=e.latlng.lat.toFixed(7);f.elements.longitude.value=e.latlng.lng.toFixed(7);nrDesenhar();});}if(nrTiles)nrTiles.remove();nrTiles=L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(key),{attribution:'© OpenStreetMap contributors | © Geoapify',maxZoom:20}).addTo(nrMap);nrTiles.on('tileerror',()=>nrEl('nrMapMsg').textContent='Falha ao carregar mapa. Confira chave e restrições Geoapify.');nrEl('nrMapMsg').textContent='Clique no mapa para selecionar o centro da região.';nrMap.invalidateSize();nrDesenhar();}
 function nrDesenhar(){if(!nrMap)return;const f=nrEl('nrForm').elements;if(nrCircle){nrCircle.remove();nrCircle=null;}if(!f.latitude.value||!f.longitude.value)return;const a=Number(f.latitude.value),b=Number(f.longitude.value),r=Number(f.raio_metros.value);if(Math.abs(a)>90||Math.abs(b)>180||r<=0)return;nrCircle=L.circle([a,b],{radius:r,color:'#eab308'}).addTo(nrMap);}
 function nrLimpar(){nrEdit=null;nrEl('nrForm').reset();nrEl('nrTitulo').textContent='Nova região';nrDesenhar();}
-async function nrListar(){try{const {data,error}=await db.from('nerocar_regioes_especiais').select('*').order('created_at',{ascending:false});if(error)throw error;nrRows=data;const l=nrEl('nrRegioes');l.innerHTML=data.map((r,i)=>`<article class="queue-card"><h3>${escapar(r.nome)}</h3><p>${r.ativo?'Ativa':'Desativada'} • ${escapar(r.tipo)} • ${r.raio_metros} m</p><p>Carro: ${escapar(r.valor_km_carro??'Padrão')} | Moto: ${escapar(r.valor_km_moto??'Padrão')}</p><p>${escapar(r.aviso_motorista||'')}</p><button class="primary" data-ed="${i}">Editar</button><button class="neutral" data-toggle="${i}">${r.ativo?'Desativar':'Ativar'}</button><button class="reject" data-del="${i}">Excluir</button></article>`).join('')||'<p class="small">Nenhuma região cadastrada.</p>';l.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const r=nrRows[Number(b.dataset.ed)];nrEdit=r.id;const f=nrEl('nrForm');Object.keys(r).forEach(k=>{if(f.elements[k]){if(k==='ativo')f.elements[k].checked=r[k];else f.elements[k].value=r[k]??'';}});nrEl('nrTitulo').textContent='Editar região';nrDesenhar();if(nrMap)nrMap.setView([r.latitude,r.longitude],15);f.scrollIntoView({behavior:'smooth'});});for(const [attr,del] of [['toggle',false],['del',true]])l.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=async()=>{const r=nrRows[Number(b.dataset[attr])];if(!confirm(del?'Excluir definitivamente esta região?':'Alterar situação desta região?'))return;b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=del?q.delete():q.update({ativo:!r.ativo});const {error}=await q.eq('id',r.id).select('id').single();if(error)throw error;if(nrEdit===r.id)nrLimpar();await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;b.disabled=false;}});}catch(e){nrEl('nrRegioes').textContent='Erro: '+e.message;}}
-nrEl('nrForm').addEventListener('input',nrDesenhar);nrEl('nrForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');const d=Object.fromEntries(new FormData(f));d.ativo=f.elements.ativo.checked;for(const k of ['latitude','longitude','raio_metros','valor_km_carro','valor_km_moto'])d[k]=d[k]===''?null:Number(d[k]);d.nome=d.nome.trim();if(!d.nome)return; b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=nrEdit?q.update(d).eq('id',nrEdit):q.insert(d);const {error}=await q.select('id').single();if(error)throw error;nrLimpar();nrEl('nrRegMsg').textContent='Região salva.';await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}};
+async function nrListar(){try{const {data,error}=await db.from('nerocar_regioes_especiais').select('*').order('created_at',{ascending:false});if(error)throw error;nrRows=data;const l=nrEl('nrRegioes');l.innerHTML=data.map((r,i)=>`<article class="queue-card"><h3>${escapar(r.nome)}</h3><p>${r.ativo?'Ativa':'Desativada'} • ${escapar(r.tipo)} • ${r.raio_metros} m</p><p>Carro: ${escapar(r.valor_km_carro??'Padrão')} | Moto: ${escapar(r.valor_km_moto??'Padrão')}</p><p>${escapar(r.aviso_motorista||'')}</p><button class="primary" data-ed="${i}">Editar</button><button class="neutral" data-toggle="${i}">${r.ativo?'Desativar':'Ativar'}</button><button class="reject" data-del="${i}">Excluir</button></article>`).join('')||'<p class="small">Nenhuma região cadastrada.</p>';l.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const r=nrRows[Number(b.dataset.ed)];nrEdit=r.id;const f=nrEl('nrForm');Object.keys(r).forEach(k=>{if(f.elements[k]){if(k==='ativo')f.elements[k].checked=r[k];else f.elements[k].value=r[k]??'';}});nrEl('nrTitulo').textContent='Editar região';nrDesenhar();if(nrMap)nrMap.setView([r.latitude,r.longitude],15);f.scrollIntoView({behavior:'smooth'});});for(const [attr,del] of [['toggle',false],['del',true]])l.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=async()=>{if(!admPode('tarifas',true))return;const r=nrRows[Number(b.dataset[attr])];if(!confirm(del?'Excluir definitivamente esta região?':'Alterar situação desta região?'))return;b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=del?q.delete():q.update({ativo:!r.ativo});const {error}=await q.eq('id',r.id).select('id').single();if(error)throw error;if(nrEdit===r.id)nrLimpar();await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;b.disabled=false;}});}catch(e){nrEl('nrRegioes').textContent='Erro: '+e.message;}}
+nrEl('nrForm').addEventListener('input',nrDesenhar);nrEl('nrForm').onsubmit=async e=>{e.preventDefault();if(!admPode('tarifas',true))return;const f=e.currentTarget,b=f.querySelector('[type=submit]');const d=Object.fromEntries(new FormData(f));d.ativo=f.elements.ativo.checked;for(const k of ['latitude','longitude','raio_metros','valor_km_carro','valor_km_moto'])d[k]=d[k]===''?null:Number(d[k]);d.nome=d.nome.trim();if(!d.nome)return; b.disabled=true;try{let q=db.from('nerocar_regioes_especiais');q=nrEdit?q.update(d).eq('id',nrEdit):q.insert(d);const {error}=await q.select('id').single();if(error)throw error;nrLimpar();nrEl('nrRegMsg').textContent='Região salva.';await nrListar();}catch(e){nrEl('nrRegMsg').textContent='Erro: '+e.message;}finally{b.disabled=false;}};
 </script>
 </body>
 </html>
