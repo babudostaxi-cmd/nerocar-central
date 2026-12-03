@@ -65,6 +65,17 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>#categoriaTarifas label{display:block;margin-top:10px}#categoriaTarifas select,#categoriaTarifas textarea{width:100%;padding:12px;background:#0e131c;color:white;border:1px solid #394354;border-radius:11px;font:inherit}#nrMapa{height:340px;border-radius:12px;background:#202938}#categoriaTarifas .nrGrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#categoriaTarifas input[type=checkbox]{width:auto} </style>
+<style>
+.audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.audit-grid label{display:block;color:var(--muted);font-size:13px}
+.audit-grid select{width:100%;padding:13px;margin:8px 0;background:#0e131c;color:white;border:1px solid #394354;border-radius:11px;font:inherit}
+.audit-stat{background:#0e141e;border:1px solid var(--line);border-radius:14px;padding:16px}
+.audit-stat strong{display:block;color:var(--gold);font-size:28px;margin-top:6px}
+.audit-record{overflow-wrap:anywhere;border-left:4px solid var(--gold)}
+.audit-record h3{margin:4px 0 10px}
+.audit-record pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:#0e131c;padding:12px;border-radius:10px}
+.audit-record summary{cursor:pointer;color:var(--gold)}
+</style>
 </head>
 <body>
 <div class="container">
@@ -103,8 +114,23 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('reportes')"><span class="category-icon">🛡️</span><strong>CENTRAL DE REPORTES <span id="nrReportesBadge" class="tab-count">—</span></strong><span>Caixa de entrada de reportes dos passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('tarifas')"><span class="category-icon">📍</span><strong>TARIFAS E REGIÕES</strong><span>Configurar preços e áreas especiais</span></button>
     <button id="admMenu" class="category-btn hidden" onclick="abrirCategoria('administradores')"><span class="category-icon">🔐</span><strong>GERENCIAR ADMINISTRADORES</strong><span>Contas, senhas e permissões</span></button>
+    <button class="category-btn hidden" onclick="abrirCategoria('auditoria')"><span class="category-icon">🛡️</span><strong>AUDITORIA ADMINISTRATIVA</strong><span>Histórico de ações • Exclusivo SUPER ADM</span></button>
   </div>
 </div>
+<section id="categoriaAuditoria" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Auditoria administrativa</h2><button class="primary" onclick="auditCarregar(0)">↻ Atualizar</button></div>
+<p class="small">Acesso exclusivo do SUPER ADM. Horários de Goiás. Os registros representam eventos, não necessariamente operações únicas.</p>
+<div class="audit-grid"><div class="audit-stat">Registros no filtro<strong id="auditTotal">—</strong></div><div class="audit-stat">Registros de hoje<strong id="auditHoje">—</strong></div></div>
+<form id="auditForm" class="queue-card"><h3>Filtros de pesquisa</h3><div class="audit-grid">
+<label>Administrador<select id="auditAdmin"><option value="">Todos</option></select></label>
+<label>Categoria<select id="auditCategoria"><option value="">Todas</option></select></label>
+<label>Ação<select id="auditAcao"><option value="">Todas</option></select></label>
+<label>Data inicial<input id="auditInicio" type="date"></label>
+<label>Data final<input id="auditFim" type="date"></label>
+</div><button class="primary" type="submit">Pesquisar registros</button><button class="neutral" type="button" onclick="auditLimparFiltros()">Limpar filtros</button></form>
+<p id="auditMsg" class="small" role="status"></p><div id="auditLista"></div>
+<div class="top"><button id="auditAnterior" class="neutral" onclick="auditPagina(-1)" disabled>← Anterior</button><span id="auditPaginaInfo" class="small"></span><button id="auditProxima" class="neutral" onclick="auditPagina(1)" disabled>Próxima →</button></div>
+</div></section>
 <section id="categoriaAdministradores" class="hidden"><div class="card"><div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Gerenciar administradores</h2><button class="primary" onclick="admListar()">Atualizar</button></div><form id="admCadastro"><h3>Novo administrador</h3><input name="nome" placeholder="Nome completo" minlength="3" maxlength="150" required><input name="email" type="email" placeholder="E-mail" required><div id="admPermCadastro" class="adm-perms"></div><p class="small">A senha provisória será gerada automaticamente.</p><button class="primary">Cadastrar administrador</button></form><p id="admMsg" role="status"></p><div id="admCred" class="hidden"><pre id="admCredTexto" class="adm-secret"></pre><button class="primary" onclick="admCopiar()">Copiar credenciais</button><button class="neutral" onclick="admLimparCred()">Ocultar credenciais</button></div><h3>Administradores cadastrados</h3><div id="admLista"></div></div></section>
 <section id="categoriaClientes" class="hidden"><div class="card">
   <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Clientes da Nerocar</h2><button class="primary" onclick="carregarClientes()">↻ Atualizar</button></div>
@@ -535,9 +561,10 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  if(!admPode(categoria))return;
+ auditEncerrar();
  admLimparCred();
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -551,12 +578,14 @@ function abrirCategoria(categoria){
  if(categoria==='tarifas')nrCarregar();
  if(categoria==='reportes')nrReportesCarregar();
  if(categoria==='administradores')admListar();
+ if(categoria==='auditoria')auditAbrir();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
+ auditEncerrar();
  admLimparCred();
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -807,6 +836,7 @@ async function publicarMarketing(event){
  finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
+ auditEncerrar();
  admLimparCred();pararMonitoramento();
  nrReportesParar();
  await db.auth.signOut();
@@ -846,12 +876,12 @@ async function nrReportesAlterar(id,status){if(!admPode("reportes",true)||!nrRep
 let admPerfil=null,admOcupado=false;
 const admCategorias={clientes:'Clientes',motoristas:'Motoristas',fila:'Fila de espera',cobrancas:'Cobranças',historico:'Histórico',monitoramento:'Monitoramento',marketing:'Marketing',tarifas:'Tarifas e regiões',reportes:'Reportes'};
 const admE=id=>document.getElementById(id);
-function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
+function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
 async function admChamar(acao,body={}){const {data,error}=await db.functions.invoke('gerenciar-administradores',{body:{...body,acao}});if(error){let msg=error.message;try{const r=await error.context.json();msg=r.message||msg;}catch{}throw new Error(msg);}if(data?.success!==true)throw new Error(data?.message||'Operação não confirmada.');return data;}
 function admMostrarPainel(){admE('admSenha').classList.add('hidden');admE('painel').classList.remove('hidden');voltarCategorias();for(const b of document.querySelectorAll('#menuCategorias .category-btn')){const c=b.getAttribute('onclick').match(/'([^']+)'/)?.[1];b.classList.toggle('hidden',!admPode(c));}if(admPode('reportes'))nrReportesIniciar();else nrReportesParar();admAplicarLeitura();}
 function admAplicarLeitura(){if(!admPerfil)return;const map={clientes:'#listaClientes button',motoristas:'#listaCarros button,#listaMotos button',cobrancas:'#listaCobrancas button',marketing:'#formMarketing,#listaMarketing button',tarifas:'#nrForm,#nrTarifas button,#nrRegioes button'};for(const [c,sel] of Object.entries(map))for(const el of document.querySelectorAll(sel)){el.classList.toggle('hidden',!admPode(c,true));}document.querySelectorAll('#listaClientes .delete,#listaCarros .delete,#listaMotos .delete').forEach(e=>e.classList.toggle('hidden',admPerfil.nivel!=='super_admin'));document.querySelectorAll('#nrTarifas input').forEach(e=>e.readOnly=!admPode('tarifas',true));}
 new MutationObserver(admAplicarLeitura).observe(admE('painel'),{childList:true,subtree:true});
-function admAbrirSenha(){if(!admPerfil)return;nrReportesParar();pararMonitoramento();admLimparCred();admE('painel').classList.add('hidden');admE('admSenha').classList.remove('hidden');admE('admSenhaForm').reset();admE('admSenhaMsg').textContent='';admE('admSenhaInfo').textContent=admPerfil.alterar_senha?'Troque a senha provisória para liberar o painel.':'Escolha uma nova senha.';admE('admSenhaVoltar').classList.toggle('hidden',!!admPerfil.alterar_senha);}
+function admAbrirSenha(){if(!admPerfil)return;auditEncerrar();nrReportesParar();pararMonitoramento();admLimparCred();admE('painel').classList.add('hidden');admE('admSenha').classList.remove('hidden');admE('admSenhaForm').reset();admE('admSenhaMsg').textContent='';admE('admSenhaInfo').textContent=admPerfil.alterar_senha?'Troque a senha provisória para liberar o painel.':'Escolha uma nova senha.';admE('admSenhaVoltar').classList.toggle('hidden',!!admPerfil.alterar_senha);}
 function admVoltarSenha(){if(!admPerfil?.alterar_senha){admE('admSenhaForm').reset();admMostrarPainel();}}
 admE('admSenhaForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await admChamar('alterar_senha',{senha_atual:f.elements.atual.value,nova_senha:f.elements.nova.value,confirmar_senha:f.elements.confirmar.value});f.reset();alert('Senha alterada. Entre novamente.');await sair();}catch(err){admE('admSenhaMsg').textContent=err.message;}finally{b.disabled=false;}};
 function admPerms(el,p={}){el.replaceChildren();for(const [k,n] of Object.entries(admCategorias)){const l=document.createElement('label');l.textContent=n;const sel=document.createElement('select');sel.dataset.perm=k;for(const [v,t] of [['none','Sem acesso'],['read','Somente visualizar'],['manage','Gerenciar']])sel.add(new Option(t,v));sel.value=['none','read','manage'].includes(p[k])?p[k]:'none';l.append(sel);el.append(l);}}
@@ -863,6 +893,66 @@ async function admOperar(acao,body,btn,callback){if(!admPode('administradores')|
 admPerms(admE('admPermCadastro'));
 admE('admCadastro').onsubmit=e=>{e.preventDefault();const f=e.currentTarget;admLimparCred();admOperar('cadastrar',{nome:f.elements.nome.value,email:f.elements.email.value,permissoes:admLer(admE('admPermCadastro'))},f.querySelector('button'),r=>{admCredenciais(r.administrador.email,r.administrador.senha_provisoria);f.reset();admPerms(admE('admPermCadastro'));});};
 async function admListar(){if(!admPode('administradores'))return;const l=admE('admLista');l.textContent='Carregando...';try{const r=await admChamar('listar');l.replaceChildren();for(const a of r.administradores){const card=document.createElement('article');card.className='queue-card';const h=document.createElement('h3');h.textContent=a.nome||a.email;card.append(h);const p=document.createElement('p');p.textContent=a.email+' • '+(a.nivel==='super_admin'?'SUPER ADM':'ADM AUXILIAR')+' • '+(a.ativo?'Ativo':'Suspenso')+(a.alterar_senha?' • Senha provisória':'');card.append(p);const u=document.createElement('p');u.className='small';u.textContent='Último acesso: '+(a.ultimo_acesso?new Date(a.ultimo_acesso).toLocaleString('pt-BR'):'—');card.append(u);if(a.nivel==='auxiliar'){const perms=document.createElement('div');perms.className='adm-perms';admPerms(perms,a.permissoes);card.append(perms);for(const [acao,txt] of [['editar_permissoes','Salvar permissões'],[a.ativo?'suspender':'reativar',a.ativo?'Suspender':'Reativar'],['redefinir_senha','Redefinir senha']]){const b=document.createElement('button');b.className=acao==='editar_permissoes'?'primary':'neutral';b.textContent=txt;b.onclick=()=>{if(!confirm(txt+' para '+a.email+'?'))return;admLimparCred();admOperar(acao,{user_id:a.user_id,permissoes:admLer(perms)},b,r=>{if(r.senha_provisoria)admCredenciais(a.email,r.senha_provisoria);});};card.append(b);}}l.append(card);}}catch(e){l.textContent=e.message;}}
+
+
+const auditE=id=>document.getElementById(id);
+const auditCategorias={...admCategorias,administradores:'Administradores'};
+const auditAcoes={
+ cadastro:'Cadastro',atualizacao:'Atualização',exclusao:'Exclusão de dados',
+ motorista_aprovado:'Motorista aprovado',motorista_reprovado:'Motorista reprovado',motorista_pendente:'Motorista pendente',
+ cadastro_motorista_editado:'Cadastro de motorista editado',cliente_bloqueado:'Cliente bloqueado',cliente_desbloqueado:'Cliente desbloqueado',
+ pagamento_confirmado:'Pagamento confirmado',status_reporte_alterado:'Status de reporte alterado',
+ administrador_cadastrado:'Administrador cadastrado',permissoes_alteradas:'Permissões alteradas',administrador_suspenso:'Administrador suspenso',administrador_reativado:'Administrador reativado',senha_redefinida:'Senha redefinida',senha_alterada:'Senha alterada',
+ cliente_excluido:'Cliente excluído',falha_exclusao_cliente:'Falha na exclusão de cliente',motorista_excluido:'Motorista excluído',falha_exclusao_motorista:'Falha na exclusão de motorista',exclusao_parcial_motorista:'Exclusão parcial de motorista',
+ campanha_envio_iniciado:'Envio de campanha iniciado',campanha_enviada:'Campanha enviada',campanha_envio_parcial:'Envio parcial de campanha',campanha_envio_falhou:'Envio de campanha falhou',campanha_sem_destinatarios:'Campanha sem destinatários',falha_envio_campanha:'Falha no envio da campanha'
+};
+let auditGeracao=0,auditOffset=0,auditTotal=0,auditFiltros=null;
+const auditLimite=100;
+function auditAtivo(){return admPode('auditoria')&&!auditE('painel').classList.contains('hidden')&&!auditE('categoriaAuditoria').classList.contains('hidden');}
+function auditEncerrar(){auditGeracao++;auditFiltros=null;auditE('auditLista').replaceChildren();auditE('auditTotal').textContent='—';auditE('auditHoje').textContent='—';auditE('auditMsg').textContent='';auditE('auditPaginaInfo').textContent='';auditE('auditAnterior').disabled=true;auditE('auditProxima').disabled=true;auditE('auditForm').reset();auditE('auditAdmin').replaceChildren(new Option('Todos',''));}
+function auditOpcao(el,v,t){if(v&&![...el.options].some(o=>o.value===v))el.add(new Option(t||v,v));}
+for(const [v,t] of Object.entries(auditCategorias))auditOpcao(auditE('auditCategoria'),v,t);
+for(const [v,t] of Object.entries(auditAcoes))auditOpcao(auditE('auditAcao'),v,t);
+function auditAbrir(){if(!auditAtivo())return;auditCarregar(0);const g=auditGeracao;admChamar('listar').then(r=>{if(g!==auditGeracao||!auditAtivo())return;for(const a of r.administradores||[])auditOpcao(auditE('auditAdmin'),a.user_id,a.nome||a.email||a.user_id);}).catch(()=>{});}
+function auditLimparFiltros(){auditE('auditForm').reset();auditCarregar(0);}
+auditE('auditForm').onsubmit=e=>{e.preventDefault();auditCarregar(0);};
+function auditPagina(n){if(auditFiltros)auditCarregar(Math.max(0,auditOffset+n*auditLimite),true);}
+async function auditCarregar(offset=0,manter=false){
+ if(!auditAtivo())return;
+ const g=++auditGeracao;
+ const lista=auditE('auditLista'),msg=auditE('auditMsg');
+ lista.replaceChildren();msg.textContent='Consultando auditoria...';
+ auditE('auditAnterior').disabled=true;auditE('auditProxima').disabled=true;
+ auditE('auditTotal').textContent='—';auditE('auditHoje').textContent='—';auditE('auditPaginaInfo').textContent='';
+ try{
+  const inicio=auditE('auditInicio').value,fim=auditE('auditFim').value;
+  if(!manter&&inicio&&fim&&inicio>fim)throw new Error('Informe um período válido.');
+  const filtros=manter&&auditFiltros?auditFiltros:{p_admin_id:auditE('auditAdmin').value||null,p_categoria:auditE('auditCategoria').value||null,p_acao:auditE('auditAcao').value||null,p_data_inicio:inicio?inicio+'T00:00:00-03:00':null,p_data_fim:fim?deslocarDia(fim,1)+'T00:00:00-03:00':null};
+  const hoje=diaGoias(Date.now());
+  const [r,h]=await Promise.all([db.rpc('admin_listar_auditoria',{...filtros,p_limite:auditLimite,p_offset:offset}),db.rpc('admin_listar_auditoria',{p_data_inicio:hoje+'T00:00:00-03:00',p_data_fim:deslocarDia(hoje,1)+'T00:00:00-03:00',p_limite:1})]);
+  if(g!==auditGeracao||!auditAtivo())return;
+  if(r.error)throw r.error;
+  if(r.data?.success!==true||!Array.isArray(r.data.registros))throw new Error('Resposta de auditoria inválida.');
+  auditFiltros=filtros;auditOffset=offset;auditTotal=Number(r.data.total)||0;
+  auditE('auditTotal').textContent=auditTotal.toLocaleString('pt-BR');
+  auditE('auditHoje').textContent=!h.error&&h.data?.success===true?Number(h.data.total).toLocaleString('pt-BR'):'—';
+  for(const a of r.data.registros){
+   auditOpcao(auditE('auditAdmin'),a.admin_user_id,a.admin_nome||a.admin_user_id);
+   auditOpcao(auditE('auditAcao'),a.acao,auditAcoes[a.acao]||a.acao);
+   const card=document.createElement('article');card.className='queue-card audit-record';
+   const resultado=a.detalhes?.resultado;
+   const status={sucesso:'Sucesso',erro:'Falha',parcial:'Parcial',em_andamento:'Em andamento',sem_destinatarios:'Sem destinatários'}[resultado];
+   const titulo=document.createElement('h3');titulo.textContent=auditAcoes[a.acao]||String(a.acao||'').replace(/_/g,' ');card.append(titulo);
+   if(status){const st=document.createElement('div');st.className='status '+(resultado==='erro'?'reprovado':resultado==='sucesso'?'aprovado':'pendente');st.textContent=status;card.append(st);}
+   const info=document.createElement('p');info.className='small';info.textContent=(a.admin_nome||a.admin_user_id||'—')+' • '+(auditCategorias[a.categoria]||a.categoria)+' • '+new Date(a.criado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});card.append(info);
+   const det=document.createElement('details'),sum=document.createElement('summary'),pre=document.createElement('pre');sum.textContent='Ver detalhes da operação';pre.textContent=JSON.stringify({registro:a.registro_id,administrador_id:a.admin_user_id,evento_id:a.id,detalhes:a.detalhes},null,2);det.append(sum,pre);card.append(det);lista.append(card);
+  }
+  if(!r.data.registros.length){const el=document.createElement('div');el.className='empty-state';el.textContent='Nenhum registro encontrado neste filtro.';lista.append(el);}
+  auditE('auditPaginaInfo').textContent=auditTotal?`${offset+1}–${offset+r.data.registros.length} de ${auditTotal}`:'0 registros';
+  auditE('auditAnterior').disabled=offset===0;auditE('auditProxima').disabled=offset+auditLimite>=auditTotal;
+  msg.textContent='Consulta atualizada.'+(h.error?' Contador de hoje indisponível.':'');
+ }catch(e){if(g!==auditGeracao||!auditAtivo())return;msg.textContent='Erro ao consultar auditoria: '+e.message;}
+}
 
 db.auth.getSession().then(async({data})=>{
  if(data.session)await verificarAdmin();
