@@ -97,6 +97,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
     <button class="category-btn" onclick="abrirCategoria('monitoramento')"><span class="category-icon">📡</span><strong>MONITORAMENTO</strong><span>Acompanhar corridas em andamento</span></button>
     <button class="category-btn" onclick="abrirCategoria('marketing')"><span class="category-icon">📣</span><strong>MARKETING</strong><span>Promoções e comunicados aos clientes</span></button>
+    <button class="category-btn" onclick="abrirCategoria('reportes')"><span class="category-icon">🛡️</span><strong>CENTRAL DE REPORTES <span id="nrReportesBadge" class="tab-count">—</span></strong><span>Caixa de entrada de reportes dos passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('tarifas')"><span class="category-icon">📍</span><strong>TARIFAS E REGIÕES</strong><span>Configurar preços e áreas especiais</span></button>
   </div>
 </div>
@@ -147,6 +148,13 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <button id="btnPublicarMarketing" class="primary" type="submit">PUBLICAR CAMPANHA</button>
 </form><p id="mensagemMarketing" role="status" style="white-space:pre-wrap"></p>
 <h2>Histórico de campanhas</h2><div id="listaMarketing"></div>
+</div></section>
+<section id="categoriaReportes" class="hidden"><div class="card">
+<div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Central de Reportes</h2><button class="primary" onclick="nrReportesCarregar()">↻ Atualizar</button></div>
+<p class="small">Relatos confidenciais de passageiros. Prioridade alta indica necessidade de análise, não comprovação da denúncia.</p>
+<div id="nrReportesResumo" class="summary-card">Carregando...</div>
+<label for="nrReportesFiltro">Filtrar por status</label><select id="nrReportesFiltro" onchange="nrReportesRender()" style="width:100%;padding:12px;background:#0e131c;color:white;border:1px solid #394354;border-radius:11px;margin:8px 0"><option value="todos">Todos</option><option value="nao_lido">Não lidos</option><option value="em_analise">Em análise</option><option value="resolvido">Resolvidos</option></select>
+<p id="nrReportesMsg" class="small" role="status"></p><div id="nrReportesLista"></div>
 </div></section>
 <section id="categoriaTarifas" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Tarifas e regiões</h2><button class="primary" onclick="nrCarregar()">Atualizar</button></div>
@@ -209,6 +217,7 @@ async function verificarAdmin(){
  }
  document.getElementById("login").classList.add("hidden");
  document.getElementById("painel").classList.remove("hidden");
+ nrReportesIniciar();
 }
 
 
@@ -526,7 +535,7 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -538,11 +547,12 @@ function abrirCategoria(categoria){
  if(categoria==='monitoramento')iniciarMonitoramento();
  if(categoria==='marketing')carregarMarketing();
  if(categoria==='tarifas')nrCarregar();
+ if(categoria==='reportes')nrReportesCarregar();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -783,9 +793,39 @@ async function publicarMarketing(event){
  finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
+ nrReportesParar();
  await db.auth.signOut();
  location.reload();
 }
+
+
+let nrReportesDados=[],nrReportesTimer=null,nrReportesOcupado=false,nrReportesSalvando=false,nrReportesAtivo=false,nrReportesGeracao=0;
+const nrReportesEl=id=>document.getElementById(id);
+const nrReportesStatus={nao_lido:'Não lido',em_analise:'Em análise',resolvido:'Resolvido'};
+function nrReportesData(v){return v?new Date(v).toLocaleString('pt-BR'):'—';}
+function nrReportesIniciar(){nrReportesAtivo=true;nrReportesCarregar();if(!nrReportesTimer)nrReportesTimer=setInterval(nrReportesCarregar,15000);}
+function nrReportesParar(){nrReportesAtivo=false;nrReportesGeracao++;clearInterval(nrReportesTimer);nrReportesTimer=null;nrReportesDados=[];nrReportesEl('nrReportesLista').replaceChildren();nrReportesEl('nrReportesBadge').textContent='—';nrReportesEl('nrReportesResumo').textContent='';nrReportesEl('nrReportesMsg').textContent='';}
+async function nrReportesCarregar(){
+ if(!nrReportesAtivo||nrReportesOcupado||nrReportesSalvando)return;
+ nrReportesOcupado=true;const g=nrReportesGeracao;
+ try{const {data,error}=await db.rpc('admin_listar_reportes');if(error)throw error;if(!Array.isArray(data))throw new Error('Resposta inválida.');if(g!==nrReportesGeracao)return;nrReportesDados=data;nrReportesRender();nrReportesEl('nrReportesMsg').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR');}
+ catch(e){if(g!==nrReportesGeracao)return;nrReportesDados=[];nrReportesEl('nrReportesLista').replaceChildren();nrReportesEl('nrReportesResumo').textContent='Consulta indisponível';nrReportesEl('nrReportesBadge').textContent='—';nrReportesEl('nrReportesMsg').textContent='Erro ao consultar: '+e.message;}
+ finally{nrReportesOcupado=false;}
+}
+function nrReportesRender(){
+ const dados=nrReportesDados,cont=s=>dados.filter(r=>r.status===s).length;
+ nrReportesEl('nrReportesBadge').textContent=cont('nao_lido');
+ nrReportesEl('nrReportesResumo').textContent=`Não lidos: ${cont('nao_lido')} | Em análise: ${cont('em_analise')} | Resolvidos: ${cont('resolvido')}`;
+ const filtro=nrReportesEl('nrReportesFiltro').value,lista=nrReportesEl('nrReportesLista');lista.replaceChildren();
+ const rows=dados.filter(r=>filtro==='todos'||r.status===filtro);
+ if(!rows.length){const d=document.createElement('div');d.className='empty-state';d.textContent='Nenhum reporte neste filtro.';lista.append(d);return;}
+ for(const r of rows){const card=document.createElement('article');card.className='queue-card';if(r.prioridade==='alta')card.style.borderLeft='4px solid #ff6969';
+ const h=document.createElement('h3');h.textContent=r.motivo;card.append(h);
+ const p=document.createElement('p');p.className=r.prioridade==='alta'?'reprovado':'small';p.textContent=(r.prioridade==='alta'?'PRIORIDADE ALTA':'Prioridade normal')+' • '+(nrReportesStatus[r.status]||r.status);card.append(p);
+ for(const [k,v] of [['Recebido',nrReportesData(r.criado_em)],['Passageiro',r.passageiro_nome],['Motorista',r.motorista_nome],['Veículo',[r.veiculo_modelo,r.veiculo_cor,r.veiculo_placa].filter(Boolean).join(' • ')],['Corrida',r.corrida_id],['Data da corrida',nrReportesData(r.data_corrida)],['Origem',r.origem],['Destino',r.destino],['Descrição do ocorrido',r.descricao]]){const line=document.createElement('p');line.style.whiteSpace='pre-wrap';line.style.overflowWrap='anywhere';const label=document.createElement('strong');label.textContent=k+': ';line.append(label,document.createTextNode(v||'—'));card.append(line);}
+ for(const [st,txt] of [['nao_lido','Marcar como não lido'],['em_analise','Em análise'],['resolvido','Resolver']]){if(st===r.status)continue;const b=document.createElement('button');b.className=st==='resolvido'?'success':'neutral';b.textContent=txt;b.disabled=nrReportesSalvando;b.onclick=()=>nrReportesAlterar(r.id,st);card.append(b);}lista.append(card);}
+}
+async function nrReportesAlterar(id,status){if(!nrReportesAtivo||nrReportesSalvando||nrReportesOcupado)return;nrReportesSalvando=true;const g=nrReportesGeracao;nrReportesRender();try{const {data,error}=await db.rpc('admin_atualizar_reporte',{p_reporte_id:id,p_status:status});if(error)throw error;if(data?.success!==true)throw new Error('Alteração não confirmada.');if(g!==nrReportesGeracao)return;nrReportesDados=nrReportesDados.map(r=>r.id===id?{...r,status}:r);nrReportesEl('nrReportesMsg').textContent='Status atualizado.';}catch(e){if(g===nrReportesGeracao)nrReportesEl('nrReportesMsg').textContent='Erro ao atualizar: '+e.message;}finally{nrReportesSalvando=false;if(g===nrReportesGeracao)nrReportesRender();}}
 
 db.auth.getSession().then(async({data})=>{
  if(data.session)await verificarAdmin();
