@@ -2517,17 +2517,18 @@ const labels={pending:'Buscando motorista',accepted:'Aceito',awaiting_confirmati
 let incoming=null, actionBusy=false, clockBase=0, clockAt=0, lastSound=0, incomingOwner='';
 const panel=el('nrRepReceber');
 function remaining(){return incoming?Math.max(0,Math.ceil((Date.parse(incoming.prazo_aceite_em)-clockBase-(performance.now()-clockAt))/1000)):0;}
-function copyText(){const t=el('nrRepMensagem');if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(t.value);t.focus();t.select();if(!document.execCommand('copy'))throw Error('Selecione e copie a mensagem manualmente.');return Promise.resolve();}
+async function copyText(){const t=el('nrRepMensagem');if(!t.value)throw Error('Mensagem indisponível.');try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(t.value);return;}}catch(e){}const previous=document.activeElement;try{t.focus();t.select();t.setSelectionRange(0,t.value.length);if(!document.execCommand('copy'))throw Error('Selecione e copie a mensagem manualmente.');}finally{if(previous&&previous!==t)previous.focus();}}
 function groupUrl(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='chat.whatsapp.com'?u.href:'';}catch(e){return '';}}
 async function openRepasseGroup(url){
- const safe=groupUrl(url);if(!safe)throw Error('Link do grupo indisponível.');
  const message=el('nrRepMensagem').value;
+ let copied=false;try{await copyText();copied=true;mostrarNotificacao('MENSAGEM COPIADA','Cole a mensagem no grupo do WhatsApp.','sucesso');}catch(e){el('nrRepAcaoEstado').textContent='Não foi possível copiar automaticamente. Use COPIAR MENSAGEM.';}
+ const safe=groupUrl(url);if(!safe)throw Error((copied?'Mensagem copiada. ':'')+'Link do grupo indisponível.');
  for(const bridge of [window.AppInventor,window.Kodular]){
   if(bridge&&typeof bridge.setWebViewString==='function'){
-   try{bridge.setWebViewString('NEROCAR_WHATSAPP:'+JSON.stringify({url:safe,mensagem:message}));el('nrRepAcaoEstado').textContent='Abertura solicitada ao aplicativo. Cole a mensagem no grupo.';return;}catch(e){console.warn('Ponte WhatsApp:',e);}
+   try{bridge.setWebViewString('NEROCAR_WHATSAPP:'+JSON.stringify({url:safe,mensagem:message}));el('nrRepAcaoEstado').textContent=copied?'Mensagem copiada. Cole no grupo.':'Use COPIAR MENSAGEM se a cópia automática falhar.';return;}catch(e){console.warn('Ponte WhatsApp:',e);}
   }
  }
- try{await copyText();el('nrRepAcaoEstado').textContent='Mensagem copiada. Cole no grupo.';}catch(e){el('nrRepAcaoEstado').textContent='Copie a mensagem pelo botão.';}
+ el('nrRepAcaoEstado').textContent=copied?'Mensagem copiada. Cole no grupo.':'Copie a mensagem pelo botão.';
  window.open(safe,'_blank','noopener,noreferrer');
 }
 el('nrRepGrupo').addEventListener('click',e=>{if(!incoming||incoming.status!=='accepted'){e.preventDefault();return;}const bridge=[window.AppInventor,window.Kodular].some(b=>b&&typeof b.setWebViewString==='function');if(bridge){e.preventDefault();openRepasseGroup(incoming.whatsapp_url).catch(err=>{el('nrRepAcaoEstado').textContent=err.message;});}else{copyText().catch(()=>{});}});
