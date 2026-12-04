@@ -446,7 +446,7 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
     </form>
     <button type="button" class="primary" id="nrRepAbrir">CONFIRMAR REPASSE</button>
     <p id="nrRepResultado" class="small" role="status"></p>
-<div class="info"><strong>Minha pontuação no ciclo atual</strong><p id="nrRepPontos" style="font-size:28px;color:#ffc107;margin:8px 0">—</p><button type="button" class="secondary" id="nrRepAtualizarDetalhes">ATUALIZAR PONTOS E CONFIRMAÇÕES</button><p id="nrRepDetalhesEstado" class="small" role="status"></p><div id="nrRepConfirmacoes"></div></div><p class="small" id="nrRepPend"></p><div id="nrRepEnviados"></div>
+<div class="info"><p id="nrRepPontos" class="hidden" aria-hidden="true">—</p><button type="button" class="hidden" id="nrRepAtualizarDetalhes" aria-hidden="true" tabindex="-1">Atualizar</button><p id="nrRepDetalhesEstado" class="small" role="status"></p><div id="nrRepConfirmacoes"></div></div><p class="small" id="nrRepPend"></p><div id="nrRepEnviados"></div>
   </div>
 </details>
 <details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
