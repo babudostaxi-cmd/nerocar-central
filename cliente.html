@@ -3847,5 +3847,32 @@ el('nrReporteForm').onsubmit=async e=>{e.preventDefault();if(enviando||!alvo||us
 setInterval(()=>{if(alvo&&!enviando&&(usuarioAtual?.id!==alvo.uid||corridaId!==alvo.id))fechar();},500);
 })();
 </script>
+<script>
+// NEROCAR: receber o token Firebase enviado pelo aplicativo Android.
+(function(){
+ let ultimoToken=null;
+ function verificarTokenKodularCliente(){
+  for(const ponte of [window.AppInventor,window.Kodular]){
+   try{
+    if(!ponte||typeof ponte.getWebViewString!=="function")continue;
+    const mensagem=ponte.getWebViewString();
+    if(typeof mensagem!=="string"||!mensagem.startsWith("NEROCAR_TOKEN:"))continue;
+    const token=mensagem.substring("NEROCAR_TOKEN:".length).trim();
+    if(token.length<20||token.length>4096)continue;
+    if(typeof window.nerocarRegistrarTokenCliente==="function"){
+     if(token!==ultimoToken){
+      window.nerocarRegistrarTokenCliente(token);
+      ultimoToken=token;
+     }
+     return;
+    }
+   }catch(erro){console.warn("Nerocar: falha ao ler token do aplicativo.");}
+  }
+ }
+ setInterval(verificarTokenKodularCliente,1000);
+ verificarTokenKodularCliente();
+})();
+</script>
+
 </body>
 </html>
