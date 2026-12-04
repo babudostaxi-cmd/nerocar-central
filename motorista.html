@@ -442,9 +442,9 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
       </div>
       <label for="nrRepValor">Valor da corrida (R$)</label><input id="nrRepValor" type="text" inputmode="decimal" required placeholder="Ex.: 35,00" maxlength="13">
 
-      <button type="button" class="danger" id="nrRepFechar">CANCELAR CORRIDA</button>
     </form>
-    <button type="button" class="primary" id="nrRepAbrir">CONFIRMAR REPASSE</button>
+    <button type="button" class="primary" id="nrRepAbrir">REPASSAR CORRIDA</button>
+    <button type="button" class="danger hidden" id="nrRepFechar">CANCELAR CORRIDA</button>
     <p id="nrRepResultado" class="small" role="status"></p>
 <div class="info"><p id="nrRepPontos" class="hidden" aria-hidden="true">—</p><button type="button" class="hidden" id="nrRepAtualizarDetalhes" aria-hidden="true" tabindex="-1">Atualizar</button><p id="nrRepDetalhesEstado" class="small" role="status"></p><div id="nrRepConfirmacoes"></div></div><p class="small" id="nrRepPend"></p><div id="nrRepEnviados"></div>
   </div>
@@ -2502,16 +2502,16 @@ options('nrRepSetores',Object.keys(bairros));
 setor.addEventListener('input',()=>{rua.value='';const b=Object.keys(bairros).find(k=>norm(k)===norm(setor.value));options('nrRepRuas',b?bairros[b]:[]);});
 function modo(){const manual=tipo.value==='manual';el('nrRepManual').classList.toggle('hidden',!manual);setor.required=rua.required=manual;}
 tipo.addEventListener('change',modo);modo();
-el('nrRepAbrir').onclick=()=>{if(!busy&&!cancelBusy&&!activeSent.length&&enabled)form.requestSubmit();};
+el('nrRepAbrir').onclick=()=>{if(busy||cancelBusy||activeSent.length)return;if(!draftOpen&&!pending){draftOpen=true;controls();return;}if(enabled)form.requestSubmit();};
 
 let busy=false, polling=false, enabled=false, owner='', pending=null;
-const submit=el('nrRepAbrir');let waitingSend=false, activeSent=[], cancelBusy=false;
+const submit=el('nrRepAbrir');let waitingSend=false, activeSent=[], cancelBusy=false, draftOpen=false;
 const result=el('nrRepResultado');
 const key=()=> 'nerocar_repasse_pendente:'+owner;
-function controls(){const active=activeSent.length>0;const opened=el('nrRepasseArea').open;form.classList.toggle('hidden',!opened||active);el('nrRepNome').textContent=el('nomeMotorista').textContent;submit.textContent=busy?'ENVIANDO REPASSE...':cancelBusy?'CANCELANDO...':waitingSend?'AGUARDANDO MOTORISTA':active?'REPASSE ACEITO':'CONFIRMAR REPASSE';submit.disabled=busy||cancelBusy||active||!enabled;el('nrRepFechar').disabled=busy||cancelBusy||!!pending;for(const x of form.querySelectorAll('input,select'))x.disabled=busy||!!pending;}
-function restore(){waitingSend=false;activeSent=[];form.classList.add('hidden');form.reset();modo();result.textContent='';pending=null;try{pending=JSON.parse(localStorage.getItem(key())||'null');}catch(e){} if(pending){tipo.value=pending.p_tipo_endereco;setor.value=pending.p_setor||'';rua.value=pending.p_rua||'';el('nrRepRef').value=pending.p_referencia||'';el('nrRepValor').value=String(pending.p_valor).replace('.',',');modo();form.classList.remove('hidden');result.textContent='Solicitação pendente de verificação. Confirme novamente para recuperar o resultado sem duplicar.';}controls();}
-function clearPending(){localStorage.removeItem(key());pending=null;}
-el('nrRepFechar').onclick=()=>{if(busy)return;if(!pending){form.reset();modo();options('nrRepRuas',[]);result.textContent='';}el('nrRepasseArea').open=false;controls();};
+function controls(){const active=activeSent.length>0;const opened=el('nrRepasseArea').open;const editing=opened&&!active&&(draftOpen||!!pending);form.classList.toggle('hidden',!editing);el('nrRepFechar').classList.toggle('hidden',!editing);el('nrRepNome').textContent=el('nomeMotorista').textContent;submit.textContent=busy?'ENVIANDO REPASSE...':cancelBusy?'CANCELANDO...':waitingSend?'AGUARDANDO MOTORISTA':active?'REPASSE ACEITO':editing?'CONFIRMAR REPASSE':'REPASSAR CORRIDA';submit.disabled=busy||cancelBusy||active||(editing&&!enabled);el('nrRepFechar').disabled=busy||cancelBusy||!!pending;for(const x of form.querySelectorAll('input,select'))x.disabled=busy||!!pending;}
+function restore(){draftOpen=false;waitingSend=false;activeSent=[];form.classList.add('hidden');form.reset();modo();result.textContent='';pending=null;try{pending=JSON.parse(localStorage.getItem(key())||'null');}catch(e){} if(pending){tipo.value=pending.p_tipo_endereco;setor.value=pending.p_setor||'';rua.value=pending.p_rua||'';el('nrRepRef').value=pending.p_referencia||'';el('nrRepValor').value=String(pending.p_valor).replace('.',',');modo();form.classList.remove('hidden');result.textContent='Solicitação pendente de verificação. Confirme novamente para recuperar o resultado sem duplicar.';}controls();}
+function clearPending(){localStorage.removeItem(key());pending=null;draftOpen=false;}
+el('nrRepFechar').onclick=()=>{if(busy)return;if(!pending){form.reset();modo();options('nrRepRuas',[]);result.textContent='';}draftOpen=false;controls();};
 const labels={pending:'Buscando motorista',accepted:'Aceito',awaiting_confirmation:'Aguardando confirmação',disputed:'Em divergência',completed:'Finalizado',cancelled:'Cancelado'};
 
 let incoming=null, actionBusy=false, clockBase=0, clockAt=0, lastSound=0, incomingOwner='';
