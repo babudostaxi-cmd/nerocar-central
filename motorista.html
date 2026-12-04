@@ -427,6 +427,14 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
 </div>
 <div class="alert-card nr-audio-row"><div><strong>Alerta sonoro</strong><p id="statusAlerta" class="small">Áudio será liberado ao tocar na tela.</p></div><button id="btnAlerta" class="secondary" onclick="ativarAlertaSonoro()">ATIVAR SOM</button></div>
 
+<details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
+  <summary><span>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+  <div style="padding:16px">
+    <p class="small" id="nrRepasseEstado" aria-live="polite">Módulo em preparação.</p>
+    <button type="button" class="primary" disabled>REPASSAR CORRIDA</button>
+    <p class="small">Envio e recebimento serão liberados após a integração operacional.</p>
+  </div>
+</details>
 <details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
   <summary><span>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
   <p class="small">Vai viajar para outra cidade? Publique seu destino, a data e o horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
@@ -962,11 +970,12 @@ async function entrar(){
 ========================================= */
 
 async function carregarConta(user){
+  document.getElementById("nrRepasseArea").classList.add("hidden");
   document.getElementById("acesso").classList.add("hidden");
   document.getElementById("conta").classList.remove("hidden");
 
   const {data,error}=await db.from("drivers")
-    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved")
+    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved,active,rejected")
     .eq("user_id",user.id)
     .single();
 
@@ -975,6 +984,8 @@ async function carregarConta(user){
     document.getElementById("explicacao").textContent=error.message;
     return;
   }
+
+  document.getElementById("nrRepasseArea").classList.toggle("hidden", !(data.vehicle_type==="carro" && data.approved===true && data.active===true && data.rejected===false));
 
   // Sincroniza o WhatsApp informado no cadastro com a tabela drivers.
   const telefoneCadastro=(user.user_metadata?.phone||"").replace(/\D/g,"");
