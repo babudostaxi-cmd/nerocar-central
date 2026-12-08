@@ -1673,21 +1673,16 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
  
   <header class="passageiro-topbar">
     <div class="nr2-home-brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffd000"/><path d="M14 33V15h5l15 18V15" fill="none" stroke="#101114" stroke-width="4" stroke-linejoin="round"/></svg><div>NERO<b>CAR</b><small>MOBILIDADE URBANA</small></div></div>
+  <button type="button" class="nerocar-logout" onclick="sairConta()">
+      Sair ⇥
+    </button>
   </header>
 
 
-  <div class="nerocar-user-card">
-    <div class="nerocar-user-pin" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></div>
-
-    <div class="nerocar-user-info">
-      Olá,
-      <strong id="nomeUsuarioBarra">Passageiro</strong>
-    </div>
-
-    <button type="button" class="nerocar-logout" onclick="sairConta()">
-      Sair ⇥
-    </button>
-  </div>
+  <details class="nerocar-user-card" id="nrPerfilPassageiro">
+    <summary><span class="nerocar-user-pin" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nerocar-user-info"><strong id="nomeUsuarioBarra">Passageiro</strong></span><span class="nr-perfil-seta" aria-hidden="true">⌄</span></summary>
+  <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#171717;border:1px solid #454545;border-radius:14px"><summary style="cursor:pointer;color:#ffd000;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
+  </details>
 
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ffd000" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ffd000"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ffd000"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
@@ -1780,7 +1775,6 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 
  
 
-  <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#171717;border:1px solid #454545;border-radius:14px"><summary style="cursor:pointer;color:#ffd000;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
   <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
     <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#242424!important;color:#fff!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
       <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
@@ -1828,7 +1822,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </div>
   </section>
 
-<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button><button type="button" onclick="var e=document.getElementById('nrMinhaNota');e.open=true;e.scrollIntoView({block:'center'})"><span>☆</span>Avaliação</button></nav>
+<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
  <section id="telaCorrida" class="escondido">
 
   <div class="nerocar-acompanhar">
@@ -3925,6 +3919,17 @@ setInterval(()=>{if(alvo&&!enviando&&(usuarioAtual?.id!==alvo.uid||corridaId!==a
 #nrAvaliar>div,#nrReporte>form,#nerocarMarketing .marketing-box{background:#1c1e24!important;border:1px solid #454952!important;border-radius:24px!important}#nrAvaliar button,#nrReporte button,#nerocarMarketing button{border-radius:14px;min-height:44px}#nrReporte select,#nrReporte textarea,#nrAvaliar textarea{background:#101114;border-color:#454952;border-radius:14px}#notificacao{background:#1c1e24;border-radius:18px}#nrConfirmarCancelamento>div{border-radius:22px!important}
 </style>
 
+<style id="nr-perfil-passageiro-compacto">
+#areaPassageiro>.passageiro-topbar .nerocar-logout{margin-left:auto;color:#ff8585;background:#292025;border-color:#61343a}
+#areaPassageiro>#nrPerfilPassageiro{display:block;padding:0;margin:4px 18px 12px;border:1px solid #303238;border-radius:14px}
+#nrPerfilPassageiro>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
+#nrPerfilPassageiro>summary::-webkit-details-marker{display:none}
+#areaPassageiro #nrPerfilPassageiro .nerocar-user-info strong{font-size:12px;overflow-wrap:anywhere}
+#nrPerfilPassageiro .nr-perfil-seta{color:#ffd000;font-size:20px;flex-shrink:0}
+#nrPerfilPassageiro[open]>summary .nr-perfil-seta{transform:rotate(180deg)}
+#nrPerfilPassageiro>#nrMinhaNota{margin:0 10px 10px!important;padding:10px!important;font-size:13px;background:#181a1e!important;border-color:#303238!important}
+#areaPassageiro.nr-tela-compacta>#nrPerfilPassageiro{display:none!important}
+</style>
 </body>
 </html>
 
