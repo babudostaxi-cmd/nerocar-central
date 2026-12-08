@@ -320,6 +320,17 @@ function nrMarker(map,p,label){return new google.maps.Marker({map,position:nrLL(
 function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'?geometry.coordinates.flat():geometry.coordinates;return new google.maps.Polyline({map,path:coords.map(p=>({lat:p[1],lng:p[0]})),strokeColor:'#e5a900',strokeWeight:5});}
 
 </script>
+<style id="nerocar-driver-2">
+:root{--bg:#101114;--card:#191b20;--card2:#22252b;--line:#30343c;--yellow:#ffd000;--muted:#b2b7c2;--green:#58df98;--red:#ff777d;color-scheme:dark}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#101114;padding:16px 16px 32px}body:not(.modo-corrida) .container{max-width:520px}
+header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid var(--line)}header .logo{display:flex;align-items:center;gap:0;font-size:25px;letter-spacing:-1px;color:#fff}header .logo span{color:var(--yellow)!important}header .logo:before{content:'N';display:grid;place-items:center;width:43px;height:43px;background:var(--yellow);color:#101114;border-radius:13px;margin-right:12px;font-size:29px;font-style:italic;font-weight:900}header h2{font-size:23px;margin:16px 0 5px;letter-spacing:-.6px}header .small{font-size:12px}
+.nr2-hero{position:relative;overflow:hidden;background:#ffd000;color:#111318;border-radius:22px;padding:20px 18px;margin-bottom:16px;min-height:146px}.nr2-hero small{font-size:10px;letter-spacing:1.6px;font-weight:800}.nr2-hero h2{font-size:26px;line-height:1.12;letter-spacing:-1px;max-width:75%;margin:12px 0 7px}.nr2-hero p{font-size:12px;max-width:70%;margin:0}.nr2-hero svg{position:absolute;right:-12px;bottom:-8px;width:115px;height:115px;opacity:.7;pointer-events:none}
+#acesso{padding:20px;border-radius:22px;background:var(--card);border-color:var(--line);box-shadow:none}#acesso h3{font-size:19px;margin:0 0 14px}#acesso label.nr2-field{display:block;color:#cbd0d8;font-size:12px;font-weight:650;margin:10px 0 0}input,select,textarea,#conta input,#conta select{font-family:inherit;background:#111318;border:1px solid #3b404a;border-radius:12px;color:#fff;min-height:48px}input:focus,select:focus,textarea:focus{outline:2px solid #ffd000;outline-offset:1px}button{font-family:inherit;min-height:46px;letter-spacing:0;border-radius:12px}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #ffd000;outline-offset:3px}.primary,#conta button.primary{background:#ffd000;color:#111318;border-radius:13px;box-shadow:none}.secondary{background:#252830;border:1px solid #3b404a;color:#f4f5f7}.danger,#conta button.danger{background:#381d24;border:1px solid #9b414c;color:#ffb9bd;border-radius:13px}#conta button:not(.primary):not(.danger):not(.nr-power){border-radius:12px}
+#conta>.driver-shell.card{padding:0;background:none;border:0;box-shadow:none;margin:0}.profile-card,.queue-card,.alert-card{background:#191b20;border:1px solid #30343c;border-radius:20px;box-shadow:none}#conta .profile-card{padding:18px;border-top:0}.profile-eyebrow{font-size:10px;letter-spacing:1.5px}.profile-greeting{font-size:23px!important;letter-spacing:-.5px}.profile-card #veiculoMotorista{font-size:13px;color:#b2b7c2}.profile-card details summary{font-size:13px;line-height:1.5}.nr2-section-label{color:#b2b7c2;font-size:10px;font-weight:800;letter-spacing:1.5px;margin:0 0 14px}.nr-home-queue{padding:18px!important}.nr-online-row{gap:14px;align-items:center}.nr-power-area{padding:0;flex:0 0 116px}.nr-power{width:116px;height:116px;box-shadow:none;background:#111318;border:2px solid var(--power)}.nr-power.nr-go{--power:#58df98}.nr-power.nr-stop{--power:#ff777d}.nr-state-area .status,#conta .nr-state-area .status{font-size:15px;padding:8px 10px;background:#22252b;border:1px solid #3b404a;border-radius:10px}.nr-state-area .status.green{color:#58df98!important}.nr-state-area .status.red{color:#ff777d!important}.nr-state-area .status.yellow{color:#ffd000!important}.nr-state-area #posicaoFila{background:#ffd000;border:0;border-radius:12px;padding:10px;color:#111318}.nr-state-area #posicaoFila .small,.nr-state-area #posicaoFila .posicao-numero{color:#111318}.nr-state-area .posicao-numero{font-size:36px;letter-spacing:-1px}.nr-home-actions{margin-top:12px}.nr-home-actions button{font-size:12px}.nr-audio-row{background:#191b20;border-color:#30343c;padding:14px!important}.nr-audio-row strong{color:#ffd000}.nr-audio-row #statusAlerta{color:#b2b7c2}
+#conta .compartilha-accordion{padding:0;overflow:hidden;margin-top:12px!important}#conta .compartilha-accordion>summary{background:#22252b;color:#fff;border:0;border-radius:18px;min-height:68px;padding:16px;letter-spacing:0}#conta .compartilha-accordion[open]>summary{border-radius:18px 18px 0 0;border-bottom:1px solid #3b404a}.nr2-summary-icon{display:inline-flex;align-items:center;gap:12px}.nr2-summary-icon svg{width:32px;height:32px;padding:6px;background:#ffd000;color:#111318;border-radius:9px;flex-shrink:0}#areaCompartilhaMotorista>select,#areaCompartilhaMotorista>input{display:block;width:calc(100% - 36px)!important;margin:8px 18px 12px!important}#nrRepasseArea label{display:block;font-size:13px;color:#cbd0d8;margin-top:12px}.info{background:#111318;border-color:#343943;border-radius:14px}.info p{line-height:1.5;overflow-wrap:anywhere}
+#painelCorrida,body.modo-corrida #painelCorrida,#nrRepReceber{background:#101114!important}#painelCorrida>h3:first-child{font-size:23px;text-align:left;letter-spacing:-.5px;margin:0 0 16px}#avisoCorrida{background:#29250e;border-color:#66551a;border-radius:14px;text-align:left}#painelCorrida #contadorPrazoMotorista,#nrRepRelogio{background:#ffd000;border:0;border-radius:18px;padding:16px;color:#111318}#painelCorrida #contadorPrazoMotorista .contador-tempo,#painelCorrida #contadorPrazoMotorista .contador-legenda,#painelCorrida #contadorPrazoMotorista .contador-detalhe,#nrRepRelogio .contador-tempo,#nrRepRelogio .contador-legenda{color:#111318}#painelCorrida #contadorPrazoMotorista.aceita{background:#173a2b}#painelCorrida #contadorPrazoMotorista.aceita>*{color:#9cf4c2}#painelCorrida #contadorPrazoMotorista.encerrado{background:#482329}#painelCorrida #contadorPrazoMotorista.encerrado>*{color:#ffb9bd}#painelCorrida>.info{background:#191b20;border:1px solid #30343c;padding:12px;border-radius:18px}#painelCorrida>.info p{background:#22252b;border:0;border-radius:12px;padding:12px}#painelCorrida>.info p:has(#valorCorrida){background:#ffd000;color:#111318}#painelCorrida>.info p:has(#valorCorrida) strong,#painelCorrida>.info #valorCorrida{color:#111318}#valorCorrida{font-size:20px!important}#painelCorrida #btnAceitar,#painelCorrida #btnFinalizar,#painelCorrida #nrStart{background:#ffd000;color:#111318;min-height:52px;border-radius:13px}#painelCorrida #btnAvisarChegada{min-height:50px;border-radius:13px}#painelCorrida #btnRecusar,#painelCorrida #btnCancelarCorrida{min-height:46px;border-radius:13px}.nr-live{background:#191b20;border-color:#30343c;border-radius:18px}.nr-live-map{border-radius:12px}.chat-area{background:#191b20;padding:16px!important;border:1px solid #30343c!important;border-radius:18px}.chat-lista,#painelCorrida .chat-lista{background:#111318;border-color:#30343c}.chat-mensagem.motorista{background:#3d350d}.chat-mensagem.passageiro{background:#252830}.modal-tempo-card,#modalAvaliacaoPassageiro .avaliacao-card{background:#191b20;border-color:#3b404a;border-radius:22px}.modal-tempo-opcoes button{background:#252830;border-color:#3b404a}.toast{background:#22252b;border-radius:14px}.vehicle-choice{background:#22252b;border-color:#3b404a}.vehicle-choice .vehicle-icon svg{width:38px;height:38px}.vehicle-choice[aria-pressed=true]{background:#332c0e;border-color:#ffd000}#nrRepReceber #nrRepDados{padding:18px;font-size:15px;line-height:1.6}#nrRepGrupo{background:#193a2c;border-radius:12px;color:#a2f0c5!important;margin-top:10px;text-decoration:none;font-weight:700}
+@media(max-width:360px){body{padding:12px}.nr-home-queue{padding:12px!important}.nr-power-area{flex-basis:94px}.nr-power{width:94px;height:94px}.nr-power .nr-power-label{font-size:13px}.nr-online-row{gap:9px}.nr2-hero h2{font-size:23px}}@media(prefers-reduced-motion:reduce){button,.toast,.cancelamento-card{transition:none;animation:none}}
+</style>
 </head>
 
 <body>
@@ -359,9 +370,10 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
 </div>
 
 <section id="acesso" class="card">
+<div class="nr2-hero"><small>NEROCAR • MOTORISTA</small><h2>Seu caminho.<br>Suas conquistas.</h2><p>Acesse sua central de corridas.</p><svg aria-hidden="true" viewBox="0 0 120 120" fill="none"><path d="M15 125Q5 60 62 55T110 -5" stroke="#111318" stroke-width="28"/><path d="M15 125Q5 60 62 55T110 -5" stroke="#ffd000" stroke-width="2" stroke-dasharray="7 7"/><rect x="44" y="39" width="37" height="23" rx="6" fill="#fff" stroke="#111318" stroke-width="3"/><path d="M55 40v21m15-21v21" stroke="#111318" stroke-width="3"/></svg></div>
 <h3>Entrar na minha conta</h3>
-<input id="loginEmail" type="email" placeholder="Seu e-mail">
-<input id="loginSenha" type="password" placeholder="Sua senha">
+<label class="nr2-field" for="loginEmail">E-mail</label><input id="loginEmail" type="email" placeholder="Seu e-mail">
+<label class="nr2-field" for="loginSenha">Senha</label><input id="loginSenha" type="password" placeholder="Sua senha">
 <button class="primary" onclick="entrar()">Entrar</button>
 
 <button type="button" class="secondary" id="btnAbrirCadastro" onclick="abrirCadastroMotorista()">Fazer cadastro</button>
@@ -377,12 +389,12 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
 <label class="vehicle-choice-label">QUAL MODALIDADE VOCÊ VAI CADASTRAR?</label>
 <div class="vehicle-choice-grid" role="group" aria-label="Escolha a modalidade do veículo">
 <button type="button" class="vehicle-choice" id="escolherCarro" aria-pressed="true" onclick="selecionarModalidade('carro')">
-<span class="vehicle-icon" aria-hidden="true">🚘</span>
+<span class="vehicle-icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg></span>
 <span class="vehicle-name">CARRO</span>
 <span class="vehicle-description">Transporte de passageiros</span>
 </button>
 <button type="button" class="vehicle-choice" id="escolherMoto" aria-pressed="false" onclick="selecionarModalidade('moto')">
-<span class="vehicle-icon" aria-hidden="true">🏍️</span>
+<span class="vehicle-icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 5-8 5 8H5m14 0-4-13h-3M8 9h5"/></svg></span>
 <span class="vehicle-name">MOTO</span>
 <span class="vehicle-description">Transporte de passageiros</span>
 </button>
@@ -414,6 +426,7 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
 </div>
 
 <div class="queue-card nr-home-queue">
+<div class="nr2-section-label">DISPONIBILIDADE • FILA DE CORRIDAS</div>
 <div class="nr-online-row">
 <div class="nr-power-area">
 <button id="btnEntrarFila" class="nr-power nr-go hidden" onclick="entrarFila()"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M16 3v12M8 7a12 12 0 1 0 16 0"/></svg><span class="nr-power-verb">FICAR</span><span class="nr-power-label">ONLINE</span></button>
@@ -428,7 +441,7 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
 <div class="alert-card nr-audio-row"><div><strong>Alerta sonoro</strong><p id="statusAlerta" class="small">Áudio será liberado ao tocar na tela.</p></div><button id="btnAlerta" class="secondary" onclick="ativarAlertaSonoro()">ATIVAR SOM</button></div>
 
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
-  <summary><span>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+  <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
   <div style="padding:16px">
     <p class="small" id="nrRepasseEstado" aria-live="polite">Consultando disponibilidade...</p>
     <form id="nrRepForm" class="hidden" style="margin-top:12px">
@@ -450,7 +463,7 @@ function nrPolyline(map,geometry){const coords=geometry.type==='MultiLineString'
   </div>
 </details>
 <details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
-  <summary><span>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+  <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
   <p class="small">Vai viajar para outra cidade? Publique seu destino, a data e o horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
   <label for="destinoCompartilha" class="small">Destino da viagem</label>
   <select id="destinoCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px">
