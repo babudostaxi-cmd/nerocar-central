@@ -336,6 +336,14 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 #painelCorrida #nrAcaoViagem{min-height:54px;border-radius:13px;font-size:15px;font-weight:900;margin:8px 0}
 #painelCorrida #nrAcaoViagem.nr-confirmar{background:#16864a;color:#fff}
 </style>
+<style id="nr-profile-compact-style">
+.nr-profile-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;color:#b2b7c2;font-size:10px;font-weight:800;letter-spacing:1px}
+#conta .nr-profile-top button{width:auto;min-height:34px!important;padding:7px 14px;margin:0;font-size:11px;border-radius:9px!important;color:#ffb9bd;background:#381d24;border-color:#9b414c}
+#conta .nr-profile-compact{padding:0;margin-bottom:12px;overflow:hidden;border-radius:14px}
+.nr-profile-compact>summary{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;list-style:none;color:#fff;font-size:12px;line-height:1.4}
+.nr-profile-compact>summary::-webkit-details-marker{display:none}.nr-profile-compact>summary::marker{content:""}.nr-profile-compact>summary svg{width:20px;height:20px;color:#ffd000;flex-shrink:0}.nr-profile-compact>summary strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px}.nr-profile-chevron{font-size:21px;color:#ffd000;line-height:1}.nr-profile-compact[open]>summary .nr-profile-chevron{transform:rotate(180deg)}
+#conta .nr-profile-compact #veiculoMotorista{padding:10px 12px 0;border-top:1px solid #30343c}#conta .nr-profile-compact #minhaReputacaoMotorista{margin:10px 12px 12px!important;padding-top:10px!important}
+</style>
 </head>
 
 <body>
@@ -420,15 +428,15 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <section id="conta" class="hidden">
 
 <div class="card driver-shell">
-<div class="profile-card">
-<div class="profile-eyebrow">NEROCAR • CENTRAL DO MOTORISTA</div>
-<h3 class="profile-greeting">Olá, <strong id="nomeMotorista"></strong></h3>
+<div class="nr-profile-top"><span>NEROCAR • MOTORISTA</span><button type="button" class="secondary" onclick="sairConta()">SAIR</button></div>
+<details class="profile-card nr-profile-compact">
+<summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><strong id="nomeMotorista"></strong><span class="nr-profile-chevron" aria-hidden="true">⌄</span></summary>
 <p id="veiculoMotorista" class="small"></p>
 <details id="minhaReputacaoMotorista" style="margin-top:12px;border-top:1px solid #444;padding-top:12px">
 <summary style="cursor:pointer;color:#ffc629;font-weight:bold">Minha avaliação: <span id="notaMinhaReputacao">Carregando...</span></summary>
 <p class="small">Avaliações e comentários recebidos</p><div id="listaMinhaReputacao"></div>
 </details>
-</div>
+</details>
 
 <div class="queue-card nr-home-queue">
 <div class="nr2-section-label">DISPONIBILIDADE • FILA DE CORRIDAS</div>
@@ -440,7 +448,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <div class="nr-state-area"><div id="status" class="status">Verificando situação...</div><p id="explicacao" class="small"></p>
 <div id="posicaoFila" class="info hidden"><div class="small">POSIÇÃO NA FILA</div><div class="posicao-numero" id="numeroPosicao">—</div><div id="detalhePosicao" class="small"></div></div></div>
 </div>
-<div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button><button class="secondary" onclick="sairConta()">Sair da conta</button></div>
+<div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
 <div class="alert-card nr-audio-row"><div><strong>Alerta sonoro</strong><p id="statusAlerta" class="small">Áudio será liberado ao tocar na tela.</p></div><button id="btnAlerta" class="secondary" onclick="ativarAlertaSonoro()">ATIVAR SOM</button></div>
