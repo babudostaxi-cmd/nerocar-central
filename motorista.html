@@ -451,7 +451,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
-<div class="alert-card nr-audio-row"><div><strong>Alerta sonoro</strong><p id="statusAlerta" class="small">Áudio será liberado ao tocar na tela.</p></div><button id="btnAlerta" class="secondary" onclick="ativarAlertaSonoro()">ATIVAR SOM</button></div>
+<p id="statusAlerta" class="hidden" aria-hidden="true"></p>
 
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -662,7 +662,6 @@ function fecharAvisoCancelamento(){
 ========================================= */
 
 async function ativarAlertaSonoro(teste=true){
-  const btn=document.getElementById("btnAlerta");
   const status=document.getElementById("statusAlerta");
 
   try{
@@ -678,7 +677,7 @@ async function ativarAlertaSonoro(teste=true){
     }
 
     if(audioContext.state==="suspended"){
-      await audioContext.resume();
+      await Promise.race([audioContext.resume(),new Promise(resolve=>setTimeout(resolve,1200))]);
     }
 
     if(audioContext.state!=="running"){
@@ -688,10 +687,6 @@ async function ativarAlertaSonoro(teste=true){
 
     alertaAtivado=true;
     try{localStorage.setItem("nerocar_sirene_preferida","1");}catch(e){}
-    btn.classList.add("nr-audio-ready");
-    btn.textContent="SIRENE ATIVADA";
-    btn.style.background="#25884b";
-    btn.style.color="white";
 
     status.textContent="Sirene ativa • alertas a cada 5 segundos.";
 
@@ -703,7 +698,6 @@ async function ativarAlertaSonoro(teste=true){
 
   }catch(e){
     alertaAtivado=false;
-    btn.classList.remove("nr-audio-ready");
     status.textContent="Erro ao ativar a sirene. Tente novamente.";
     console.error("Erro ao ativar áudio:",e);
   }
@@ -837,7 +831,7 @@ function alertarNovaCorrida(c){
 
     if(!alertaAtivado){
       document.getElementById("statusAlerta").textContent=
-        "Nova corrida recebida! Ative a sirene para ouvir os avisos.";
+        "Nova corrida recebida! Áudio aguardando interação com o aplicativo.";
     }
   }
 
@@ -2582,9 +2576,9 @@ setInterval(()=>{if(corridaAtual&&['pending','accepted'].includes(corridaAtual.s
 </script><script>
 (()=>{let liberando=false;
 function liberar(){if(liberando||(alertaAtivado&&audioContext?.state==="running"))return;liberando=true;Promise.resolve(ativarAlertaSonoro(false)).finally(()=>{liberando=false;});}
-function preferencia(){try{return localStorage.getItem("nerocar_sirene_preferida")==="1";}catch(e){return false;}}
-document.addEventListener("click",e=>{if(e.isTrusted&&e.target.closest("#btnAlerta,#btnEntrarFila")==null)liberar();},true);
-if(preferencia())liberar();
+document.addEventListener("click",e=>{if(e.isTrusted&&e.target.closest("#btnEntrarFila")==null)liberar();},true);
+if(navigator.userActivation?.hasBeenActive)liberar();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.userActivation?.hasBeenActive)liberar();});
 })();
 </script><section id="nrRepReceber" class="hidden" style="position:fixed;inset:0;z-index:9997;background:#080808;overflow:auto;padding:22px" aria-label="Atendimento de repasse"><div style="max-width:520px;margin:auto"><h2 id="nrRepTitulo" style="color:#ffc107">NOVA CORRIDA DE REPASSE</h2><div id="nrRepRelogio" class="contador-prazo"><div class="contador-legenda">TEMPO PARA ACEITAR</div><div id="nrRepSegundos" class="contador-tempo">--</div></div><div class="info" id="nrRepDados" style="white-space:pre-line"></div><button id="nrRepRecusar" class="danger">RECUSAR REPASSE</button><div id="nrRepWhats" class="hidden"><textarea id="nrRepMensagem" readonly style="width:100%;min-height:75px;background:#171717;color:white;padding:12px;border:1px solid #555"></textarea><button id="nrRepCopiar" class="secondary">COPIAR MENSAGEM</button><a id="nrRepGrupo" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;color:#ffc107;padding:18px">ABRIR GRUPO OFICIAL DO WHATSAPP</a><p class="small">O grupo será aberto após o aceite. Se necessário, toque em ABRIR GRUPO OFICIAL DO WHATSAPP. A cópia da mensagem é opcional.</p></div><div id="nrRepFinalBox" class="hidden info"><label for="nrRepFinalValor">Valor final da corrida (R$)</label><input id="nrRepFinalValor" inputmode="decimal" maxlength="13"><p class="small">Confira o valor antes de finalizar. Você poderá voltar à fila após a finalização.</p></div><button type="button" id="nrRepAceitar" class="primary">ACEITAR REPASSE</button><button type="button" id="nrRepCancelarRecebido" class="danger hidden">CANCELAR CORRIDA</button><p id="nrRepAcaoEstado" class="small" aria-live="polite"></p></div></section>
 <script>
@@ -2669,4 +2663,3 @@ controls();setInterval(poll,3000);document.addEventListener('visibilitychange',(
 })();
 </script></body>
 </html>
-
