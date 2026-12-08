@@ -703,7 +703,14 @@ async function ativarAlertaSonoro(teste=true){
   }
 }
 
-async function tocarBipes(){
+function vibrarSolicitacao(){
+  try{
+    if(typeof navigator.vibrate==="function")navigator.vibrate([500,150,500,150,800,200,500]);
+  }catch(e){console.warn("Vibração indisponível:",e);}
+}
+
+async function tocarBipes(vibrar=true){
+  if(vibrar)vibrarSolicitacao();
   if(!alertaAtivado||!audioContext)return;
 
   // Alguns navegadores suspendem o áudio depois de um tempo em segundo plano.
@@ -768,9 +775,6 @@ async function tocarBipes(){
   master.gain.setValueAtTime(0.9,agora+duracao);
   master.gain.linearRampToValueAtTime(0.001,agora+duracao+0.1);
 
-  if(typeof navigator.vibrate==="function"){
-    navigator.vibrate([500,150,500,150,800,200,500]);
-  }
 }
 
 function iniciarRepeticaoAlerta(c){
@@ -783,8 +787,9 @@ function iniciarRepeticaoAlerta(c){
   pararRepeticaoAlerta();
   corridaComAlerta=id;
 
+  vibrarSolicitacao();
   if(alertaAtivado){
-    try{tocarBipes();}catch(e){console.error("Erro na sirene:",e);}
+    try{tocarBipes(false);}catch(e){console.error("Erro na sirene:",e);}
   }
 
   intervaloAlertaCorrida=setInterval(()=>{
@@ -797,8 +802,9 @@ function iniciarRepeticaoAlerta(c){
       return;
     }
 
+    vibrarSolicitacao();
     if(alertaAtivado){
-      try{tocarBipes();}catch(e){console.error("Erro na sirene:",e);}
+      try{tocarBipes(false);}catch(e){console.error("Erro na sirene:",e);}
     }
   },5000);
 }
@@ -2663,3 +2669,4 @@ controls();setInterval(poll,3000);document.addEventListener('visibilitychange',(
 })();
 </script></body>
 </html>
+
