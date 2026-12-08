@@ -1545,6 +1545,28 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 #telaAuth .auth-hit{position:static;width:100%;height:auto;min-height:48px;margin:0;border-radius:12px;border:1px solid #393b43;font-size:13px;background:#202227;color:#d1d2d7;box-shadow:none}#telaAuth .auth-hit-login,#telaAuth .modo-cadastro .auth-hit-cadastro{background:#ffd000;color:#111;border-color:#ffd000}#telaAuth .modo-cadastro .auth-hit-login{background:#202227;color:#d1d2d7;border-color:#393b43}
 #telaAuth .auth-mask,#telaAuth .modo-cadastro .auth-mask{position:static;width:100%;height:auto;overflow:visible;background:#181a1e;border:1px solid #303238;border-radius:20px;padding:20px;margin-top:8px}#telaAuth .auth-form-content,#telaAuth .auth-form-content .login{height:auto;overflow:visible;padding:0}#telaAuth h2{display:block;font-size:21px;letter-spacing:-.5px;margin:0 0 20px}#telaAuth #formLogin{gap:6px;padding:0}#telaAuth #formCadastro:not(.escondido){padding:0}#telaAuth label,#telaAuth #formLogin label{font-size:13px;color:#e0e1e5;font-weight:650;margin:0 0 7px}#telaAuth #formLogin input,#telaAuth #formCadastro:not(.escondido) input{height:52px;min-height:52px;background:#101114;border:1px solid #3b3d45;border-radius:12px;font-size:16px;padding:12px 14px;margin:0 0 15px}#telaAuth input:focus{border-color:#ffd000;box-shadow:0 0 0 3px #ffd00020}#telaAuth input::placeholder{color:#92949e}#telaAuth #formLogin #btnLogin,#telaAuth #formCadastro #btnCadastro{position:static;width:100%;min-height:52px;background:#ffd000;border:0;border-radius:12px;color:#101114;font-size:14px;font-weight:800;margin:5px 0 0;padding:14px}#telaAuth .auth-info{background:#101114;border-color:#303238;color:#b8bac3;margin-top:16px;padding:12px}#telaAuth button:focus-visible{outline:2px solid white;outline-offset:3px}
 </style>
+<style id="nr2-central">
+#areaPassageiro{background:#101114;color:#f7f7f8;min-height:100vh;font-family:system-ui,-apple-system,Arial,sans-serif}
+#areaPassageiro>.passageiro-topbar{height:76px;background:#101114;padding:16px 20px;border-bottom:1px solid #25272d;gap:12px}
+#areaPassageiro .nr2-home-brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:850;letter-spacing:-1px} .nr2-home-brand b{color:#ffd000}.nr2-home-brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#a6a8b0}
+#areaPassageiro>.nerocar-user-card{margin:20px 18px 12px;padding:16px;background:#181a1e;border:1px solid #303238;border-radius:18px;gap:12px}
+#areaPassageiro .nerocar-user-pin{display:grid;place-items:center;width:44px;height:44px;background:#292b31;border-radius:14px;flex-shrink:0}
+#areaPassageiro .nerocar-user-info{font-size:12px;color:#b9bbc4}#areaPassageiro .nerocar-user-info strong{display:block;font-size:17px;color:#fff}
+#areaPassageiro .nerocar-logout{background:transparent;border-color:#393b43;font-size:11px;padding:10px}
+#areaPassageiro>#nrMinhaNota{margin:12px 18px!important;background:#181a1e!important;border-color:#303238!important;padding:14px!important}
+#areaPassageiro>#areaCompartilhaCliente{margin:14px 18px!important;background:#181a1e!important;border-color:#303238!important;border-radius:18px!important}
+#areaPassageiro #btnToggleCompartilhaCliente{background:#181a1e!important;padding:16px!important}
+#areaPassageiro #telaSolicitacao{padding:12px 18px 24px}
+#areaPassageiro #btnToggleSolicitacao{background:#ffd000!important;border:0!important;border-radius:18px!important;box-shadow:none!important;min-height:72px!important;font-size:19px!important;margin:0 0 12px!important;justify-content:flex-start!important;padding:16px!important}
+#areaPassageiro #btnToggleSolicitacao>span:last-child{margin-left:auto;background:transparent}
+#areaPassageiro .nr2-home-heading{margin:20px 18px 6px;font-size:25px;line-height:1.2;letter-spacing:-.8px}#areaPassageiro .nr2-home-sub{margin:0 18px 14px;color:#a6a8b0;font-size:13px}
+#areaPassageiro.nr-tela-compacta>.nr2-home-heading,#areaPassageiro.nr-tela-compacta>.nr2-home-sub,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-home-heading,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-home-sub{display:none}
+#areaPassageiro #telaSolicitacao .modalidade-opcao{background:#181a1e;border-color:#34363e;border-radius:16px;margin:0;min-height:100px}#areaPassageiro #telaSolicitacao .modalidade-opcao.ativa{background:#302a13;border-color:#ffd000}
+#areaPassageiro #telaSolicitacao .campo-nerocar{background:#181a1e;border-color:#34363e;border-radius:14px}#areaPassageiro #telaSolicitacao .campo-nerocar:focus-within{border-color:#ffd000}
+#areaPassageiro #telaSolicitacao .tarifa-nerocar{background:#181a1e;border-color:#34363e;border-radius:16px}#areaPassageiro #telaSolicitacao #btnSolicitar{background:#ffd000;border:0;box-shadow:none;border-radius:16px}
+#areaPassageiro #telaPagamento{padding:18px}
+@media(prefers-reduced-motion:reduce){#areaPassageiro button{transition:none!important}}
+</style>
 </head>
 
 <body>
@@ -1650,13 +1672,12 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 
  
   <header class="passageiro-topbar">
-    <span>Nerocar viagens passageiro</span>
-    <span class="topbar-menu">●</span>
+    <div class="nr2-home-brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ffd000"/><path d="M14 33V15h5l15 18V15" fill="none" stroke="#101114" stroke-width="4" stroke-linejoin="round"/></svg><div>NERO<b>CAR</b><small>MOBILIDADE URBANA</small></div></div>
   </header>
 
 
   <div class="nerocar-user-card">
-    <div class="nerocar-user-pin">📍</div>
+    <div class="nerocar-user-pin" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></div>
 
     <div class="nerocar-user-info">
       Olá,
@@ -1664,67 +1685,22 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </div>
 
     <button type="button" class="nerocar-logout" onclick="sairConta()">
-      SAIR DA CONTA ⇥
+      Sair ⇥
     </button>
   </div>
 
-  <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#171717;border:1px solid #454545;border-radius:14px"><summary style="cursor:pointer;color:#ffd000;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
-  <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
-    <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#242424!important;color:#fff!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
-      <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
-        <span style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
-        <span style="font-size:22px;font-weight:800;color:#fff">Nerocar Compartilha</span>
-        <span style="color:#ccc;font-size:14px;line-height:1.5;font-weight:400">Encontre caronas para outras cidades e viaje pagando muito menos! Escolha seu destino e combine diretamente com o motorista pelo WhatsApp.</span>
-        <span id="textoToggleCompartilhaCliente" style="color:#f5c542;font-size:12px;font-weight:800">TOQUE E ENCONTRE SUA CARONA!</span>
-      </span>
-      <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#f5c542;font-size:24px;line-height:1">⌄</span>
-    </button>
-    <div id="conteudoCompartilhaCliente" hidden>
-      <div id="listaViagensCompartilhadasCliente" style="padding:0 18px 18px" aria-live="polite">Carregando viagens disponíveis...</div>
-    </div>
-  </section>
-
-  <section id="telaPagamento" class="escondido">
-    <h2>Pagamento pendente</h2>
-
-    <div class="tela-pagamento">
-      <div style="text-align:center;font-weight:bold">TAXA DE CANCELAMENTO</div>
-      <div class="pagamento-valor" id="valorCobranca">R$ 8,00</div>
-
-      <p>Para liberar novas solicitações de corrida, realize o pagamento via Pix.</p>
-
-      <label for="codigoPix">Pix Copia e Cola</label>
-      <textarea id="codigoPix" class="pix-codigo" readonly>00020101021126360014br.gov.bcb.pix0114+556299238644952040000530398654048.005802BR5920ADRIANO T P DA SILVA6009NEROPOLIS62070503***630451B4</textarea>
-
-      <button type="button" onclick="copiarPix()">COPIAR CÓDIGO PIX</button>
-
-      <div id="statusPagamento" class="aviso">
-        Aguardando confirmação do pagamento pelo administrador.
-      </div>
-
-      <div id="pagamentoConfirmado" class="pagamento-pago escondido">
-        Pagamento confirmado! Você já pode solicitar outra corrida.
-      </div>
-
-      <button id="btnContinuarPagamento" class="escondido" onclick="continuarAposPagamento()">
-        SOLICITAR NOVA CORRIDA
-      </button>
-    </div>
-
-    <div class="aviso">
-      Após pagar, aguarde a confirmação da Nerocar. A liberação é feita pelo administrador.
-    </div>
-  </section>
-
+  <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ffd000" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ffd000"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ffd000"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
+  <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
 
     <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
       onclick="alternarFormularioSolicitacao()" aria-expanded="false"
       aria-controls="conteudoSolicitacao">
-      <span aria-hidden="true">⇄</span> &nbsp; Solicitar uma corrida
+      <span aria-hidden="true">⇄</span> Solicitar uma corrida <span aria-hidden="true">→</span>
     </button>
 
     <div id="conteudoSolicitacao" hidden>
+<div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Escolha o veículo e informe seu trajeto.</p></div>
 <div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
   <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665324;border-radius:20px;background:#242015;box-shadow:0 12px 40px #0008">
     <div role="status" style="display:flex;align-items:center;gap:10px;color:#ffc629;font-weight:700;font-size:17px"><span class="nr-gps-spinner" aria-hidden="true"></span>Carregando sua localização...</div>
@@ -1739,12 +1715,12 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 
     <div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
       <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
-        <span class="modalidade-emoji" aria-hidden="true">🚘</span>
+        <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 2-6h14l2 6v8h-3v-3H6v3H3zM3 11h18M6 13h2m8 0h2"/></svg></span>
         <strong>CARRO</strong>
         <small>Tarifa calculada pela rota</small>
       </button>
       <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
-        <span class="modalidade-emoji" aria-hidden="true">🏍️</span>
+        <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 5-8h5l4 8M10 9l4 8H5m10-8-2-5h4"/></svg></span>
         <strong>MOTO</strong>
         <small>Tarifa calculada pela rota</small>
       </button>
@@ -1804,6 +1780,55 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 
  
 
+  <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#171717;border:1px solid #454545;border-radius:14px"><summary style="cursor:pointer;color:#ffd000;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
+  <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #d6a92f;border-radius:16px;background:#171717;color:#fff;overflow:hidden">
+    <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#242424!important;color:#fff!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
+      <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <span style="font-size:12px;letter-spacing:2px;color:#f5c542;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
+        <span style="font-size:22px;font-weight:800;color:#fff">Nerocar Compartilha</span>
+        <span style="color:#ccc;font-size:14px;line-height:1.5;font-weight:400">Encontre caronas para outras cidades e viaje pagando muito menos! Escolha seu destino e combine diretamente com o motorista pelo WhatsApp.</span>
+        <span id="textoToggleCompartilhaCliente" style="color:#f5c542;font-size:12px;font-weight:800">TOQUE E ENCONTRE SUA CARONA!</span>
+      </span>
+      <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#f5c542;font-size:24px;line-height:1">⌄</span>
+    </button>
+    <div id="conteudoCompartilhaCliente" hidden>
+      <div id="listaViagensCompartilhadasCliente" style="padding:0 18px 18px" aria-live="polite">Carregando viagens disponíveis...</div>
+    </div>
+  </section>
+
+  <section id="telaPagamento" class="escondido">
+    <h2>Pagamento pendente</h2>
+
+    <div class="tela-pagamento">
+      <div style="text-align:center;font-weight:bold">TAXA DE CANCELAMENTO</div>
+      <div class="pagamento-valor" id="valorCobranca">R$ 8,00</div>
+
+      <p>Para liberar novas solicitações de corrida, realize o pagamento via Pix.</p>
+
+      <label for="codigoPix">Pix Copia e Cola</label>
+      <textarea id="codigoPix" class="pix-codigo" readonly>00020101021126360014br.gov.bcb.pix0114+556299238644952040000530398654048.005802BR5920ADRIANO T P DA SILVA6009NEROPOLIS62070503***630451B4</textarea>
+
+      <button type="button" onclick="copiarPix()">COPIAR CÓDIGO PIX</button>
+
+      <div id="statusPagamento" class="aviso">
+        Aguardando confirmação do pagamento pelo administrador.
+      </div>
+
+      <div id="pagamentoConfirmado" class="pagamento-pago escondido">
+        Pagamento confirmado! Você já pode solicitar outra corrida.
+      </div>
+
+      <button id="btnContinuarPagamento" class="escondido" onclick="continuarAposPagamento()">
+        SOLICITAR NOVA CORRIDA
+      </button>
+    </div>
+
+    <div class="aviso">
+      Após pagar, aguarde a confirmação da Nerocar. A liberação é feita pelo administrador.
+    </div>
+  </section>
+
+<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button><button type="button" onclick="var e=document.getElementById('nrMinhaNota');e.open=true;e.scrollIntoView({block:'center'})"><span>☆</span>Avaliação</button></nav>
  <section id="telaCorrida" class="escondido">
 
   <div class="nerocar-acompanhar">
@@ -3878,7 +3903,28 @@ setInterval(()=>{if(alvo&&!enviando&&(usuarioAtual?.id!==alvo.uid||corridaId!==a
 })();
 </script>
 
+
+<style id="nr2-final">
+#areaPassageiro{background:#101114;min-height:100vh;color:#f6f7f9;padding-bottom:20px}
+#areaPassageiro>.passageiro-topbar{height:68px;background:#101114;border:0}
+#areaPassageiro>.nerocar-user-card{margin-top:4px;background:#1c1e24;border:0}
+.nr2-hero-art{margin:18px 18px 0;background:#202229;border-radius:22px;overflow:hidden;height:100px}.nr2-hero-art svg{width:100%;height:100%;display:block}
+#areaPassageiro .nr2-home-heading{font-size:30px;margin-top:20px;letter-spacing:-1.2px}
+#areaPassageiro #btnToggleSolicitacao{min-height:76px!important;border-radius:20px!important;font-size:20px!important}
+#areaPassageiro #telaSolicitacao{padding-bottom:8px}
+#areaPassageiro>#areaCompartilhaCliente{border:1px solid #383b43!important;background:#1c1e24!important}
+#areaPassageiro #btnToggleCompartilhaCliente{background:#1c1e24!important}
+.nr2-nav{display:flex;gap:6px;margin:20px 18px 8px;padding:8px;background:#1c1e24;border:1px solid #30333a;border-radius:20px}.nr2-nav button{flex:1;min-width:0;margin:0;padding:9px 2px;background:transparent;color:#e7e8ec;font-size:11px;border-radius:12px}.nr2-nav button span{display:block;color:#ffd000;font-size:25px;line-height:1.1;margin-bottom:6px}.nr2-nav button:active{background:#34363c}
+#areaPassageiro.nr-tela-compacta>.nr2-nav,#areaPassageiro.nr-tela-compacta>.nr2-hero-art,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-nav,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-hero-art{display:none}
+.nr2-book-head{padding:12px 0 10px}.nr2-book-head small{color:#ffd000;font-size:10px;letter-spacing:1.5px;font-weight:800}.nr2-book-head h2{font-size:29px;letter-spacing:-1px;margin:9px 0}.nr2-book-head p{color:#b6b9c2;font-size:13px;margin:0}
+#telaSolicitacao .modalidade-opcoes{gap:10px}#areaPassageiro #telaSolicitacao .modalidade-opcao{min-height:110px;border-radius:20px}#areaPassageiro #telaSolicitacao .campo-nerocar{min-height:58px;border-radius:16px}#telaSolicitacao .campo-nerocar textarea,#telaSolicitacao .campo-nerocar input{font-size:16px}#telaSolicitacao .sugestoes-endereco{border:1px solid #454952;background:#252830;color:#fff}#telaSolicitacao .sugestao-endereco{border-color:#454952}#telaSolicitacao .sugestao-endereco small{color:#c5c8d0}
+#telaSolicitacao #nrGpsBtn{border-radius:14px!important;min-height:48px}#telaSolicitacao #rotaMapa,#nrLiveMap{border-radius:18px!important}#telaSolicitacao .tarifa-valor{font-variant-numeric:tabular-nums}
+#telaCorrida .nerocar-acompanhar{max-width:none;background:#101114;padding:18px;box-shadow:none;border-radius:0;font-family:inherit}#telaCorrida .nerocar-acompanhar-topo{border:0;padding:0 0 22px}#telaCorrida .nerocar-acompanhar-logo{width:46px;height:46px;border-radius:15px;background:#ffd000}#telaCorrida .nerocar-acompanhar-marca strong{font-size:18px;letter-spacing:0;color:#fff}#telaCorrida .nerocar-acompanhar-marca small{font-size:9px;color:#aeb1bb}
+#telaCorrida .nerocar-acompanhar-card,#telaCorrida .nerocar-chat,#telaCorrida #dadosMotorista,#telaCorrida .nr-live{background:#1c1e24;border:1px solid #353840;border-radius:22px;padding:16px;box-shadow:none}#telaCorrida .nerocar-acompanhar-card-titulo{font-size:12px;letter-spacing:1px}#telaCorrida .nerocar-etapa-numero{width:40px;height:40px;border:2px solid #555962;background:#252830}#telaCorrida .nerocar-acompanhar-etapas .etapa{font-size:12px}#telaCorrida .nerocar-acompanhar-etapas .etapa small{font-size:10px}#telaCorrida .nerocar-status{font-size:14px;border-radius:14px;padding:15px;background:#302a15}#telaCorrida #contadorPrazoPassageiro{border-radius:20px;padding:16px;background:#1c1e24}#telaCorrida .nr-live-map{height:280px}#telaCorrida #nrChatToggle{min-height:50px;border-radius:15px}#telaCorrida .nerocar-chat input{font-size:16px}#telaCorrida .nerocar-mensagens{background:#101114;border-color:#353840}#telaCorrida .nerocar-acoes button,#telaCorrida .nerocar-botao-enviar,#telaCorrida .nerocar-botao-localizacao{min-height:48px;border-radius:14px;font-size:12px}#telaCorrida .nerocar-botao-cancelar{background:#2c1c20;color:#ff9a9a}#telaCorrida .nerocar-rodape{border-color:#353840}
+#telaPagamento .tela-pagamento{background:#1c1e24;border-color:#665a2c;border-radius:22px}#telaPagamento .pix-codigo{background:#101114;border-color:#454952}#telaPagamento button{border-radius:15px;min-height:48px}
+#nrAvaliar>div,#nrReporte>form,#nerocarMarketing .marketing-box{background:#1c1e24!important;border:1px solid #454952!important;border-radius:24px!important}#nrAvaliar button,#nrReporte button,#nerocarMarketing button{border-radius:14px;min-height:44px}#nrReporte select,#nrReporte textarea,#nrAvaliar textarea{background:#101114;border-color:#454952;border-radius:14px}#notificacao{background:#1c1e24;border-radius:18px}#nrConfirmarCancelamento>div{border-radius:22px!important}
+</style>
+
 </body>
 </html>
 
-.
