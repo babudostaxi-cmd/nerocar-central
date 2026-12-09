@@ -391,6 +391,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <label class="nr2-field" for="loginEmail">E-mail</label><input id="loginEmail" type="email" placeholder="Seu e-mail">
 <label class="nr2-field" for="loginSenha">Senha</label><input id="loginSenha" type="password" placeholder="Sua senha">
 <button class="primary" onclick="entrar()">Entrar</button>
+<button type="button" id="nrForgot" style="background:transparent;color:#ffd000;border:0;min-height:40px">Esqueci minha senha</button>
 
 <button type="button" class="secondary" id="btnAbrirCadastro" onclick="abrirCadastroMotorista()">Fazer cadastro</button>
 
@@ -570,12 +571,13 @@ function fecharCadastroMotorista(){
 const SUPABASE_URL="https://xfwkwcpnyvhvmreidqck.supabase.co";
 const SUPABASE_KEY="sb_publishable_S9Ztcv3nh0EhzUl8VMeLmg_nQuBJ1hR";
 
+window.nrRecoveryMode=new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"||new URLSearchParams(location.hash.slice(1)).has("error_code");
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{
     storageKey:"nerocar-motorista-auth",
     persistSession:true,
     autoRefreshToken:true,
-    detectSessionInUrl:true
+    detectSessionInUrl:!window.nrRecoveryMode
   }
 });
 
@@ -2390,7 +2392,7 @@ document.getElementById("textoMensagem").addEventListener("keydown",e=>{
    RESTAURAR SESSÃO DO MOTORISTA
 ========================================= */
 
-db.auth.getSession().then(async({data,error})=>{
+if(!window.nrRecoveryMode) db.auth.getSession().then(async({data,error})=>{
   if(error){
     console.error("Erro ao recuperar sessão:",error);
     return;
@@ -2687,6 +2689,16 @@ form.addEventListener('submit',async e=>{e.preventDefault();const id=conferir();
 async function carregar(reiniciar){const id=conferir();if(!id||!perfil.open||!hist.open)return;if(ocupado&&!reiniciar)return;if(reiniciar){versao++;offset=0;lista.replaceChildren();}const v=versao;ocupado=true;mais.hidden=true;msg.textContent='Carregando...';try{const {data,error}=await db.rpc('nerocar_historico_motorista',{p_limite:20,p_offset:offset});if(v!==versao||atual()!==id||!hist.open||!perfil.open)return;if(error)throw error;for(const r of data||[]){const card=document.createElement('div');card.className='nr-hist-card';const add=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;card.append(x);};add('small',new Date(r.data_hora).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' • Finalizada');add('strong',r.passageiro||'Passageiro indisponível');add('small','Origem: '+(r.origem||'Não informada'));add('small','Destino: '+(r.destino||'Não informado'));add('small',r.modalidade==='moto'?'Moto':'Carro');add('b',r.valor==null?'Valor indisponível':Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));lista.append(card);}offset+=(data||[]).length;msg.textContent=offset?'':'Nenhuma corrida finalizada.';mais.hidden=(data||[]).length<20;}catch(e){if(v===versao&&atual()===id)msg.textContent='Não foi possível carregar o histórico. Tente atualizar.';}finally{if(v===versao)ocupado=false;}}
 hist.addEventListener('toggle',()=>{if(hist.open)carregar(true);else{versao++;ocupado=false;lista.replaceChildren();offset=0;mais.hidden=true;}});mais.onclick=()=>carregar(false);$('nrHistoricoAtualizar').onclick=()=>carregar(true);conferir();
 const sair=document.querySelector('.nr-profile-top button');form.addEventListener('submit',()=>{if(salvando)sair.disabled=true;});const botao=$('nrSenhaSalvar');new MutationObserver(()=>{sair.disabled=botao.disabled;}).observe(botao,{attributes:true,attributeFilter:['disabled']});sair.addEventListener('click',()=>{limpar();uid=null;},{capture:true});
+})();
+</script>
+<style>#nrReset{position:fixed;inset:0;z-index:2147483647;background:#101114;color:#fff;overflow:auto;padding:24px;display:grid;place-items:center}#nrReset[hidden]{display:none!important}#nrReset form{width:min(100%,420px);background:#191b20;border:1px solid #383b42;border-radius:20px;padding:22px}#nrReset input,#nrReset button{display:block;width:100%;margin:10px 0;padding:13px;border-radius:10px;font-size:16px}#nrReset input{background:#101114;color:white;border:1px solid #555}#nrReset button{background:#ffd000;color:#111;border:0;font-weight:bold}#nrReset a{color:#ffd000}</style>
+<div id="nrReset" hidden><form id="nrResetForm"><h2 id="nrResetTitle">Recuperar senha</h2><div id="nrResetEmailBox"><label for="nrResetEmail">E-mail cadastrado</label><input id="nrResetEmail" type="email" autocomplete="email"></div><div id="nrResetPasswords" hidden><label for="nrResetNew">Nova senha</label><input id="nrResetNew" type="password" autocomplete="new-password" minlength="6"><label for="nrResetConfirm">Confirmar nova senha</label><input id="nrResetConfirm" type="password" autocomplete="new-password" minlength="6"></div><button id="nrResetSubmit" type="submit">Enviar link</button><p id="nrResetMsg" role="status"></p><a id="nrResetBack" href="motorista.html">Voltar ao login</a></form></div>
+<script>
+(()=>{const $=id=>document.getElementById(id), mode=window.nrRecoveryMode, panel=$('nrReset'), form=$('nrResetForm'), btn=$('nrResetSubmit'), msg=$('nrResetMsg');let ready=false;const redirect=new URL('motorista.html',location.href).href;const hash=new URLSearchParams(location.hash.slice(1));const validLink=mode&&hash.get('type')==='recovery'&&!!hash.get('access_token')&&!!hash.get('refresh_token');const recovery=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'nerocar-motorista-recovery',persistSession:false,autoRefreshToken:false,detectSessionInUrl:validLink,flowType:'implicit'}});
+$('nrForgot').onclick=()=>{panel.hidden=false;$('nrResetEmail').value=$('loginEmail').value;msg.textContent='';$('nrResetEmail').required=true;$('nrResetEmail').focus();};
+$('nrResetBack').onclick=e=>{if(!mode){e.preventDefault();panel.hidden=true;form.reset();}};
+if(mode){panel.hidden=false;$('nrResetEmailBox').hidden=true;$('nrResetPasswords').hidden=false;$('nrResetNew').required=true;$('nrResetConfirm').required=true;$('nrResetTitle').textContent='Definir nova senha';btn.textContent='Salvar nova senha';btn.disabled=true;msg.textContent='Validando link...';(async()=>{try{if(!validLink)throw Error();const {data,error}=await recovery.auth.getSession();if(error||!data.session)throw Error();ready=true;btn.disabled=false;msg.textContent='';}catch{msg.textContent='Link inválido ou expirado. Volte ao login e solicite outro.';}finally{history.replaceState(null,'',location.pathname+location.search);}})();}
+form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=true;try{if(!mode){const email=$('nrResetEmail').value.trim();const {error}=await recovery.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(error)throw error;msg.textContent='Se o e-mail estiver cadastrado, você receberá um link. Confira também o spam.';}else{if(!ready)return;const password=$('nrResetNew').value;if(password.length<6||password!==$('nrResetConfirm').value){msg.textContent='As senhas devem ser iguais e ter pelo menos 6 caracteres.';return;}const {error}=await recovery.auth.updateUser({password});if(error)throw error;ready=false;form.reset();await recovery.auth.signOut({scope:'local'});msg.textContent='Senha atualizada! Volte ao login e entre com a nova senha.';}}catch(e){msg.textContent=mode?'Não foi possível salvar a senha. Solicite outro link se necessário.':'Não foi possível enviar o link. Aguarde e tente novamente.';}finally{btn.disabled=mode&&!ready;}};
 })();
 </script>
 </body>
