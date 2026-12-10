@@ -3750,13 +3750,13 @@ let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
 let escolhaSeq=0, bloqueados=[];
 function fecharEscolha(){
- escolhaSeq++;pick=null;escolhaFundo.hidden=true;escolhaAviso.hidden=true;escolhaPainel.classList.remove('nr-escolhendo');
+ escolhaSeq++;pick=null;escolhaFundo.hidden=true;escolhaAviso.hidden=true;escolhaPainel.classList.remove('nr-escolhendo');escolhaFundo.style.display='none';escolhaAviso.style.display='none';
  for(const el of bloqueados)el.inert=false;bloqueados=[];
 }
 function abrirEscolha(i){
  $('nrEscolhaMapaTitulo').textContent=i?'MARCAR DESTINO':'MARCAR ORIGEM';
  $('nrEscolhaMapaTexto').textContent=i?'Toque no mapa para selecionar seu destino.':'Toque no mapa para selecionar seu local de embarque.';
- escolhaAviso.hidden=false;escolhaFundo.hidden=false;escolhaPainel.classList.add('nr-escolhendo');
+ escolhaAviso.hidden=false;escolhaFundo.hidden=false;escolhaPainel.classList.add('nr-escolhendo');escolhaFundo.style.removeProperty('display');escolhaAviso.style.removeProperty('display');
  for(let el=escolhaPainel;el&&el!==document.body;el=el.parentElement){for(const sibling of el.parentElement.children){if(sibling!==el&&sibling!==escolhaFundo&&!sibling.inert&&!['SCRIPT','STYLE','LINK'].includes(sibling.tagName)){sibling.inert=true;bloqueados.push(sibling);}}}
  escolhaPainel.scrollIntoView({block:'center',behavior:'instant'});
 }
@@ -3765,7 +3765,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!escolhaFundo.hidde
 const escolhaObserver=new MutationObserver(()=>{if(!escolhaFundo.hidden&&!escolhaPainel.getClientRects().length)fecharEscolha();});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])escolhaObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 
-async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',e=>{if(pick===null)return;const i=pick;pick=null;const lat=e.latLng.lat(),lon=e.latLng.lng();select(i,{lat,lon,address:lat.toFixed(6)+', '+lon.toFixed(6)});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
+async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',async e=>{if(pick===null||!e.latLng)return;const i=pick;const lat=e.latLng.lat(),lon=e.latLng.lng();fecharEscolha();const seq=escolhaSeq, busca=++searches[i], uid=usuarioAtual?.id;invalidate();const atual=revision;let address=lat.toFixed(6)+', '+lon.toFixed(6);info('Identificando endereço...');try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço do mapa:',e);}if(seq!==escolhaSeq||busca!==searches[i]||atual!==revision||uid!==usuarioAtual?.id)return;select(i,{lat,lon,address});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
 function select(i,p){
  searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';fecharEscolha();
  if(ready())window.nrCalcular();
