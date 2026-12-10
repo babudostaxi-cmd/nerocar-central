@@ -3769,6 +3769,7 @@ async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate
 function select(i,p){
  searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';fecharEscolha();
  if(ready())window.nrCalcular();
+ if(i===0){fecharOrigem();fields[0].blur();}
  if(i===1){
   fecharDestino();
   fields[1].blur();
@@ -3800,17 +3801,35 @@ destinoDialog.addEventListener('cancel',e=>{e.preventDefault();fecharDestino();}
 $('nrDestinoMapa').onclick=()=>{fecharDestino();window.nrMarcar(1);};
 const destinoObserver=new MutationObserver(()=>{if(destinoDialog.open&&!fields[1].getClientRects().length)fecharDestino();});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])destinoObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
+const origemDialog=document.createElement('dialog');
+origemDialog.id='nrOrigemFlutuante';
+origemDialog.setAttribute('aria-labelledby','nrOrigemTitulo');
+origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
+document.body.append(origemDialog);
+const origemBusca=$('nrOrigemBusca'), origemStatus=$('nrOrigemStatus');
+$('nrOrigemResultados').append(lists[0]);
+fields[0].readOnly=true;
+fields[0].setAttribute('aria-haspopup','dialog');
+function fecharOrigem(){if(!origemDialog.open)return;searches[0]++;clearTimeout(timers[0]);sessions[0]=null;lists[0].style.display='none';origemBusca.blur();origemDialog.close();}
+function abrirOrigem(){if(origemDialog.open)return;if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
+fields[0].addEventListener('click',abrirOrigem);
+fields[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirOrigem();}});
+$('nrOrigemFechar').onclick=fecharOrigem;
+origemDialog.addEventListener('cancel',e=>{e.preventDefault();fecharOrigem();});
+$('nrOrigemMapa').onclick=()=>{fecharOrigem();window.nrMarcar(0);};
+const origemObserver=new MutationObserver(()=>{if(origemDialog.open&&!fields[0].getClientRects().length)fecharOrigem();});
+for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])origemObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 let sessions=[null,null];
-[fields[0],destinoBusca].forEach((field,i)=>field.addEventListener('input',()=>{if(i===0){invalidate();points[i]=null;if(markers[i]){markers[i].setMap(null);markers[i]=null;}}else destinoStatus.textContent='Buscando endereço...';clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3){sessions[i]=null;if(i===1)destinoStatus.textContent='Digite pelo menos 3 caracteres.';return;}timers[i]=setTimeout(async()=>{try{await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==searches[i])return;sessions[i]??=new AutocompleteSessionToken();const centroNeropolis={lat:-16.406,lng:-49.222};const bias=i===0?centroNeropolis:(gpsBias||(points[0]?{lat:points[0].lat,lng:points[0].lon}:centroNeropolis));const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:i===0?7000:30000},sessionToken:sessions[i]});if(seq!==searches[i])return;const local=item=>/\bneropolis\b/.test(normalizarEndereco(item.placePrediction?.text?.toString()||''));if(i===0)suggestions.sort((a,b)=>Number(local(b))-Number(local(a)));lists[i].replaceChildren();for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=pred.text.toString();el.onclick=async()=>{if(seq!==searches[i])return;const chosen=++searches[i];lists[i].style.display='none';sessions[i]=null;try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(chosen!==searches[i])return;if(!place.location)throw Error('Local sem coordenadas');select(i,{lat:place.location.lat(),lon:place.location.lng(),address:pred.text.toString()});}catch(e){if(chosen===searches[i]){if(i===1)destinoStatus.textContent='Não foi possível localizar o endereço.';else info('Não foi possível localizar o endereço.');}}};lists[i].append(el);}if(lists[i].children.length){const credit=document.createElement('div');credit.style.cssText='padding:8px;text-align:right;font-size:12px;color:#555';credit.textContent='Google Maps';lists[i].append(credit);lists[i].style.display='block';if(i===1)destinoStatus.textContent='Selecione seu destino';}else if(i===1)destinoStatus.textContent='Nenhum endereço encontrado.';else info('Nenhum endereço encontrado.');}catch(e){if(seq===searches[i]){if(i===1)destinoStatus.textContent='Não foi possível buscar endereços.';else info(e.message||'Não foi possível buscar endereços.');}}},450);}));
+[origemBusca,destinoBusca].forEach((field,i)=>field.addEventListener('input',()=>{const status=i===0?origemStatus:destinoStatus;status.textContent='Buscando endereço...';clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3){sessions[i]=null;status.textContent='Digite pelo menos 3 caracteres.';return;}timers[i]=setTimeout(async()=>{try{await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==searches[i])return;sessions[i]??=new AutocompleteSessionToken();const centroNeropolis={lat:-16.406,lng:-49.222};const bias=i===0?centroNeropolis:(gpsBias||(points[0]?{lat:points[0].lat,lng:points[0].lon}:centroNeropolis));const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:i===0?7000:30000},sessionToken:sessions[i]});if(seq!==searches[i])return;const local=item=>/\bneropolis\b/.test(normalizarEndereco(item.placePrediction?.text?.toString()||''));if(i===0)suggestions.sort((a,b)=>Number(local(b))-Number(local(a)));lists[i].replaceChildren();for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=pred.text.toString();el.onclick=async()=>{if(seq!==searches[i])return;const chosen=++searches[i];lists[i].style.display='none';sessions[i]=null;try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(chosen!==searches[i])return;if(!place.location)throw Error('Local sem coordenadas');if(i===0)window.nrCancelarGPS();select(i,{lat:place.location.lat(),lon:place.location.lng(),address:pred.text.toString()});}catch(e){if(chosen===searches[i]){status.textContent='Não foi possível localizar o endereço.';}}};lists[i].append(el);}if(lists[i].children.length){const credit=document.createElement('div');credit.style.cssText='padding:8px;text-align:right;font-size:12px;color:#555';credit.textContent='Google Maps';lists[i].append(credit);lists[i].style.display='block';status.textContent=i?'Selecione seu destino':'Selecione sua origem';}else status.textContent='Nenhum endereço encontrado.';}catch(e){if(seq===searches[i]){status.textContent='Não foi possível buscar endereços.';}}},450);}));
 window.nrMarcar=async i=>{fecharEscolha();window.nrCancelarGPS();document.activeElement?.blur();for(let j=0;j<2;j++){searches[j]++;clearTimeout(timers[j]);lists[j].style.display='none';}pick=i;const seq=escolhaSeq;abrirEscolha(i);const m=await initMap();if(seq!==escolhaSeq)return;if(!m){fecharEscolha();return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
 window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};precoTexto(Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
+window.nrLimparRota=()=>{fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
 let gpsRequest=0, gpsManual=false;
 document.body.appendChild($('nrGpsAviso'));
 function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'flex':'none';aviso.style.pointerEvents=ativo?'auto':'none';}
-window.nrCancelarGPS=(focar=false)=>{gpsManual=true;gpsRequest++;gpsAviso(false);$('nrGpsBtn').disabled=false;$('nrGpsStatus').textContent='';if($('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');if(focar){fields[0].scrollIntoView({block:'center'});fields[0].focus();}};
+window.nrCancelarGPS=(focar=false)=>{gpsManual=true;gpsRequest++;gpsAviso(false);$('nrGpsBtn').disabled=false;$('nrGpsStatus').textContent='';if($('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');if(focar){fields[0].scrollIntoView({block:'center'});abrirOrigem();}};
 window.nrUsarGPS=async(force=false)=>{
  if(!force&&(gpsManual||fields[0].value.trim()||points[0]))return;
  if(force)gpsManual=false;
@@ -3833,7 +3852,7 @@ window.nrUsarGPS=async(force=false)=>{
  }catch(e){if(valid())status.textContent='Não foi possível obter sua localização. Digite a origem ou marque no mapa.';}
  finally{if(seq===gpsRequest){gpsAviso(false);if(gpsPreco&&gpsRev===revision&&$('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');btn.disabled=false;if(!valid()&&status.textContent==='Identificando sua localização...')status.textContent='';}}
 };
-fields[0].addEventListener('input',()=>{window.nrCancelarGPS();});
+
 $('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('conteudoSolicitacao').hidden){initMap();if(!$('nrGpsBtn').disabled)window.nrUsarGPS();}},100));
 })();
 </script>
@@ -4029,6 +4048,16 @@ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=t
 #nrDestinoFlutuante #sugestoesDestino{position:static!important;width:100%;max-height:none;overflow:visible;background:#191b20;color:white;border:0;box-shadow:none;margin:0}
 #nrDestinoFlutuante .sugestao-endereco{color:white;background:#191b20;border-bottom:1px solid #34363e;padding:14px 10px;min-height:44px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
 #nrDestinoFlutuante #nrDestinoMapa{width:100%;min-height:44px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;margin-top:12px;font-size:13px}
+#nrOrigemFlutuante{box-sizing:border-box;position:fixed;inset:0 0 auto;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:90dvh;overflow:auto;background:#101114;color:#fff;border:1px solid #34363e;border-radius:0 0 22px 22px;padding:16px;font-family:inherit;color-scheme:dark}
+#nrOrigemFlutuante::backdrop{background:#000b}
+#nrOrigemFlutuante .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#nrOrigemFlutuante h2{font-size:21px;margin:0}
+#nrOrigemFlutuante #nrOrigemFechar{width:44px;min-height:44px;margin:0;padding:8px;background:#252830;color:white;border-radius:12px}
+#nrOrigemFlutuante #nrOrigemBusca{box-sizing:border-box;width:100%;min-height:48px;font-size:16px;background:#22252b;color:white;border:1px solid #ffd000;border-radius:12px;padding:12px;margin:0}
+#nrOrigemStatus{font-size:12px;color:#b2b7c2;margin:12px 0}
+#nrOrigemFlutuante #sugestoesEndereco{position:static!important;width:100%;max-height:none;overflow:visible;background:#191b20;color:white;border:0;box-shadow:none;margin:0}
+#nrOrigemFlutuante .sugestao-endereco{color:white;background:#191b20;border-bottom:1px solid #34363e;padding:14px 10px;min-height:44px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+#nrOrigemFlutuante #nrOrigemMapa{width:100%;min-height:44px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;margin-top:12px;font-size:13px}
 </style></body>
 </html>
 
