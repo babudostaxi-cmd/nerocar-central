@@ -372,6 +372,11 @@ body.modo-corrida #painelCorrida{padding:10px 12px 20px!important}
 #chatArea>summary{cursor:pointer;color:#ffd000;font-size:13px;font-weight:800;padding:5px 0}
 #chatArea:not([open])> :not(summary){display:none!important}
 </style>
+<style id="nr-enderecos-clicaveis">
+#painelCorrida .nr-endereco-link{display:block;font-size:inherit;font-weight:700;color:#fff;overflow-wrap:anywhere;line-height:1.35}
+#painelCorrida .nr-endereco-link[href]{color:#ffd000;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#painelCorrida .nr-endereco-link[href]::after{content:" ↗";text-decoration:none;display:inline-block;margin-left:3px}
+</style>
 </head>
 
 <body>
@@ -538,9 +543,9 @@ body.modo-corrida #painelCorrida{padding:10px 12px 20px!important}
 <div class="info">
 <p><strong>Passageiro:</strong> <span id="passageiro"></span></p>
 <p id="reputacaoPassageiroCorrida" style="color:#ffc629;font-weight:bold" aria-live="polite"></p>
-<p><strong>Origem:</strong> <span id="origem"></span></p>
+<p><strong>Origem:</strong> <a id="origem" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a></p>
 <p><strong>Referência:</strong> <span id="referencia"></span></p>
-<p id="blocoDestinoCorrida" class="hidden" style="grid-column:1/-1"><strong>Destino:</strong> <span id="destinoCorrida"></span><a id="linkDestinoCorrida" class="link-localizacao hidden" target="_blank" rel="noopener noreferrer">ABRIR DESTINO NO MAPA</a></p>
+<p id="blocoDestinoCorrida" class="hidden" style="grid-column:1/-1"><strong>Destino:</strong> <a id="destinoCorrida" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a><a id="linkDestinoCorrida" class="link-localizacao hidden" target="_blank" rel="noopener noreferrer">ABRIR DESTINO NO MAPA</a></p>
 <p id="blocoDistanciaCorrida" class="hidden"><strong>Distância da viagem:</strong> <span id="distanciaCorrida"></span></p>
 <p><strong>Valor:</strong> <span id="valorCorrida"></span></p>
 <p id="blocoRegiaoCorrida" class="hidden" style="grid-column:1/-1;background:#33230d;border-color:#c68b22"><strong style="color:#ffc107">⚠ ATENÇÃO — ACESSO ESPECIAL</strong><span id="regiaoCorrida"></span><span id="avisoRegiaoCorrida" style="margin-top:5px;color:#ffe0a0"></span></p>
@@ -1475,7 +1480,21 @@ function mostrarCorrida(c){
   // Dados adicionais da cotação; corridas antigas continuam compatíveis.
   const destino=String(c.destination_address||"").trim();
   document.getElementById("destinoCorrida").textContent=destino;
-  document.getElementById("blocoDestinoCorrida").classList.toggle("hidden",!destino);
+  for(const [id,endereco,latitude,longitude] of [
+    ["origem",c.pickup_address,c.pickup_latitude,c.pickup_longitude],
+    ["destinoCorrida",c.destination_address,c.destination_latitude,c.destination_longitude]
+  ]){
+    const el=document.getElementById(id);
+    const ponto=nrPoint(latitude,longitude);
+    const alvo=ponto?ponto.join(','):String(endereco||'').trim();
+    if(alvo){
+      el.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(alvo)+'&travelmode=driving&dir_action=navigate';
+      el.setAttribute('aria-label','Abrir '+(id==='origem'?'origem':'destino')+' no Google Maps: '+el.textContent);
+    }else{el.removeAttribute('href');el.removeAttribute('aria-label');}
+  }
+
+  document.getElementById("blocoDestinoCorrida").classList.toggle("hidden",!destino&&!nrPoint(c.destination_latitude,c.destination_longitude));
+  if(!destino&&nrPoint(c.destination_latitude,c.destination_longitude))document.getElementById("destinoCorrida").textContent="Abrir localização do destino";
   const linkDestino=document.getElementById("linkDestinoCorrida");
   const lat=Number(c.destination_latitude),lon=Number(c.destination_longitude);
   const coordenadasValidas=c.destination_latitude!=null&&c.destination_longitude!=null&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
@@ -2584,7 +2603,7 @@ function nrRenderAcao(c){
   b.disabled=nrAcaoOcupada;
   b.classList.toggle('nr-confirmar',texto==='CHEGUEI'||texto==='FINALIZAR CORRIDA');
 }
-function nrAbrirNavegacao(c,destino){
+function nrAbrirNavegacaoExterna(c,destino){
   const ponto=destino?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);
   const endereco=String((destino?c.destination_address:c.pickup_address)||'').trim();
   if(!ponto&&!endereco)throw Error('Localização não informada nesta corrida.');
@@ -2765,6 +2784,21 @@ async function load(g){const {data,error}=await db.from('nerocar_chat_mensagens'
 async function open(){if(!access||pending())return;opened=true;panel.classList.remove('hidden');status.textContent='Carregando mensagens...';await refresh();if(opened)status.textContent='Use o chat somente quando estiver estacionado.';}
 async function send(name,args){if(!opened||!access||pending()||sending)return false;sending=true;const g=epoch;try{await rpc(name,args);if(g===epoch&&opened){status.textContent='Enviado';}return true;}catch{if(g===epoch&&opened)status.textContent='Não foi possível enviar. Confira sua conexão e disponibilidade.';return false;}finally{sending=false;refresh();}}
 $('ngForm').onsubmit=async e=>{e.preventDefault();const v=$('ngText').value.trim();if(v&&await send('nerocar_chat_enviar_texto',{p_texto:v})&&$('ngText').value.trim()===v)$('ngText').value='';};$('ngClose').onclick=close;$('ngMute').onclick=async()=>{if(!access)return;try{await rpc('nerocar_chat_definir_som',{p_ativo:!sound});refresh();}catch{status.textContent='Não foi possível alterar o som.';}};$('ngLoc').onclick=()=>{if(!opened||!access||pending())return;const g=epoch;if(!navigator.geolocation){status.textContent='GPS indisponível';return;}navigator.geolocation.getCurrentPosition(p=>{if(g===epoch&&opened)send('nerocar_chat_enviar_localizacao',{p_latitude:p.coords.latitude,p_longitude:p.coords.longitude});},()=>{if(g===epoch&&opened)status.textContent='Não foi possível obter sua localização.';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});};db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'){reset();owner=null;} });setInterval(refresh,4000);setInterval(()=>{if(pending()||$('conta').classList.contains('hidden')){if(opened)close();showButtons();}},250);document.addEventListener('visibilitychange',()=>{if(document.hidden)close();else refresh();});refresh();})();
+</script>
+
+<style>
+#nrNav[hidden]{display:none!important}#nrNav{position:fixed;inset:0;z-index:10010;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px}#nrNavBox{width:min(100%,620px);height:min(78dvh,720px);background:#191b20;border:1px solid #454545;border-radius:18px;display:flex;flex-direction:column;gap:8px;padding:12px;overflow:hidden}#nrNav.full{padding:0}#nrNav.full #nrNavBox{width:100%;height:100%;max-width:none;border-radius:0}#nrNavHead,#nrNavActions{display:flex;gap:6px;align-items:center}#nrNavHead strong{flex:1;color:#ffd000}#nrNav button{width:auto;margin:0;padding:9px;min-height:38px;font-size:12px}#nrNavMap{flex:1;min-height:100px;border-radius:12px}#nrNavAddress{font-size:12px;overflow-wrap:anywhere}#nrNavStatus{font-size:13px;color:#ffd000}#nrNavActions button{flex:1}
+</style>
+<section id="nrNav" hidden role="dialog" aria-modal="true" aria-label="Mapa de navegação"><div id="nrNavBox"><div id="nrNavHead"><strong id="nrNavTitle">NAVEGAÇÃO</strong><button class="secondary" id="nrNavFull">Tela cheia</button><button class="secondary" id="nrNavClose">Fechar</button></div><div id="nrNavAddress"></div><div id="nrNavMap"></div><div id="nrNavStatus" role="status"></div><div id="nrNavActions"><button class="secondary" id="nrNavCenter">Centralizar</button><button class="primary" id="nrNavExternal">Google Maps</button></div></div></section>
+<script>
+(()=>{const $=id=>document.getElementById(id),panel=$('nrNav');let map,car,target,line,active=null,seq=0,busy=false,last=0,fit=true;
+function close(){seq++;active=null;panel.hidden=true;panel.classList.remove('full');$('nrNavFull').textContent='Tela cheia';for(const x of [car,target,line])x?.setMap(null);car=target=line=null;last=0;}
+function resize(){if(map&&window.google){const center=map.getCenter();google.maps.event.trigger(map,'resize');if(center)map.setCenter(center);}}
+async function update(){const v=active,g=seq;if(!v||busy)return;if(String(corridaAtual?.ride_id)!==v.id||!['pending','accepted'].includes(corridaAtual?.status)){close();return;}busy=true;try{await nrGoogle();if(g!==seq)return;let b=v.point;if(!b){const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({address:v.address,region:'BR'});const p=r.results[0]?.geometry.location;if(!p)throw Error('Endereço não localizado');b=[p.lat(),p.lng()];v.point=b;}if(g!==seq)return;if(!map)map=await nrMapCreate('nrNavMap',b,15);if(g!==seq)return;if(!target)target=nrMarker(map,b,v.dest?'D':'E');const a=nrPos&&Date.now()-nrPos.time<20000?nrPos.a:null;if(a){if(!car)car=nrMarker(map,a,'M');else car.setPosition(nrLL(a));}else{car?.setMap(null);car=null;line?.setMap(null);line=null;last=0;}if(fit){if(a)nrBounds(map,[a,b]);else{map.setCenter(nrLL(b));map.setZoom(16);}fit=false;}if(!a){$('nrNavStatus').textContent='Aguardando GPS do motorista…';return;}if(Date.now()-last<60000)return;last=Date.now();const r=await nrRoute(a,b);if(g!==seq)return;line?.setMap(null);line=new google.maps.Polyline({map,path:r.path,strokeColor:'#2368e8',strokeWeight:6});$('nrNavStatus').textContent=Math.ceil(r.properties.time/60)+' min • '+(r.properties.distance/1000).toFixed(1)+' km (estimativa)';}catch(e){if(g===seq)$('nrNavStatus').textContent='Mapa ou rota indisponível. Tente novamente ou abra Google Maps.';}finally{busy=false;}}
+window.nrAbrirNavegacao=function(c,dest){const point=dest?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude),address=String((dest?c.destination_address:c.pickup_address)||'').trim();if(!point&&!address)throw Error('Localização não informada.');close();active={id:String(c.ride_id),dest,point,address};fit=true;panel.hidden=false;$('nrNavTitle').textContent=dest?'ROTA AO DESTINO':'ROTA AO EMBARQUE';$('nrNavAddress').textContent=address;$('nrNavStatus').textContent='Carregando mapa…';nrWatchGps();requestAnimationFrame(()=>{resize();update();});};
+for(const [id,dest] of [['origem',false],['destinoCorrida',true]])$(id).addEventListener('click',e=>{if(!corridaAtual)return;e.preventDefault();e.stopImmediatePropagation();try{window.nrAbrirNavegacao(corridaAtual,dest);}catch(err){mostrarNotificacao('MAPA',err.message,'erro');}},true);
+$('nrNavClose').onclick=close;$('nrNavFull').onclick=()=>{const full=panel.classList.toggle('full');$('nrNavFull').textContent=full?'Reduzir':'Tela cheia';requestAnimationFrame(resize);};$('nrNavCenter').onclick=()=>{fit=true;last=0;update();};$('nrNavExternal').onclick=()=>{if(active&&corridaAtual)nrAbrirNavegacaoExterna(corridaAtual,active.dest);};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close();});setInterval(update,2000);
+})();
 </script>
 
 </body>
