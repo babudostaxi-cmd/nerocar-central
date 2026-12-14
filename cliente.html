@@ -1699,6 +1699,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </button>
 
     <div id="conteudoSolicitacao" hidden>
+      <button type="button" id="nrVoltarPlanejamento" aria-label="Voltar à tela inicial" title="Voltar à tela inicial" onclick="nrVoltarPlanejamento()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div>
 <div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
   <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665324;border-radius:20px;background:#242015;box-shadow:0 12px 40px #0008">
@@ -2041,7 +2042,31 @@ function alternarFormularioSolicitacao(){
   conteudo.scrollIntoView({behavior:"instant",block:"start"});
   nrModalidadeEscolhida=false;
   setTimeout(nrAbrirModalidade,0);
+ }else{
+  botao.style.removeProperty("display");
+  botao.classList.remove("escondido");
+  const areaCompartilha=document.getElementById("areaCompartilhaCliente");
+  if(areaCompartilha){
+   areaCompartilha.style.removeProperty("display");
+   areaCompartilha.classList.remove("escondido");
+  }
+  requestAnimationFrame(()=>{
+   if(conteudo.hidden){
+    areaPassageiro.scrollIntoView({behavior:"instant",block:"start"});
+    window.scrollTo(0,0);
+   }
+  });
  }
+}
+
+function nrVoltarPlanejamento(){
+ const conteudo=document.getElementById("conteudoSolicitacao");
+ if(!conteudo || conteudo.hidden || btnSolicitar.disabled ||
+    areaPassageiro.classList.contains("escondido") ||
+    telaSolicitacao.classList.contains("escondido") ||
+    !telaCorrida.classList.contains("escondido") ||
+    !document.getElementById("telaPagamento").classList.contains("escondido"))return;
+ alternarFormularioSolicitacao();
 }
 
 
@@ -3791,14 +3816,14 @@ function select(i,p){
 const destinoDialog=document.createElement('dialog');
 destinoDialog.id='nrDestinoFlutuante';
 destinoDialog.setAttribute('aria-labelledby','nrDestinoTitulo');
-destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
+destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrDestinoFavoritos" aria-expanded="false" aria-controls="nrDestinoFavoritosLista">★ Meus favoritos <span aria-hidden="true">⌄</span></button><div id="nrDestinoFavoritosLista" hidden></div><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
 document.body.append(destinoDialog);
 const destinoBusca=$('nrDestinoBusca'), destinoStatus=$('nrDestinoStatus');
 $('nrDestinoResultados').append(lists[1]);
 fields[1].readOnly=true;
 fields[1].setAttribute('aria-haspopup','dialog');
 function fecharDestino(){if(!destinoDialog.open)return;searches[1]++;clearTimeout(timers[1]);sessions[1]=null;lists[1].style.display='none';destinoBusca.blur();destinoDialog.close();}
-function abrirDestino(){if(destinoDialog.open)return;destinoBusca.value=fields[1].value;destinoStatus.textContent='Digite pelo menos 3 caracteres.';destinoDialog.showModal();destinoBusca.focus();destinoBusca.select();if(destinoBusca.value.length>=3)destinoBusca.dispatchEvent(new Event('input'));}
+function abrirDestino(){if(destinoDialog.open)return;destinoFavoritosFechar();destinoBusca.value=fields[1].value;destinoStatus.textContent='Digite pelo menos 3 caracteres.';destinoDialog.showModal();destinoBusca.focus();destinoBusca.select();if(destinoBusca.value.length>=3)destinoBusca.dispatchEvent(new Event('input'));}
 fields[1].addEventListener('click',abrirDestino);
 fields[1].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirDestino();}});
 $('nrDestinoFechar').onclick=fecharDestino;
@@ -3866,6 +3891,31 @@ document.body.append(favDialog);
 let favUid=null, favAdicionar=false;
 const favKey=()=> 'nerocar:favoritos:v1:'+usuarioAtual?.id;
 function favRead(){try{const a=JSON.parse(localStorage.getItem(favKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.address==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180):[];}catch{return [];}}
+// Escolha rápida dos favoritos dentro da janela de destino (sem abrir outro modal).
+const destinoFavBotao=$('nrDestinoFavoritos'), destinoFavLista=$('nrDestinoFavoritosLista');
+function destinoFavoritosFechar(){
+ destinoFavLista.hidden=true;destinoFavLista.replaceChildren();
+ destinoFavBotao.setAttribute('aria-expanded','false');
+}
+destinoFavBotao.onclick=()=>{
+ if(!destinoDialog.open||!favAtivo())return;
+ if(!destinoFavLista.hidden){destinoFavoritosFechar();return;}
+ destinoBusca.blur();destinoFavBotao.focus({preventScroll:true});
+ const uid=usuarioAtual.id, favoritos=favRead();
+ destinoFavLista.replaceChildren();
+ if(!favoritos.length){const msg=document.createElement('p');msg.textContent='Nenhum destino favorito salvo. Após escolher um endereço, você poderá salvá-lo nos favoritos.';destinoFavLista.append(msg);}
+ for(const x of favoritos){
+  const btn=document.createElement('button');btn.type='button';btn.className='nr-destino-fav-item';
+  const nome=document.createElement('strong');nome.textContent='★ '+x.nome;
+  const endereco=document.createElement('small');endereco.textContent=x.address;
+  btn.append(nome,endereco);
+  btn.onclick=()=>{if(!destinoDialog.open||!favAtivo()||usuarioAtual?.id!==uid)return;select(1,{address:x.address,lat:x.lat,lon:x.lon});};
+  destinoFavLista.append(btn);
+ }
+ destinoFavLista.hidden=false;destinoFavBotao.setAttribute('aria-expanded','true');
+};
+destinoBusca.addEventListener('focus',destinoFavoritosFechar);
+destinoDialog.addEventListener('close',()=>{if(!destinoDialog.open)destinoFavoritosFechar();});
 function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{$('nrFavMsg').textContent='Não foi possível salvar os favoritos neste aparelho.';return false;}}
 function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
 function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
@@ -4119,6 +4169,28 @@ function nrCancelarModalidade(){document.getElementById('nrModalidadeDialog').cl
 const nrModalObs=new MutationObserver(()=>{if(!nrModalidadeVisivel()){nrModalidadeEscolhida=false;const d=document.getElementById('nrModalidadeDialog');if(d.open)d.close();document.getElementById('nrAlterarModalidade').textContent='Escolher modalidade';}});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])nrModalObs.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden','class']});
 document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nrModalidadeEscolhida)setTimeout(nrAbrirModalidade,0);},true);
-</script></body>
+</script><style id="nr-voltar-planejamento-css">
+#areaPassageiro #telaSolicitacao #nrVoltarPlanejamento{
+ position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));left:calc(12px + env(safe-area-inset-left, 0px));z-index:1200;
+ display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;
+ border-radius:50%;background:#ffd000;color:#101114;border:1px solid #e3b800;box-shadow:0 3px 12px #0007;cursor:pointer;
+}
+#areaPassageiro #telaSolicitacao .nr2-book-head{padding-left:54px;min-height:49px;box-sizing:border-box}
+#nrVoltarPlanejamento:focus-visible{outline:2px solid white;outline-offset:3px}
+#areaPassageiro:has(#btnSolicitar:disabled) #nrVoltarPlanejamento,
+#areaPassageiro:has(#telaCorrida:not(.escondido)) #nrVoltarPlanejamento,
+#areaPassageiro:has(#telaPagamento:not(.escondido)) #nrVoltarPlanejamento{display:none!important}
+</style>
+
+<style id="nr-destino-favoritos-css">
+#nrDestinoFlutuante #nrDestinoFavoritos{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:10px 13px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;font-size:13px;text-align:left}
+#nrDestinoFavoritos[aria-expanded="true"] span{transform:rotate(180deg)}
+#nrDestinoFavoritosLista[hidden]{display:none!important}
+#nrDestinoFavoritosLista{max-height:35vh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;margin:0 0 8px}
+#nrDestinoFavoritosLista p{font-size:12px;color:#b2b7c2;margin:4px 0 8px;line-height:1.5}
+#nrDestinoFlutuante .nr-destino-fav-item{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:#22252b;color:#ffd000;border:1px solid #34363e;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:14px}
+#nrDestinoFlutuante .nr-destino-fav-item small{display:block;color:#ddd;font-size:12px;font-weight:400;margin-top:4px;line-height:1.4}
+</style>
+</body>
 </html>
 
