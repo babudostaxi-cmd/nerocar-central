@@ -1699,7 +1699,6 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </button>
 
     <div id="conteudoSolicitacao" hidden>
-      <button type="button" id="nrVoltarPlanejamento" aria-label="Voltar à tela inicial" title="Voltar à tela inicial" onclick="nrVoltarPlanejamento()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div>
 <div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
   <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665324;border-radius:20px;background:#242015;box-shadow:0 12px 40px #0008">
@@ -2042,31 +2041,7 @@ function alternarFormularioSolicitacao(){
   conteudo.scrollIntoView({behavior:"instant",block:"start"});
   nrModalidadeEscolhida=false;
   setTimeout(nrAbrirModalidade,0);
- }else{
-  botao.style.removeProperty("display");
-  botao.classList.remove("escondido");
-  const areaCompartilha=document.getElementById("areaCompartilhaCliente");
-  if(areaCompartilha){
-   areaCompartilha.style.removeProperty("display");
-   areaCompartilha.classList.remove("escondido");
-  }
-  requestAnimationFrame(()=>{
-   if(conteudo.hidden){
-    areaPassageiro.scrollIntoView({behavior:"instant",block:"start"});
-    window.scrollTo(0,0);
-   }
-  });
  }
-}
-
-function nrVoltarPlanejamento(){
- const conteudo=document.getElementById("conteudoSolicitacao");
- if(!conteudo || conteudo.hidden || btnSolicitar.disabled ||
-    areaPassageiro.classList.contains("escondido") ||
-    telaSolicitacao.classList.contains("escondido") ||
-    !telaCorrida.classList.contains("escondido") ||
-    !document.getElementById("telaPagamento").classList.contains("escondido"))return;
- alternarFormularioSolicitacao();
 }
 
 
@@ -3112,13 +3087,16 @@ async function acompanharCorrida(){
  if(!corridaId||!passageiroToken||consultandoCorrida)return;
 
  consultandoCorrida=true;
-
+ const idConsulta=corridaId, tokenConsulta=passageiroToken;
+ const controle=new AbortController();
+ const limite=setTimeout(()=>controle.abort(),10000);
  try{
   const {data,error}=await db.rpc("acompanhar_corrida",{
    p_corrida_id:corridaId,
-   p_token:passageiroToken
-  });
+   p_token:tokenConsulta
+  }).abortSignal(controle.signal);
 
+  if(corridaId!==idConsulta||passageiroToken!==tokenConsulta)return;
   if(error)throw error;
 
   const corrida=primeiroRegistro(data);
@@ -3212,6 +3190,7 @@ async function acompanharCorrida(){
   console.error("Erro ao acompanhar corrida:",error);
 
  }finally{
+  clearTimeout(limite);
   consultandoCorrida=false;
  }
 }
@@ -3816,14 +3795,14 @@ function select(i,p){
 const destinoDialog=document.createElement('dialog');
 destinoDialog.id='nrDestinoFlutuante';
 destinoDialog.setAttribute('aria-labelledby','nrDestinoTitulo');
-destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrDestinoFavoritos" aria-expanded="false" aria-controls="nrDestinoFavoritosLista">★ Meus favoritos <span aria-hidden="true">⌄</span></button><div id="nrDestinoFavoritosLista" hidden></div><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
+destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
 document.body.append(destinoDialog);
 const destinoBusca=$('nrDestinoBusca'), destinoStatus=$('nrDestinoStatus');
 $('nrDestinoResultados').append(lists[1]);
 fields[1].readOnly=true;
 fields[1].setAttribute('aria-haspopup','dialog');
 function fecharDestino(){if(!destinoDialog.open)return;searches[1]++;clearTimeout(timers[1]);sessions[1]=null;lists[1].style.display='none';destinoBusca.blur();destinoDialog.close();}
-function abrirDestino(){if(destinoDialog.open)return;destinoFavoritosFechar();destinoBusca.value=fields[1].value;destinoStatus.textContent='Digite pelo menos 3 caracteres.';destinoDialog.showModal();destinoBusca.focus();destinoBusca.select();if(destinoBusca.value.length>=3)destinoBusca.dispatchEvent(new Event('input'));}
+function abrirDestino(){if(destinoDialog.open)return;destinoBusca.value=fields[1].value;destinoStatus.textContent='Digite pelo menos 3 caracteres.';destinoDialog.showModal();destinoBusca.focus();destinoBusca.select();if(destinoBusca.value.length>=3)destinoBusca.dispatchEvent(new Event('input'));}
 fields[1].addEventListener('click',abrirDestino);
 fields[1].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirDestino();}});
 $('nrDestinoFechar').onclick=fecharDestino;
@@ -3834,14 +3813,14 @@ for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])desti
 const origemDialog=document.createElement('dialog');
 origemDialog.id='nrOrigemFlutuante';
 origemDialog.setAttribute('aria-labelledby','nrOrigemTitulo');
-origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrOrigemFavoritos" aria-expanded="false" aria-controls="nrOrigemFavoritosLista">★ Meus favoritos <span aria-hidden="true">⌄</span></button><div id="nrOrigemFavoritosLista" hidden></div><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
+origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
 document.body.append(origemDialog);
 const origemBusca=$('nrOrigemBusca'), origemStatus=$('nrOrigemStatus');
 $('nrOrigemResultados').append(lists[0]);
 fields[0].readOnly=true;
 fields[0].setAttribute('aria-haspopup','dialog');
 function fecharOrigem(){if(!origemDialog.open)return;searches[0]++;clearTimeout(timers[0]);sessions[0]=null;lists[0].style.display='none';origemBusca.blur();origemDialog.close();}
-function abrirOrigem(){if(origemDialog.open)return;origemFavoritosFechar();if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
+function abrirOrigem(){if(origemDialog.open)return;if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
 fields[0].addEventListener('click',abrirOrigem);
 fields[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirOrigem();}});
 $('nrOrigemFechar').onclick=fecharOrigem;
@@ -3891,56 +3870,6 @@ document.body.append(favDialog);
 let favUid=null, favAdicionar=false;
 const favKey=()=> 'nerocar:favoritos:v1:'+usuarioAtual?.id;
 function favRead(){try{const a=JSON.parse(localStorage.getItem(favKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.address==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180):[];}catch{return [];}}
-// Escolha rápida dos favoritos dentro da janela de destino (sem abrir outro modal).
-const destinoFavBotao=$('nrDestinoFavoritos'), destinoFavLista=$('nrDestinoFavoritosLista');
-function destinoFavoritosFechar(){
- destinoFavLista.hidden=true;destinoFavLista.replaceChildren();
- destinoFavBotao.setAttribute('aria-expanded','false');
-}
-destinoFavBotao.onclick=()=>{
- if(!destinoDialog.open||!favAtivo())return;
- if(!destinoFavLista.hidden){destinoFavoritosFechar();return;}
- destinoBusca.blur();destinoFavBotao.focus({preventScroll:true});
- const uid=usuarioAtual.id, favoritos=favRead();
- destinoFavLista.replaceChildren();
- if(!favoritos.length){const msg=document.createElement('p');msg.textContent='Nenhum destino favorito salvo. Após escolher um endereço, você poderá salvá-lo nos favoritos.';destinoFavLista.append(msg);}
- for(const x of favoritos){
-  const btn=document.createElement('button');btn.type='button';btn.className='nr-destino-fav-item';
-  const nome=document.createElement('strong');nome.textContent='★ '+x.nome;
-  const endereco=document.createElement('small');endereco.textContent=x.address;
-  btn.append(nome,endereco);
-  btn.onclick=()=>{if(!destinoDialog.open||!favAtivo()||usuarioAtual?.id!==uid)return;select(1,{address:x.address,lat:x.lat,lon:x.lon});};
-  destinoFavLista.append(btn);
- }
- destinoFavLista.hidden=false;destinoFavBotao.setAttribute('aria-expanded','true');
-};
-destinoBusca.addEventListener('focus',destinoFavoritosFechar);
-destinoDialog.addEventListener('close',()=>{if(!destinoDialog.open)destinoFavoritosFechar();});
-// Escolha rápida dos favoritos dentro da janela de origem (sem abrir outro modal).
-const origemFavBotao=$('nrOrigemFavoritos'), origemFavLista=$('nrOrigemFavoritosLista');
-function origemFavoritosFechar(){
- origemFavLista.hidden=true;origemFavLista.replaceChildren();
- origemFavBotao.setAttribute('aria-expanded','false');
-}
-origemFavBotao.onclick=()=>{
- if(!origemDialog.open||!favAtivo())return;
- if(!origemFavLista.hidden){origemFavoritosFechar();return;}
- origemBusca.blur();origemFavBotao.focus({preventScroll:true});
- const uid=usuarioAtual.id, favoritos=favRead();
- origemFavLista.replaceChildren();
- if(!favoritos.length){const msg=document.createElement('p');msg.textContent='Nenhum endereço favorito salvo. Adicione um endereço na opção Favoritos.';origemFavLista.append(msg);}
- for(const x of favoritos){
-  const btn=document.createElement('button');btn.type='button';btn.className='nr-origem-fav-item';
-  const nome=document.createElement('strong');nome.textContent='★ '+x.nome;
-  const endereco=document.createElement('small');endereco.textContent=x.address;
-  btn.append(nome,endereco);
-  btn.onclick=()=>{if(!origemDialog.open||!favAtivo()||usuarioAtual?.id!==uid)return;window.nrCancelarGPS();select(0,{address:x.address,lat:x.lat,lon:x.lon});};
-  origemFavLista.append(btn);
- }
- origemFavLista.hidden=false;origemFavBotao.setAttribute('aria-expanded','true');
-};
-origemBusca.addEventListener('focus',origemFavoritosFechar);
-origemDialog.addEventListener('close',()=>{if(!origemDialog.open)origemFavoritosFechar();});
 function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{$('nrFavMsg').textContent='Não foi possível salvar os favoritos neste aparelho.';return false;}}
 function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
 function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
@@ -3993,7 +3922,8 @@ function nrMoveCar(a){
 function nrReset(){nrStopCar();nrEpoch++;nrRouteKey='';nrLastRoute=0;nrLastPosition=null;document.getElementById('nrLive').hidden=true;for(const x of [nrCar,nrTarget,nrLine])x?.setMap(null);nrCar=nrTarget=nrLine=null;}
 function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
 async function nrDraw(c,a){const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));if(!a){nrStopCar();nrEpoch++;nrCar?.setMap(null);nrLine?.setMap(null);nrCar=nrLine=null;nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}nrMoveCar(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrLastPosition=null;nrEpoch++;nrLine?.setMap(null);nrLine=null;nrBounds(nrMap,[a,b]);}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}const elapsed=Date.now()-nrLastRoute;const moved=!nrLastPosition||Math.hypot((a[0]-nrLastPosition[0])*111000,(a[1]-nrLastPosition[1])*106000)>250;if(nrBusy||elapsed<60000||(elapsed<180000&&!moved))return;nrBusy=true;nrLastRoute=Date.now();nrLastPosition=a;const epoch=nrEpoch;try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});const r=routes?.[0];if(!r)throw Error('Rota indisponível');if(epoch!==nrEpoch)return;nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeWeight:5});nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(r.durationMillis/60000))+' min • '+(r.distanceMeters/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
-async function nrPassengerRender(c){try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id});if(String(corridaId)!==String(c.ride_id))return;await nrDraw(c,!error&&data?.success?nrPoint(data.latitude,data.longitude):null);}catch(e){nrInfo('Localização indisponível.');}}</script><script>
+let nrGpsConsulta=false;
+async function nrPassengerRender(c){if(nrGpsConsulta)return;nrGpsConsulta=true;const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),8000);try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id}).abortSignal(ctl.signal);if(String(corridaId)!==String(c.ride_id))return;const gps=primeiroRegistro(data);if(error)throw error;nrDraw(c,gps?.success?nrPoint(gps.latitude,gps.longitude):null).catch(()=>nrInfo('Mapa indisponível.')); }catch(e){nrInfo('Localização indisponível. Tentando novamente…');}finally{clearTimeout(timer);nrGpsConsulta=false;}}</script><script>
 (()=>{
  const area=document.getElementById('areaPassageiro');
  const form=document.getElementById('conteudoSolicitacao');
@@ -4194,37 +4124,8 @@ function nrCancelarModalidade(){document.getElementById('nrModalidadeDialog').cl
 const nrModalObs=new MutationObserver(()=>{if(!nrModalidadeVisivel()){nrModalidadeEscolhida=false;const d=document.getElementById('nrModalidadeDialog');if(d.open)d.close();document.getElementById('nrAlterarModalidade').textContent='Escolher modalidade';}});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])nrModalObs.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden','class']});
 document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nrModalidadeEscolhida)setTimeout(nrAbrirModalidade,0);},true);
-</script><style id="nr-voltar-planejamento-css">
-#areaPassageiro #telaSolicitacao #nrVoltarPlanejamento{
- position:fixed;top:calc(8px + env(safe-area-inset-top, 0px));left:calc(12px + env(safe-area-inset-left, 0px));z-index:1200;
- display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;
- border-radius:50%;background:#ffd000;color:#101114;border:1px solid #e3b800;box-shadow:0 3px 12px #0007;cursor:pointer;
-}
-#areaPassageiro #telaSolicitacao .nr2-book-head{padding-left:54px;min-height:49px;box-sizing:border-box}
-#nrVoltarPlanejamento:focus-visible{outline:2px solid white;outline-offset:3px}
-#areaPassageiro:has(#btnSolicitar:disabled) #nrVoltarPlanejamento,
-#areaPassageiro:has(#telaCorrida:not(.escondido)) #nrVoltarPlanejamento,
-#areaPassageiro:has(#telaPagamento:not(.escondido)) #nrVoltarPlanejamento{display:none!important}
-</style>
-
-<style id="nr-destino-favoritos-css">
-#nrDestinoFlutuante #nrDestinoFavoritos{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:10px 13px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;font-size:13px;text-align:left}
-#nrDestinoFavoritos[aria-expanded="true"] span{transform:rotate(180deg)}
-#nrDestinoFavoritosLista[hidden]{display:none!important}
-#nrDestinoFavoritosLista{max-height:35vh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;margin:0 0 8px}
-#nrDestinoFavoritosLista p{font-size:12px;color:#b2b7c2;margin:4px 0 8px;line-height:1.5}
-#nrDestinoFlutuante .nr-destino-fav-item{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:#22252b;color:#ffd000;border:1px solid #34363e;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:14px}
-#nrDestinoFlutuante .nr-destino-fav-item small{display:block;color:#ddd;font-size:12px;font-weight:400;margin-top:4px;line-height:1.4}
-</style>
-<style id="nr-origem-favoritos-css">
-#nrOrigemFlutuante #nrOrigemFavoritos{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:10px 13px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;font-size:13px;text-align:left}
-#nrOrigemFavoritos[aria-expanded="true"] span{transform:rotate(180deg)}
-#nrOrigemFavoritosLista[hidden]{display:none!important}
-#nrOrigemFavoritosLista{max-height:35vh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;margin:0 0 8px}
-#nrOrigemFavoritosLista p{font-size:12px;color:#b2b7c2;margin:4px 0 8px;line-height:1.5}
-#nrOrigemFlutuante .nr-origem-fav-item{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:#22252b;color:#ffd000;border:1px solid #34363e;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:14px}
-#nrOrigemFlutuante .nr-origem-fav-item small{display:block;color:#ddd;font-size:12px;font-weight:400;margin-top:4px;line-height:1.4}
-</style>
-</body>
+</script><script>
+(()=>{function retomar(){if(document.hidden||!corridaId||!passageiroToken||!intervaloAcompanhamento)return;acompanharCorrida();}window.addEventListener('focus',retomar);window.addEventListener('online',retomar);document.addEventListener('visibilitychange',retomar);})();
+</script></body>
 </html>
 
