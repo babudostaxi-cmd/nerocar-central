@@ -1885,7 +1885,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
         TEMPO PARA O MOTORISTA ACEITAR
       </div>
 
-      <div class="tempo" id="tempoPrazoPassageiro">00:30</div>
+      <div class="tempo" id="tempoPrazoPassageiro">--:--</div>
 
       <div class="detalhe" id="detalhePrazoPassageiro">
         Aguardando confirmação do motorista
@@ -2005,7 +2005,10 @@ let sireneChegadaAtiva=false;
 let audioContext=null;
 let audioLiberado=false;
 let consultandoCorrida=false;
+let nrConsultaCorrida=null;
+let nrSincronizandoCorrida=false;
 let consultandoMensagens=false;
+let nrConsultaChat=null;
 let enviandoMensagem=false;
 let cancelandoCorrida=false;
 let canceladaPeloPassageiro=false;
@@ -2538,6 +2541,8 @@ async function recuperarCorridaSalva(){
 
 
  primeiraLeituraChat=true;
+ dadosContadorPassageiro=null;
+ nrMarcarSincronizacao();
  iniciarAcompanhamento();
 }
 
@@ -2620,6 +2625,12 @@ function fecharNotificacao(){
 
 let dadosContadorPassageiro=null;
 
+function nrMarcarSincronizacao(){
+ nrSincronizandoCorrida=true;
+ document.getElementById("contadorPrazoPassageiro").classList.add("escondido");
+ document.getElementById("tempoPrazoPassageiro").textContent="--:--";
+}
+
 function atualizarContadorPassageiro(corrida){
  dadosContadorPassageiro=corrida;
 
@@ -2628,6 +2639,11 @@ function atualizarContadorPassageiro(corrida){
  const tempo=document.getElementById("tempoPrazoPassageiro");
  const detalhe=document.getElementById("detalhePrazoPassageiro");
  const status=String(corrida.status||"").toLowerCase();
+ caixa.style.removeProperty("display");
+ if(nrSincronizandoCorrida || (status==="accepted" && ["em_viagem","aguardando_passageiro"].includes(corrida.fase_viagem))){
+  caixa.classList.add("escondido");
+  return;
+ }
  const chaveAvisoChegada="nerocar_aviso_chegada_"+String(corridaId);
  if(localStorage.getItem(chaveAvisoChegada)){
   caixa.classList.add("escondido");
@@ -2721,7 +2737,7 @@ function atualizarContadorPassageiro(corrida){
   return;
  }
 
- const restante=Math.max(0,30-Math.floor((Date.now()-inicio)/1000));
+ const restante=Math.min(30,Math.max(0,Math.ceil((inicio+30000-Date.now())/1000)));
 
  tempo.textContent="00:"+String(restante).padStart(2,"0");
 
@@ -2887,6 +2903,8 @@ async function solicitarCorrida(){
   sessionStorage.setItem("nerocar_nome_passageiro",nome);
 
 
+  dadosContadorPassageiro=null;
+  nrSincronizandoCorrida=false;
   ultimoStatus="pending";
   ultimoMotorista=identificadorMotorista(resultado);
   ultimoAssignedAtPassageiro=resultado.assigned_at||"";
@@ -3083,12 +3101,14 @@ async function cancelarCorridaPassageiro(){
  }
 }
 
-async function acompanharCorrida(){
- if(!corridaId||!passageiroToken||consultandoCorrida)return;
-
+async function acompanharCorrida(forcar=false){
+ if(!corridaId||!passageiroToken||document.hidden)return;
+ if(consultandoCorrida && !forcar)return;
+ if(nrConsultaCorrida)nrConsultaCorrida.abort();
  consultandoCorrida=true;
  const idConsulta=corridaId, tokenConsulta=passageiroToken;
  const controle=new AbortController();
+ nrConsultaCorrida=controle;
  const limite=setTimeout(()=>controle.abort(),10000);
  try{
   const {data,error}=await db.rpc("acompanhar_corrida",{
@@ -3096,7 +3116,7 @@ async function acompanharCorrida(){
    p_token:tokenConsulta
   }).abortSignal(controle.signal);
 
-  if(corridaId!==idConsulta||passageiroToken!==tokenConsulta)return;
+  if(nrConsultaCorrida!==controle||controle.signal.aborted||corridaId!==idConsulta||passageiroToken!==tokenConsulta)return;
   if(error)throw error;
 
   const corrida=primeiroRegistro(data);
@@ -3110,6 +3130,7 @@ async function acompanharCorrida(){
   const motoristaAtual=identificadorMotorista(corrida);
 
   ultimoAssignedAtPassageiro=corrida.assigned_at||"";
+  nrSincronizandoCorrida=false;
 
   atualizarContadorPassageiro(corrida);
 
@@ -3176,22 +3197,21 @@ async function acompanharCorrida(){
   if(status==='accepted'){
     if(corrida.fase_viagem==='em_viagem')statusCorrida.textContent='Viagem em andamento';
     if(corrida.fase_viagem==='aguardando_passageiro')statusCorrida.textContent='Motorista chegou. Aguardando embarque.';
-    if(corrida.fase_viagem!=='embarque')document.getElementById('contadorPrazoPassageiro').style.display='none';
     nrPassengerRender(corrida);
   }else nrReset();
   if(motoristaAtual)ultimoMotorista=motoristaAtual;
 
-  if(!intervaloContadorPassageiro)iniciarContadorPassageiro();
+  if((status==="pending"||status==="accepted")&&!intervaloContadorPassageiro)iniciarContadorPassageiro();
 
   atualizarEtapas(status);
   ultimoStatus=status;
 
  }catch(error){
-  console.error("Erro ao acompanhar corrida:",error);
+  if(nrConsultaCorrida===controle && !controle.signal.aborted)console.error("Erro ao acompanhar corrida:",error);
 
  }finally{
   clearTimeout(limite);
-  consultandoCorrida=false;
+  if(nrConsultaCorrida===controle){nrConsultaCorrida=null;consultandoCorrida=false;}
  }
 }
 
@@ -3327,17 +3347,22 @@ function nrToggleChat(){
  b.setAttribute("aria-expanded",String(aberto));
  if(aberto){mensagens.scrollTop=mensagens.scrollHeight;carregarMensagens();}
 }
-async function carregarMensagens(){
- if(!corridaId||!passageiroToken||document.getElementById("nrChatToggle").classList.contains("escondido")||consultandoMensagens)return;
-
+async function carregarMensagens(forcar=false){
+ if(!corridaId||!passageiroToken||document.hidden||document.getElementById("nrChatToggle").classList.contains("escondido")||(consultandoMensagens&&!forcar))return;
+ if(nrConsultaChat)nrConsultaChat.abort();
+ const controle=new AbortController();
+ nrConsultaChat=controle;
+ const idConsulta=corridaId,tokenConsulta=passageiroToken;
+ const limite=setTimeout(()=>controle.abort(),10000);
  consultandoMensagens=true;
 
  try{
   const {data,error}=await db.rpc("listar_mensagens_corrida",{
    p_corrida_id:corridaId,
-   p_token:passageiroToken
-  });
+   p_token:tokenConsulta
+  }).abortSignal(controle.signal);
 
+  if(nrConsultaChat!==controle||controle.signal.aborted||idConsulta!==corridaId||tokenConsulta!==passageiroToken)return;
   if(error)throw error;
 
   const lista=Array.isArray(data)?data:[];
@@ -3381,10 +3406,11 @@ async function carregarMensagens(){
   if(estavaNoFinal)mensagens.scrollTop=mensagens.scrollHeight;
 
  }catch(error){
-  console.error("Erro ao carregar mensagens:",error);
+  if(nrConsultaChat===controle&&!controle.signal.aborted)console.error("Erro ao carregar mensagens:",error);
 
  }finally{
-  consultandoMensagens=false;
+  clearTimeout(limite);
+  if(nrConsultaChat===controle){nrConsultaChat=null;consultandoMensagens=false;}
  }
 }
 
@@ -3494,7 +3520,13 @@ function enviarMinhaLocalizacao(){
 
 /* NOVA CORRIDA E LIMPEZA */
 
+function nrCancelarConsultasPendentes(){
+ nrConsultaCorrida?.abort(); nrConsultaCorrida=null; consultandoCorrida=false;
+ nrConsultaChat?.abort(); nrConsultaChat=null; consultandoMensagens=false;
+}
+
 function pararAtualizacoes(){
+ nrCancelarConsultasPendentes();
  if(intervaloAcompanhamento)clearInterval(intervaloAcompanhamento);
  if(intervaloMensagens)clearInterval(intervaloMensagens);
  if(intervaloContadorPassageiro)clearInterval(intervaloContadorPassageiro);
@@ -3541,6 +3573,8 @@ function novaCorrida(){
  passageiroToken=null;
  nomePassageiro=perfilPassageiro?.full_name||"Passageiro";
 
+ dadosContadorPassageiro=null;
+ nrSincronizandoCorrida=false;
  ultimoStatus="";
  ultimoMotorista="";
  ultimoAssignedAtPassageiro="";
@@ -4125,7 +4159,30 @@ const nrModalObs=new MutationObserver(()=>{if(!nrModalidadeVisivel()){nrModalida
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])nrModalObs.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden','class']});
 document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nrModalidadeEscolhida)setTimeout(nrAbrirModalidade,0);},true);
 </script><script>
-(()=>{function retomar(){if(document.hidden||!corridaId||!passageiroToken||!intervaloAcompanhamento)return;acompanharCorrida();}window.addEventListener('focus',retomar);window.addEventListener('online',retomar);document.addEventListener('visibilitychange',retomar);})();
+(()=>{
+ let ultimoRetorno=0, suspenso=false;
+ function pausar(){
+  suspenso=true;
+  if(!intervaloAcompanhamento)return;
+  nrCancelarConsultasPendentes();
+  nrMarcarSincronizacao();
+ }
+ function retomar(){
+  if(document.hidden||!corridaId||!passageiroToken||!intervaloAcompanhamento)return;
+  if(!suspenso&&Date.now()-ultimoRetorno<600)return;
+  suspenso=false;ultimoRetorno=Date.now();
+  nrMarcarSincronizacao();
+  acompanharCorrida(true);
+  carregarMensagens(true);
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?pausar():retomar());
+ window.addEventListener('pagehide',pausar);
+ window.addEventListener('pageshow',retomar);
+ window.addEventListener('focus',retomar);
+ window.addEventListener('online',retomar);
+ document.addEventListener('freeze',pausar);
+ document.addEventListener('resume',retomar);
+})();
 </script></body>
 </html>
 
