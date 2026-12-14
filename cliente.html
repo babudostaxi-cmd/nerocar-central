@@ -1567,7 +1567,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 #areaPassageiro #telaPagamento{padding:18px}
 @media(prefers-reduced-motion:reduce){#areaPassageiro button{transition:none!important}}
 </style>
-<style>#nrFavDialog{width:calc(100% - 28px);max-width:460px;max-height:85vh;overflow:auto;background:#1c1e24;color:white;border:1px solid #454545;border-radius:20px;padding:18px}#nrFavDialog::backdrop{background:#000b}#nrFavDialog .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nrFavDialog h2{color:#ffd000;margin:0}#nrFavFechar{width:auto;margin:0;background:#333;color:white;padding:10px}#nrFavMsg{font-size:13px;color:#ccc}.nr-fav-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:10px;border:1px solid #444;border-radius:12px}.nr-fav-row button{width:auto;margin:0;padding:8px;font-size:12px;background:#333;color:white}.nr-fav-row .nr-fav-use{width:100%;text-align:left;background:transparent;color:#ffd000}.nr-fav-use small{display:block;color:#ddd;margin-top:6px;overflow-wrap:anywhere}</style></head>
+<style>#nrFavDialog{width:calc(100% - 28px);max-width:460px;max-height:85vh;overflow:auto;background:#1c1e24;color:white;border:1px solid #454545;border-radius:20px;padding:18px}#nrFavDialog [hidden]{display:none!important}#nrFavEndereco{overflow-wrap:anywhere;color:#ccc;font-size:13px}#nrFavDialog::backdrop{background:#000b}#nrFavDialog .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nrFavDialog h2{color:#ffd000;margin:0}#nrFavFechar{width:auto;margin:0;background:#333;color:white;padding:10px}#nrFavMsg{font-size:13px;color:#ccc}.nr-fav-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:10px;border:1px solid #444;border-radius:12px}.nr-fav-row button{width:auto;margin:0;padding:8px;font-size:12px;background:#333;color:white}.nr-fav-row .nr-fav-use{width:100%;text-align:left;background:transparent;color:#ffd000}.nr-fav-use small{display:block;color:#ddd;margin-top:6px;overflow-wrap:anywhere}</style></head>
 
 <body>
 <div id="nrEscolhaMapaFundo" hidden></div>
@@ -3856,16 +3856,35 @@ window.nrUsarGPS=async(force=false)=>{
 
 const favDialog=document.createElement('dialog');
 favDialog.id='nrFavDialog';favDialog.setAttribute('aria-labelledby','nrFavTitulo');
-favDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrFavTitulo">★ Meus favoritos</h2><button type="button" id="nrFavFechar" aria-label="Fechar">✕</button></div><p id="nrFavMsg" role="status"></p><div id="nrFavLista"></div><button type="button" id="nrFavNovo">+ Adicionar endereço</button>`;
+favDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrFavTitulo">★ Meus favoritos</h2><button type="button" id="nrFavFechar" aria-label="Fechar">✕</button></div><p id="nrFavMsg" role="status"></p><div id="nrFavLista"></div><div id="nrFavEditor" hidden><label for="nrFavNome">Nome do favorito</label><input id="nrFavNome" maxlength="60" placeholder="Ex.: Casa ou Trabalho"><p id="nrFavEndereco"></p><button type="button" id="nrFavConfirmar">Salvar</button><button type="button" id="nrFavCancelar" class="secundario">Cancelar</button></div><button type="button" id="nrFavNovo">+ Adicionar endereço</button>`;
 document.body.append(favDialog);
 let favUid=null, favAdicionar=false;
 const favKey=()=> 'nerocar:favoritos:v1:'+usuarioAtual?.id;
 function favRead(){try{const a=JSON.parse(localStorage.getItem(favKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.address==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180):[];}catch{return [];}}
-function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{alert('Não foi possível salvar os favoritos neste aparelho.');return false;}}
+function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{$('nrFavMsg').textContent='Não foi possível salvar os favoritos neste aparelho.';return false;}}
 function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
 function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
-function favRender(){const list=$('nrFavLista');list.replaceChildren();const a=favRead();$('nrFavMsg').textContent=a.length?'Toque em um endereço para usar como destino.':'Nenhum endereço favorito. Adicione seu primeiro destino.';a.forEach((x,i)=>{const row=document.createElement('div');row.className='nr-fav-row';const use=document.createElement('button');use.type='button';use.className='nr-fav-use';const name=document.createElement('strong');name.textContent=x.nome;const addr=document.createElement('small');addr.textContent=x.address;use.append(name,addr);use.onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favDialog.close();favForm();select(1,{address:x.address,lat:x.lat,lon:x.lon});};const edit=document.createElement('button');edit.type='button';edit.textContent='Editar nome';edit.onclick=()=>{if(favUid!==usuarioAtual?.id)return;const n=prompt('Nome do favorito',x.nome)?.trim();if(n&&favWrite(a.map((v,j)=>j===i?{...v,nome:n.slice(0,60)}:v)))favRender();};const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.onclick=()=>{if(favUid===usuarioAtual?.id&&confirm('Excluir este favorito?')&&favWrite(a.filter((_,j)=>j!==i)))favRender();};row.append(use,edit,del);list.append(row);});}
-function favSave(){if(!favAtivo()||!points[1]){alert('Selecione um destino primeiro.');return;}const p=points[1],a=favRead();if(a.length>=30){alert('Limite de 30 favoritos. Exclua um para adicionar outro.');return;}const nome=prompt('Nome do favorito (ex.: Casa ou Trabalho)',p.address)?.trim();if(!nome)return;if(favWrite([...a,{nome:nome.slice(0,60),address:p.address,lat:p.lat,lon:p.lon}]))alert('Endereço salvo nos favoritos!');}
+function favRender(){$('nrFavEditor').hidden=true;$('nrFavLista').hidden=false;$('nrFavNovo').hidden=false;favPending=null;const list=$('nrFavLista');list.replaceChildren();const a=favRead();$('nrFavMsg').textContent=a.length?'Toque em um endereço para usar como destino.':'Nenhum endereço favorito. Adicione seu primeiro destino.';a.forEach((x,i)=>{const row=document.createElement('div');row.className='nr-fav-row';const use=document.createElement('button');use.type='button';use.className='nr-fav-use';const name=document.createElement('strong');name.textContent=x.nome;const addr=document.createElement('small');addr.textContent=x.address;use.append(name,addr);use.onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favDialog.close();favForm();select(1,{address:x.address,lat:x.lat,lon:x.lon});};const edit=document.createElement('button');edit.type='button';edit.textContent='Editar nome';edit.onclick=()=>{if(favUid!==usuarioAtual?.id)return;favEdit(x,i);};const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.onclick=()=>{if(favUid!==usuarioAtual?.id)return;if(del.dataset.confirm!=='1'){del.dataset.confirm='1';del.textContent='Confirmar exclusão';return;}if(favWrite(favRead().filter((_,j)=>j!==i)))favRender();};row.append(use,edit,del);list.append(row);});}
+let favPending=null;
+function favEdit(p,index=-1){
+ if(!favAtivo())return;
+ favUid=usuarioAtual.id;favPending={p:{...p},index};
+ $('nrFavLista').hidden=true;$('nrFavNovo').hidden=true;$('nrFavEditor').hidden=false;
+ $('nrFavNome').value=index<0?'':p.nome;$('nrFavEndereco').textContent=p.address;
+ $('nrFavMsg').textContent='Escolha um nome para este endereço.';
+ if(!favDialog.open)favDialog.showModal();
+}
+function favSave(){if(!favAtivo())return;if(!points[1]){favUid=usuarioAtual.id;favRender();$('nrFavMsg').textContent='Selecione um destino antes de salvar.';if(!favDialog.open)favDialog.showModal();return;}if(favRead().length>=30){favUid=usuarioAtual.id;favRender();$('nrFavMsg').textContent='Limite de 30 favoritos. Exclua um para adicionar outro.';if(!favDialog.open)favDialog.showModal();return;}favEdit(points[1]);}
+$('nrFavConfirmar').onclick=()=>{
+ if(!favPending||!favAtivo()||favUid!==usuarioAtual.id)return;
+ const nome=$('nrFavNome').value.trim();if(!nome){$('nrFavMsg').textContent='Digite um nome para o favorito.';return;}
+ const {p,index}=favPending,a=favRead();
+ if(index<0){if(a.length>=30){$('nrFavMsg').textContent='Limite de 30 favoritos.';return;}a.push({nome,address:p.address,lat:p.lat,lon:p.lon});}
+ else{if(!a[index])return;a[index]={...a[index],nome};}
+ if(favWrite(a)){favRender();$('nrFavMsg').textContent='Endereço salvo com sucesso!';}
+};
+$('nrFavCancelar').onclick=favRender;
+favDialog.addEventListener('close',()=>{favPending=null;$('nrFavNome').value='';$('nrFavEndereco').textContent='';});
 $('nrFavAbrir').onclick=()=>{if(!favAtivo())return;favUid=usuarioAtual.id;favRender();if(!favDialog.open)favDialog.showModal();};
 $('nrFavFechar').onclick=()=>favDialog.close();
 $('nrFavSalvar').onclick=favSave;
