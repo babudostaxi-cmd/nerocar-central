@@ -1699,7 +1699,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </button>
 
     <div id="conteudoSolicitacao" hidden>
-<div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Escolha o veículo e informe seu trajeto.</p></div>
+<div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div>
 <div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
   <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665324;border-radius:20px;background:#242015;box-shadow:0 12px 40px #0008">
     <div role="status" style="display:flex;align-items:center;gap:10px;color:#ffc629;font-weight:700;font-size:17px"><span class="nr-gps-spinner" aria-hidden="true"></span>Carregando sua localização...</div>
@@ -1710,21 +1710,23 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
-    <label>Escolha como deseja viajar</label>
-
-    <div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
-      <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')">
+    <button type="button" id="nrAlterarModalidade" onclick="nrAbrirModalidade()">Alterar modalidade</button>
+    <dialog id="nrModalidadeDialog" aria-labelledby="nrModalidadeTitulo">
+      <h2 id="nrModalidadeTitulo">Como você quer viajar?</h2>
+      <p>Selecione a modalidade da corrida.</p>
+<div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
+      <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="nrEscolherModalidade('carro')">
         <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 2-6h14l2 6v8h-3v-3H6v3H3zM3 11h18M6 13h2m8 0h2"/></svg></span>
         <strong>CARRO</strong>
         <small>Tarifa calculada pela rota</small>
       </button>
-      <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')">
+      <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="nrEscolherModalidade('moto')">
         <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 5-8h5l4 8M10 9l4 8H5m10-8-2-5h4"/></svg></span>
         <strong>MOTO</strong>
         <small>Tarifa calculada pela rota</small>
       </button>
     </div>
-
+<button type="button" class="secundario" id="nrModalidadeCancelar" onclick="nrCancelarModalidade()">Cancelar</button></dialog>
     <select id="modalidadeCorrida" aria-hidden="true" tabindex="-1">
       <option value="carro" selected>Carro</option>
       <option value="moto">Moto</option>
@@ -2037,6 +2039,8 @@ function alternarFormularioSolicitacao(){
   if(areaCompartilha)areaCompartilha.style.setProperty("display","none","important");
 
   conteudo.scrollIntoView({behavior:"instant",block:"start"});
+  nrModalidadeEscolhida=false;
+  setTimeout(nrAbrirModalidade,0);
  }
 }
 
@@ -2809,6 +2813,7 @@ function clicarSolicitarCorrida(){
 }
 
 async function solicitarCorrida(){
+ if(!nrModalidadeEscolhida){nrAbrirModalidade();return;} 
  if(!usuarioAtual||!perfilPassageiro){
   notificar("Faça login","Entre na sua conta antes de solicitar uma corrida.","erro",false);
   return;
@@ -4097,6 +4102,23 @@ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=t
 #nrOrigemFlutuante #sugestoesEndereco{position:static!important;width:100%;max-height:none;overflow:visible;background:#191b20;color:white;border:0;box-shadow:none;margin:0}
 #nrOrigemFlutuante .sugestao-endereco{color:white;background:#191b20;border-bottom:1px solid #34363e;padding:14px 10px;min-height:44px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
 #nrOrigemFlutuante #nrOrigemMapa{width:100%;min-height:44px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;margin-top:12px;font-size:13px}
-</style></body>
+</style><style>
+#nrModalidadeDialog{width:calc(100% - 32px);max-width:420px;background:#1c1e24;color:white;border:1px solid #66551b;border-radius:20px;padding:18px;max-height:85vh;overflow:auto}
+#nrModalidadeDialog::backdrop{background:#000c}
+#nrModalidadeDialog h2{margin:0 0 8px}#nrModalidadeDialog p{font-size:13px;color:#bbb;margin:0 0 12px}
+#nrModalidadeDialog .modalidade-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+#nrModalidadeDialog .modalidade-opcao{min-height:105px;margin:0}
+#nrModalidadeDialog .modalidade-opcao small{font-size:11px}
+#nrAlterarModalidade{display:block;width:auto;margin:4px 0 8px;padding:6px 10px;background:#252525;color:#ffd000;border:1px solid #66551b;font-size:11px;border-radius:8px}
+</style><script>
+let nrModalidadeEscolhida=false;
+function nrModalidadeVisivel(){return !document.getElementById('conteudoSolicitacao').hidden && !document.getElementById('telaSolicitacao').classList.contains('escondido') && !document.getElementById('areaPassageiro').classList.contains('escondido');}
+function nrAbrirModalidade(){const d=document.getElementById('nrModalidadeDialog');if(!nrModalidadeVisivel()||d.open)return;if(document.querySelector('dialog[open]'))return;d.showModal();}
+function nrEscolherModalidade(m){selecionarModalidadeCorrida(m);nrModalidadeEscolhida=true;document.getElementById('nrAlterarModalidade').textContent=(m==='moto'?'Moto':'Carro')+' · Alterar';document.getElementById('nrModalidadeDialog').close();}
+function nrCancelarModalidade(){document.getElementById('nrModalidadeDialog').close();}
+const nrModalObs=new MutationObserver(()=>{if(!nrModalidadeVisivel()){nrModalidadeEscolhida=false;const d=document.getElementById('nrModalidadeDialog');if(d.open)d.close();document.getElementById('nrAlterarModalidade').textContent='Escolher modalidade';}});
+for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])nrModalObs.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden','class']});
+document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nrModalidadeEscolhida)setTimeout(nrAbrirModalidade,0);},true);
+</script></body>
 </html>
 
