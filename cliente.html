@@ -1567,7 +1567,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 #areaPassageiro #telaPagamento{padding:18px}
 @media(prefers-reduced-motion:reduce){#areaPassageiro button{transition:none!important}}
 </style>
-</head>
+<style>#nrFavDialog{width:calc(100% - 28px);max-width:460px;max-height:85vh;overflow:auto;background:#1c1e24;color:white;border:1px solid #454545;border-radius:20px;padding:18px}#nrFavDialog::backdrop{background:#000b}#nrFavDialog .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nrFavDialog h2{color:#ffd000;margin:0}#nrFavFechar{width:auto;margin:0;background:#333;color:white;padding:10px}#nrFavMsg{font-size:13px;color:#ccc}.nr-fav-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:10px;border:1px solid #444;border-radius:12px}.nr-fav-row button{width:auto;margin:0;padding:8px;font-size:12px;background:#333;color:white}.nr-fav-row .nr-fav-use{width:100%;text-align:left;background:transparent;color:#ffd000}.nr-fav-use small{display:block;color:#ddd;margin-top:6px;overflow-wrap:anywhere}</style></head>
 
 <body>
 <div id="nrEscolhaMapaFundo" hidden></div>
@@ -1750,7 +1750,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
 <p id="nrGpsStatus" role="status" style="font-size:12px;color:#a9cbb6;margin:7px 3px"></p>
 <label for="destinoRota">Endereço de destino</label>
 <div class="campo-nerocar campo-autocomplete"><span class="campo-icone">📍</span><input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Digite o destino"><div id="sugestoesDestino" class="sugestoes-endereco"></div></div>
-<input id="referencia" type="hidden" value="">
+<button type="button" id="nrFavSalvar" style="margin:8px 0 0;padding:10px;background:#242424;color:#ffd000;border:1px solid #665500;font-size:13px">☆ Salvar destino nos favoritos</button><input id="referencia" type="hidden" value="">
 <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#252525"></div></div>
 <div class="nr-mapa-acoes" style="display:flex;gap:8px"><button type="button" onclick="nrMarcar(0)">Marcar origem</button><button type="button" onclick="nrMarcar(1)">Marcar destino</button></div>
 <p id="rotaInfo" role="status" style="font-size:13px;color:#ddd"></p>
@@ -1826,7 +1826,7 @@ async function nrReverse(lat,lon){await nrGoogle();const {Geocoder}=await google
     </div>
   </section>
 
-<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
+<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" id="nrFavAbrir"><span>☆</span>Favoritos</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
  <section id="telaCorrida" class="escondido">
 
   <div class="nerocar-acompanhar">
@@ -3852,6 +3852,26 @@ window.nrUsarGPS=async(force=false)=>{
  }catch(e){if(valid())status.textContent='Não foi possível obter sua localização. Digite a origem ou marque no mapa.';}
  finally{if(seq===gpsRequest){gpsAviso(false);if(gpsPreco&&gpsRev===revision&&$('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');btn.disabled=false;if(!valid()&&status.textContent==='Identificando sua localização...')status.textContent='';}}
 };
+
+
+const favDialog=document.createElement('dialog');
+favDialog.id='nrFavDialog';favDialog.setAttribute('aria-labelledby','nrFavTitulo');
+favDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrFavTitulo">★ Meus favoritos</h2><button type="button" id="nrFavFechar" aria-label="Fechar">✕</button></div><p id="nrFavMsg" role="status"></p><div id="nrFavLista"></div><button type="button" id="nrFavNovo">+ Adicionar endereço</button>`;
+document.body.append(favDialog);
+let favUid=null, favAdicionar=false;
+const favKey=()=> 'nerocar:favoritos:v1:'+usuarioAtual?.id;
+function favRead(){try{const a=JSON.parse(localStorage.getItem(favKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.address==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180):[];}catch{return [];}}
+function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{alert('Não foi possível salvar os favoritos neste aparelho.');return false;}}
+function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
+function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
+function favRender(){const list=$('nrFavLista');list.replaceChildren();const a=favRead();$('nrFavMsg').textContent=a.length?'Toque em um endereço para usar como destino.':'Nenhum endereço favorito. Adicione seu primeiro destino.';a.forEach((x,i)=>{const row=document.createElement('div');row.className='nr-fav-row';const use=document.createElement('button');use.type='button';use.className='nr-fav-use';const name=document.createElement('strong');name.textContent=x.nome;const addr=document.createElement('small');addr.textContent=x.address;use.append(name,addr);use.onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favDialog.close();favForm();select(1,{address:x.address,lat:x.lat,lon:x.lon});};const edit=document.createElement('button');edit.type='button';edit.textContent='Editar nome';edit.onclick=()=>{if(favUid!==usuarioAtual?.id)return;const n=prompt('Nome do favorito',x.nome)?.trim();if(n&&favWrite(a.map((v,j)=>j===i?{...v,nome:n.slice(0,60)}:v)))favRender();};const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.onclick=()=>{if(favUid===usuarioAtual?.id&&confirm('Excluir este favorito?')&&favWrite(a.filter((_,j)=>j!==i)))favRender();};row.append(use,edit,del);list.append(row);});}
+function favSave(){if(!favAtivo()||!points[1]){alert('Selecione um destino primeiro.');return;}const p=points[1],a=favRead();if(a.length>=30){alert('Limite de 30 favoritos. Exclua um para adicionar outro.');return;}const nome=prompt('Nome do favorito (ex.: Casa ou Trabalho)',p.address)?.trim();if(!nome)return;if(favWrite([...a,{nome:nome.slice(0,60),address:p.address,lat:p.lat,lon:p.lon}]))alert('Endereço salvo nos favoritos!');}
+$('nrFavAbrir').onclick=()=>{if(!favAtivo())return;favUid=usuarioAtual.id;favRender();if(!favDialog.open)favDialog.showModal();};
+$('nrFavFechar').onclick=()=>favDialog.close();
+$('nrFavSalvar').onclick=favSave;
+$('nrFavNovo').onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favDialog.close();favForm();favAdicionar=true;abrirDestino();};
+destinoDialog.addEventListener('close',()=>{if(favAdicionar){favAdicionar=false;if(points[1]&&favAtivo())$('nrFavSalvar').scrollIntoView({block:'center'});}});
+setInterval(()=>{if(favDialog.open&&(!favAtivo()||favUid!==usuarioAtual?.id)){favDialog.close();$('nrFavLista').replaceChildren();} },400);
 
 $('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('conteudoSolicitacao').hidden){initMap();if(!$('nrGpsBtn').disabled)window.nrUsarGPS();}},100));
 })();
