@@ -455,7 +455,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <div class="nr-state-area"><div id="status" class="status">Verificando situação...</div><p id="explicacao" class="small"></p>
 <div id="posicaoFila" class="info hidden"><div class="small">POSIÇÃO NA FILA</div><div class="posicao-numero" id="numeroPosicao">—</div><div id="detalhePosicao" class="small"></div></div></div>
 </div>
-<div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus(); iniciarVerificacao()">Atualizar situação</button></div>
+<div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p>
@@ -1171,25 +1171,32 @@ async function retirarViagemCompartilhada(id){
    SITUAÇÃO NA FILA
 ========================================= */
 
+let nrEstadoFila=null, nrConsultaStatus=0, nrConsultaPosicao=false;
+const nrAvisoPosicao="Não foi possível consultar sua posição. Tentaremos novamente.";
+function nrLimparAvisoPosicao(){const m=document.getElementById("mensagemFila");if(m.textContent===nrAvisoPosicao||m.textContent.startsWith("Não foi possível atualizar sua posição na fila:"))m.textContent="";}
 async function atualizarStatus(){
+  const consulta=++nrConsultaStatus;
   const status=document.getElementById("status");
   const exp=document.getElementById("explicacao");
   const entrar=document.getElementById("btnEntrarFila");
   const sair=document.getElementById("btnSairFila");
 
+  let data,error;
+  try{({data,error}=await nrConsultarFila("meu_status_fila"));}catch(e){error=e;}
+  if(consulta!==nrConsultaStatus)return;
+  if(error){
+    console.warn("Consulta de situação:",error);
+    exp.textContent="Não foi possível atualizar agora. Verifique sua conexão e tente novamente.";
+    return;
+  }
+  nrEstadoFila=data;
   entrar.classList.add("hidden");
   sair.classList.add("hidden");
-
   status.className="status yellow";
-  status.textContent="Verificando...";
   exp.textContent="";
-
-  const {data,error}=await db.rpc("meu_status_fila");
-
-  if(error){
-    status.textContent="Erro ao consultar situação";
-    exp.textContent=error.message;
-    return;
+  if(data!=="waiting"){
+    document.getElementById("posicaoFila").classList.add("hidden");
+    nrLimparAvisoPosicao();
   }
 
   if(data==="pending"){
@@ -1214,7 +1221,7 @@ async function atualizarStatus(){
 
   }else if(data==="outside"){
     status.textContent="Você está offline";
-    exp.textContent="Quando quiser receber corridas, clique no botão abaixo.";
+    exp.textContent="Você está fora da fila. Fique online para receber corridas.";
     entrar.classList.remove("hidden");
 
   }else{
@@ -1222,37 +1229,44 @@ async function atualizarStatus(){
     exp.textContent="Entre em contato com a administração.";
   }
 
-  await atualizarPosicaoFila();
+  if(data==="waiting") await atualizarPosicaoFila();
+}
+
+async function nrConsultarFila(nome){
+  let resposta;
+  for(let tentativa=0;tentativa<2;tentativa++){
+    try{resposta=await db.rpc(nome);}catch(e){resposta={error:e};}
+    if(!resposta.error||! /failed to fetch|network|load failed|fetch failed/i.test(String(resposta.error.message||resposta.error)))return resposta;
+    if(tentativa===0)await new Promise(resolve=>setTimeout(resolve,800));
+  }
+  return resposta;
 }
 
 async function atualizarPosicaoFila(){
+  if(nrConsultaPosicao||nrEstadoFila!=="waiting")return;
+  nrConsultaPosicao=true;
+  const consulta=nrConsultaStatus;
   const bloco=document.getElementById("posicaoFila");
-
   try{
-    const {data,error}=await db.rpc("minha_posicao_fila");
-
+    const {data,error}=await nrConsultarFila("minha_posicao_fila");
+    if(consulta!==nrConsultaStatus||nrEstadoFila!=="waiting")return;
     if(error)throw error;
-
+    nrLimparAvisoPosicao();
     const item=Array.isArray(data)?data[0]:data;
-
     if(!item||item.situacao!=="waiting"||item.posicao==null){
       bloco.classList.add("hidden");
       return;
     }
-
     bloco.classList.remove("hidden");
-
     document.getElementById("numeroPosicao").textContent=item.posicao+"º";
-    document.getElementById("detalhePosicao").textContent=
-      "Você está na posição "+item.posicao+" de "+item.total+" motorista(s) na fila.";
-
+    document.getElementById("detalhePosicao").textContent="Você está na posição "+item.posicao+" de "+item.total+" motorista(s) na fila.";
   }catch(e){
-    bloco.classList.add("hidden");
-    console.error(e);
-
-    document.getElementById("mensagemFila").textContent=
-      "Não foi possível atualizar sua posição na fila: "+e.message;
-  }
+    console.warn("Consulta de posição:",e);
+    if(consulta===nrConsultaStatus&&nrEstadoFila==="waiting"){
+      bloco.classList.add("hidden");
+      document.getElementById("mensagemFila").textContent=nrAvisoPosicao;
+    }
+  }finally{nrConsultaPosicao=false;}
 }
 
 async function entrarFila(){
