@@ -347,6 +347,31 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <style id="nr-driver-account-style">
 #conta .nr-conta-item{margin:10px 12px 12px;padding-top:10px;border-top:1px solid #30343c}#conta .nr-conta-item>summary{cursor:pointer;color:#ffd000;font-weight:700;font-size:13px}#nrSenhaForm label{display:block;font-size:12px;margin-top:10px}#nrSenhaForm input{margin:5px 0}#nrHistoricoMais[hidden]{display:none!important}.nr-hist-card{display:grid;gap:6px;background:#22252b;border:1px solid #30343c;border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}.nr-hist-card small{color:#b2b7c2;font-size:12px}.nr-hist-card b{color:#ffd000;font-size:16px}.nr-hist-card strong{font-size:14px}
 </style>
+<style id="nr-ride-compact-v3">
+body.modo-corrida #painelCorrida{padding:10px 12px 20px!important}
+#painelCorrida>h3:first-child{font-size:16px;margin:0 0 6px}
+#painelCorrida #avisoCorrida{padding:7px 9px;margin:0 0 6px;font-size:12px;border-radius:9px}
+#painelCorrida #contadorPrazoMotorista{padding:8px 10px;margin:0 0 7px;border-radius:10px}
+#painelCorrida #contadorPrazoMotorista .contador-tempo{font-size:30px}
+#painelCorrida>.info{gap:5px;padding:6px;margin:0 0 7px;border-radius:10px}
+#painelCorrida>.info p{padding:6px 8px;border-radius:7px;font-size:12px;line-height:1.25}
+#painelCorrida>.info p strong{font-size:9px;margin-bottom:2px}
+#painelCorrida>.info p span{font-size:12px;line-height:1.25}
+#painelCorrida>.info p:first-child{grid-column:1/-1}
+#painelCorrida #reputacaoPassageiroCorrida{grid-column:1/-1;padding:3px 8px;font-size:11px;background:transparent}
+#painelCorrida>.info p:has(#origem),#painelCorrida>.info p:has(#referencia){grid-column:1/-1}
+#painelCorrida #valorCorrida{font-size:19px!important}
+#painelCorrida #btnAceitar,#painelCorrida #btnRecusar,#painelCorrida #nrAcaoViagem,#painelCorrida #btnCancelarCorrida{min-height:44px;margin:3px 0;padding:8px;font-size:13px;border-radius:9px}
+#painelCorrida #mensagemCorrida{margin:4px 0;font-size:11px}
+#painelCorrida #mensagemCorrida:empty{display:none}
+#painelCorrida #nrLive{margin:7px 0;padding:8px;border-radius:10px}
+#painelCorrida #nrLive[hidden]{display:none!important}
+#painelCorrida #nrLiveMap{height:145px}
+#painelCorrida #nrLiveInfo{padding:3px 0 6px;font-size:12px}
+#painelCorrida #chatArea{margin:7px 0;padding:9px!important;border-radius:10px}
+#chatArea>summary{cursor:pointer;color:#ffd000;font-size:13px;font-weight:800;padding:5px 0}
+#chatArea:not([open])> :not(summary){display:none!important}
+</style>
 </head>
 
 <body>
@@ -526,7 +551,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <input id="tempoChegada" type="number" min="1" max="720" step="1" placeholder="Informe de 1 a 720 minutos">
 </div>
 
-<section id="nrLive" class="nr-live" hidden><div class="nr-live-info" id="nrLiveInfo">Aguardando GPS…</div><div id="nrLiveMap" class="nr-live-map"></div><small>Localização atualizada durante a corrida</small></section><button id="btnAceitar" class="primary hidden" onclick="nrAccept()">ACEITAR CORRIDA</button><button id="nrStart" class="primary hidden" onclick="nrStartTrip()">INICIAR VIAGEM</button>
+<button id="btnAceitar" class="primary hidden" onclick="nrAccept()">ACEITAR CORRIDA</button><button id="nrStart" class="primary hidden" onclick="nrStartTrip()">INICIAR VIAGEM</button>
 <button id="btnRecusar" class="danger hidden" onclick="recusarCorrida()">RECUSAR CORRIDA</button>
 <button id="btnAvisarChegada" class="primary hidden" onclick="avisarChegada()">CHEGUEI</button>
 <button id="btnFinalizar" class="primary hidden" onclick="finalizarCorrida()">FINALIZAR CORRIDA</button>
@@ -534,9 +559,10 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <button id="btnCancelarCorrida" class="danger hidden" onclick="cancelarCorridaMotorista()">CANCELAR CORRIDA</button>
 
 <p id="mensagemCorrida" class="small"></p>
+<section id="nrLive" class="nr-live" hidden><div class="nr-live-info" id="nrLiveInfo">Aguardando GPS…</div><div id="nrLiveMap" class="nr-live-map"></div><small>Localização atualizada durante a corrida</small></section>
 
-<div id="chatArea" class="chat-area hidden">
-<h3>Chat com o passageiro</h3>
+<details id="chatArea" class="chat-area hidden">
+<summary>💬 Chat com o passageiro</summary>
 <p class="small">Envie mensagens diretamente para o passageiro desta corrida.</p>
 <div id="listaMensagens" class="chat-lista">
 <div class="chat-vazio">Carregando mensagens...</div>
@@ -546,7 +572,7 @@ header{text-align:left;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid 
 <button id="btnEnviarMensagem" class="primary" onclick="enviarMensagem()">ENVIAR</button>
 </div>
 <p id="statusChat" class="small"></p>
-</div>
+</details>
 </div>
 </section>
 </div>
@@ -1171,10 +1197,13 @@ async function retirarViagemCompartilhada(id){
    SITUAÇÃO NA FILA
 ========================================= */
 
-let nrEstadoFila=null, nrConsultaStatus=0, nrConsultaPosicao=false;
+let nrEstadoFila=null, nrConsultaStatus=0, nrConsultaPosicao=false, nrStatusOcupado=false, nrStatusPendente=false;
 const nrAvisoPosicao="Não foi possível consultar sua posição. Tentaremos novamente.";
 function nrLimparAvisoPosicao(){const m=document.getElementById("mensagemFila");if(m.textContent===nrAvisoPosicao||m.textContent.startsWith("Não foi possível atualizar sua posição na fila:"))m.textContent="";}
 async function atualizarStatus(){
+  if(nrStatusOcupado){nrStatusPendente=true;return;}
+  nrStatusOcupado=true;
+  try{
   const consulta=++nrConsultaStatus;
   const status=document.getElementById("status");
   const exp=document.getElementById("explicacao");
@@ -1230,6 +1259,7 @@ async function atualizarStatus(){
   }
 
   if(data==="waiting") await atualizarPosicaoFila();
+  }finally{nrStatusOcupado=false;if(nrStatusPendente){nrStatusPendente=false;if(!document.getElementById("conta").classList.contains("hidden"))void atualizarStatus();}}
 }
 
 async function nrConsultarFila(nome){
@@ -1498,6 +1528,7 @@ function mostrarCorrida(c){
 
   nrDriverRender(c);
   if(mudou){
+    document.getElementById("chatArea").open=false;
     ultimoConteudoChat="";
     document.getElementById("listaMensagens").innerHTML=
       '<div class="chat-vazio">Carregando mensagens...</div>';
@@ -1527,6 +1558,7 @@ function esconderCorrida(){
   }
 
   document.getElementById("chatArea").classList.add("hidden");
+  document.getElementById("chatArea").open=false;
   document.getElementById("btnCancelarCorrida").classList.add("hidden");
 
   ultimoConteudoChat="";
@@ -2368,7 +2400,7 @@ function iniciarVerificacao(){
 
   verificacaoTimer=setInterval(verificarCorrida,5000);
   chatTimer=setInterval(carregarMensagens,4000);
-  filaTimer=setInterval(atualizarPosicaoFila,5000);
+  filaTimer=setInterval(()=>{if(!document.getElementById("conta").classList.contains("hidden")) atualizarStatus().catch(e=>console.warn("Atualização da fila:",e));},5000);
 }
 
 /* =========================================
