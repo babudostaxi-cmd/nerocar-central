@@ -3834,14 +3834,14 @@ for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])desti
 const origemDialog=document.createElement('dialog');
 origemDialog.id='nrOrigemFlutuante';
 origemDialog.setAttribute('aria-labelledby','nrOrigemTitulo');
-origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
+origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrOrigemFavoritos" aria-expanded="false" aria-controls="nrOrigemFavoritosLista">★ Meus favoritos <span aria-hidden="true">⌄</span></button><div id="nrOrigemFavoritosLista" hidden></div><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
 document.body.append(origemDialog);
 const origemBusca=$('nrOrigemBusca'), origemStatus=$('nrOrigemStatus');
 $('nrOrigemResultados').append(lists[0]);
 fields[0].readOnly=true;
 fields[0].setAttribute('aria-haspopup','dialog');
 function fecharOrigem(){if(!origemDialog.open)return;searches[0]++;clearTimeout(timers[0]);sessions[0]=null;lists[0].style.display='none';origemBusca.blur();origemDialog.close();}
-function abrirOrigem(){if(origemDialog.open)return;if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
+function abrirOrigem(){if(origemDialog.open)return;origemFavoritosFechar();if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
 fields[0].addEventListener('click',abrirOrigem);
 fields[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirOrigem();}});
 $('nrOrigemFechar').onclick=fecharOrigem;
@@ -3916,6 +3916,31 @@ destinoFavBotao.onclick=()=>{
 };
 destinoBusca.addEventListener('focus',destinoFavoritosFechar);
 destinoDialog.addEventListener('close',()=>{if(!destinoDialog.open)destinoFavoritosFechar();});
+// Escolha rápida dos favoritos dentro da janela de origem (sem abrir outro modal).
+const origemFavBotao=$('nrOrigemFavoritos'), origemFavLista=$('nrOrigemFavoritosLista');
+function origemFavoritosFechar(){
+ origemFavLista.hidden=true;origemFavLista.replaceChildren();
+ origemFavBotao.setAttribute('aria-expanded','false');
+}
+origemFavBotao.onclick=()=>{
+ if(!origemDialog.open||!favAtivo())return;
+ if(!origemFavLista.hidden){origemFavoritosFechar();return;}
+ origemBusca.blur();origemFavBotao.focus({preventScroll:true});
+ const uid=usuarioAtual.id, favoritos=favRead();
+ origemFavLista.replaceChildren();
+ if(!favoritos.length){const msg=document.createElement('p');msg.textContent='Nenhum endereço favorito salvo. Adicione um endereço na opção Favoritos.';origemFavLista.append(msg);}
+ for(const x of favoritos){
+  const btn=document.createElement('button');btn.type='button';btn.className='nr-origem-fav-item';
+  const nome=document.createElement('strong');nome.textContent='★ '+x.nome;
+  const endereco=document.createElement('small');endereco.textContent=x.address;
+  btn.append(nome,endereco);
+  btn.onclick=()=>{if(!origemDialog.open||!favAtivo()||usuarioAtual?.id!==uid)return;window.nrCancelarGPS();select(0,{address:x.address,lat:x.lat,lon:x.lon});};
+  origemFavLista.append(btn);
+ }
+ origemFavLista.hidden=false;origemFavBotao.setAttribute('aria-expanded','true');
+};
+origemBusca.addEventListener('focus',origemFavoritosFechar);
+origemDialog.addEventListener('close',()=>{if(!origemDialog.open)origemFavoritosFechar();});
 function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{$('nrFavMsg').textContent='Não foi possível salvar os favoritos neste aparelho.';return false;}}
 function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
 function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
@@ -4190,6 +4215,15 @@ document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nr
 #nrDestinoFavoritosLista p{font-size:12px;color:#b2b7c2;margin:4px 0 8px;line-height:1.5}
 #nrDestinoFlutuante .nr-destino-fav-item{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:#22252b;color:#ffd000;border:1px solid #34363e;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:14px}
 #nrDestinoFlutuante .nr-destino-fav-item small{display:block;color:#ddd;font-size:12px;font-weight:400;margin-top:4px;line-height:1.4}
+</style>
+<style id="nr-origem-favoritos-css">
+#nrOrigemFlutuante #nrOrigemFavoritos{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0 0 8px;padding:10px 13px;background:#29250e;color:#ffd000;border:1px solid #77651d;border-radius:12px;font-size:13px;text-align:left}
+#nrOrigemFavoritos[aria-expanded="true"] span{transform:rotate(180deg)}
+#nrOrigemFavoritosLista[hidden]{display:none!important}
+#nrOrigemFavoritosLista{max-height:35vh;overflow:auto;overscroll-behavior:contain;display:grid;gap:6px;margin:0 0 8px}
+#nrOrigemFavoritosLista p{font-size:12px;color:#b2b7c2;margin:4px 0 8px;line-height:1.5}
+#nrOrigemFlutuante .nr-origem-fav-item{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;background:#22252b;color:#ffd000;border:1px solid #34363e;border-radius:10px;white-space:normal;overflow-wrap:anywhere;font-size:14px}
+#nrOrigemFlutuante .nr-origem-fav-item small{display:block;color:#ddd;font-size:12px;font-weight:400;margin-top:4px;line-height:1.4}
 </style>
 </body>
 </html>
