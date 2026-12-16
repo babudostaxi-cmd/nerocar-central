@@ -123,10 +123,12 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('reportes')"><span class="category-icon">🛡️</span><strong>CENTRAL DE REPORTES <span id="nrReportesBadge" class="tab-count">—</span></strong><span>Caixa de entrada de reportes dos passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('tarifas')"><span class="category-icon">📍</span><strong>TARIFAS E REGIÕES</strong><span>Configurar preços e áreas especiais</span></button>
     <button class="category-btn hidden" onclick="abrirCategoria('repasses')"><span class="category-icon">🔄</span><strong>REPASSES</strong><span>Histórico, ranking, divergências e configurações</span></button>
+    <button class="category-btn hidden" onclick="abrirCategoria('reservas')"><span class="category-icon">👥</span><strong>MOTORISTAS RESERVAS</strong><span>Cadastro independente • SUPER ADM</span></button>
     <button id="admMenu" class="category-btn hidden" onclick="abrirCategoria('administradores')"><span class="category-icon">🔐</span><strong>GERENCIAR ADMINISTRADORES</strong><span>Contas, senhas e permissões</span></button>
     <button class="category-btn hidden" onclick="abrirCategoria('auditoria')"><span class="category-icon">🛡️</span><strong>AUDITORIA ADMINISTRATIVA</strong><span>Histórico de ações • Exclusivo SUPER ADM</span></button>
   </div>
 </div>
+<section id="categoriaReservas" class="hidden"><div class="card"><div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Motoristas reservas</h2><button class="primary" onclick="reservasCarregar()">Atualizar</button></div><p class="small">Cadastro separado. Encaminhamento e promoção ainda não habilitados.</p><div id="reservasResumo" class="summary-card"></div><form onsubmit="reservasSalvar(event)"><label for="reservasUrl">Link do grupo exclusivo de WhatsApp</label><input id="reservasUrl" type="url" placeholder="https://chat.whatsapp.com/..."><button class="primary">Salvar configurações</button></form><p id="reservasMsg" role="status"></p><div id="reservasLista"></div></div></section>
 <section id="categoriaRepasses" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Central de repasses</h2><button class="primary" onclick="rpAbrir()">Atualizar</button></div>
 <p class="small">Exclusivo para carros. Pontos somente após dupla confirmação. Horários de Goiás.</p>
@@ -581,7 +583,7 @@ function abrirCategoria(categoria){
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses'};
+ const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses',reservas:'categoriaReservas'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -597,6 +599,7 @@ function abrirCategoria(categoria){
  if(categoria==='administradores')admListar();
  if(categoria==='auditoria')auditAbrir();
   if(categoria==='repasses')rpAbrir();
+  if(categoria==='reservas')reservasCarregar();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
@@ -604,7 +607,7 @@ function voltarCategorias(){
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses','categoriaReservas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -896,7 +899,7 @@ async function nrReportesAlterar(id,status){if(!admPode("reportes",true)||!nrRep
 let admPerfil=null,admOcupado=false;
 const admCategorias={clientes:'Clientes',motoristas:'Motoristas',fila:'Fila de espera',cobrancas:'Cobranças',historico:'Histórico',monitoramento:'Monitoramento',marketing:'Marketing',tarifas:'Tarifas e regiões',reportes:'Reportes',repasses:'Repasses'};
 const admE=id=>document.getElementById(id);
-function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
+function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria'||c==='reservas')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
 async function admChamar(acao,body={}){const {data,error}=await db.functions.invoke('gerenciar-administradores',{body:{...body,acao}});if(error){let msg=error.message;try{const r=await error.context.json();msg=r.message||msg;}catch{}throw new Error(msg);}if(data?.success!==true)throw new Error(data?.message||'Operação não confirmada.');return data;}
 function admMostrarPainel(){admE('admSenha').classList.add('hidden');admE('painel').classList.remove('hidden');voltarCategorias();for(const b of document.querySelectorAll('#menuCategorias .category-btn')){const c=b.getAttribute('onclick').match(/'([^']+)'/)?.[1];b.classList.toggle('hidden',!admPode(c));}if(admPode('reportes'))nrReportesIniciar();else nrReportesParar();admAplicarLeitura();}
 function admAplicarLeitura(){if(!admPerfil)return;const map={clientes:'#listaClientes button',motoristas:'#listaCarros button,#listaMotos button',cobrancas:'#listaCobrancas button',marketing:'#formMarketing,#listaMarketing button',tarifas:'#nrForm,#nrTarifas button,#nrRegioes button'};for(const [c,sel] of Object.entries(map))for(const el of document.querySelectorAll(sel)){el.classList.toggle('hidden',!admPode(c,true));}document.querySelectorAll('#listaClientes .delete,#listaCarros .delete,#listaMotos .delete').forEach(e=>e.classList.toggle('hidden',admPerfil.nivel!=='super_admin'));document.querySelectorAll('#nrTarifas input').forEach(e=>e.readOnly=!admPode('tarifas',true));}
@@ -1053,6 +1056,23 @@ async function rpPendencias(p,g){
   if(b)b.disabled=Boolean(d.aviso_pendente);
  }
 }
+</script>
+
+<script>
+const resEl=id=>document.getElementById(id);
+async function reservasCarregar(){
+ if(!admPode('reservas'))return;
+ resEl('reservasLista').replaceChildren();resEl('reservasMsg').textContent='Carregando...';
+ try{const {data,error}=await db.rpc('admin_reservas_listar');if(error)throw error;
+ if(!admPode('reservas')||resEl('categoriaReservas').classList.contains('hidden'))return;
+ const rows=data.reservas||[];resEl('reservasUrl').value=data.whatsapp_url||'';
+ resEl('reservasResumo').textContent=['pendente','aprovado','bloqueado','promovido'].map(x=>x+': '+rows.filter(r=>r.status===x).length).join(' • ');
+ for(const r of rows){const card=document.createElement('article');card.className='driver-card';const h=document.createElement('h2');h.textContent=r.nome;card.append(h);const p=document.createElement('p');p.textContent=[r.status,r.telefone,r.modelo_veiculo,r.cor_veiculo,r.placa_veiculo].join(' • ');card.append(p);
+ if(r.status!=='promovido')for(const [st,label] of [['aprovado','Aprovar'],['bloqueado','Bloquear'],['pendente','Voltar para pendente']]){if(st===r.status)continue;const b=document.createElement('button');b.className=st==='bloqueado'?'reject':'primary';b.textContent=label;b.onclick=async()=>{if(!admPode('reservas')||!confirm(label+' este cadastro?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_reservas_status',{p_id:r.id,p_status:st});if(error)throw error;await reservasCarregar();}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}};card.append(b);}resEl('reservasLista').append(card);}
+ resEl('reservasMsg').textContent=rows.length?'':'Nenhum reserva cadastrado.';
+ }catch(e){resEl('reservasMsg').textContent=e.message;}
+}
+async function reservasSalvar(e){e.preventDefault();if(!admPode('reservas'))return;const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('admin_reservas_configurar',{p_url:resEl('reservasUrl').value.trim()});if(error)throw error;resEl('reservasMsg').textContent='Configuração salva.';}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}}
 </script>
 </body>
 </html>
