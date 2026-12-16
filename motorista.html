@@ -384,7 +384,10 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 #painelCorrida #contadorPrazoMotorista .contador-legenda{font-size:10px;line-height:1.3}
 #painelCorrida #contadorPrazoMotorista .contador-tempo{font-size:28px;min-width:72px}
 </style>
-</head>
+<style id="nr-rep-tela-css">
+#nrRepasseArea[open] #nrRepTela{position:fixed;inset:0;z-index:9995;background:#101114;overflow-y:auto;overscroll-behavior:contain;padding:16px max(16px,calc((100vw - 520px)/2)) 32px!important;box-sizing:border-box}
+#nrRepTela .nr-rep-top{display:flex;align-items:center;gap:12px;margin-bottom:20px}#nrRepTela .nr-rep-top button{width:auto;margin:0;flex-shrink:0}#nrRepTela h2{font-size:18px;color:#ffd000;margin:0}body.nr-rep-aberto{overflow:hidden}
+</style></head>
 
 <body>
 <div class="container">
@@ -499,7 +502,7 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
-  <div style="padding:16px">
+  <div id="nrRepTela" role="region" aria-label="Central de repasses" style="padding:16px"><div class="nr-rep-top"><button type="button" id="nrRepVoltar" class="secondary">← VOLTAR</button><h2>CENTRAL DE REPASSES</h2></div>
     <p class="small" id="nrRepasseEstado" aria-live="polite">Consultando disponibilidade...</p>
     <form id="nrRepForm" class="hidden" style="margin-top:12px">
       <p class="small">Remetente: <strong id="nrRepNome"></strong></p>
@@ -2788,5 +2791,7 @@ async function draw(){if(!live()||!map||!fix)return;const a=fix.a;map.setCenter(
 if(!navigator.geolocation){gpsState='Geolocalização indisponível no WebViewer';show();}else{watch=navigator.geolocation.watchPosition(p=>{if(!live())return;fix={a:[p.coords.latitude,p.coords.longitude],accuracy:p.coords.accuracy,time:p.timestamp};gpsState='Posição recebida';show();draw();},e=>{gpsState='Erro '+e.code+': '+e.message;show();},{enableHighAccuracy:true,maximumAge:0,timeout:12000});}timer=setInterval(()=>{if(String(corridaAtual?.ride_id)!==v.id||!['pending','accepted'].includes(corridaAtual?.status)){close();return;}show();draw();},2000);
 (async()=>{try{map=await nrMapCreate('nrDiagMap',v.ponto||[-16.4,-49.2],17);if(!live())return;mapState='API carregada';if(v.ponto)nrMarker(map,v.ponto,'D');show();draw();}catch(e){mapState=e.message||String(e);show();}})();};})();
 </script>
-</body>
+<script>
+(()=>{const area=document.getElementById('nrRepasseArea'),back=document.getElementById('nrRepVoltar'),conta=document.getElementById('conta');function sync(){if(area.classList.contains('hidden')||conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida'))area.open=false;document.body.classList.toggle('nr-rep-aberto',area.open);}area.addEventListener('toggle',sync);back.addEventListener('click',()=>{area.open=false;sync();area.querySelector('summary').focus();});const obs=new MutationObserver(sync);for(const el of [area,conta,document.body])obs.observe(el,{attributes:true,attributeFilter:['class']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&area.open&&!document.getElementById('nrRepReceber').classList.contains('hidden'))return;if(e.key==='Escape'&&area.open){area.open=false;sync();}});sync();})();
+</script></body>
 </html>
