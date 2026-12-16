@@ -11,7 +11,8 @@ function vibrarSolicitacao(){
 
 async function tocarBipes(vibrar=true){
   if(vibrar)vibrarSolicitacao();
-  if(!alertaAtivado||!audioContext)return;
+  if(!audioContext)prepararSirene();
+  if(!audioContext)return;
 
   // Alguns navegadores suspendem o áudio depois de um tempo em segundo plano.
   // Como o motorista já autorizou a sirene pelo botão, tenta reativar o contexto.
@@ -79,10 +80,13 @@ async function tocarBipes(vibrar=true){
 
 
 async function rpc(n,p={}){const {data,error}=await db.rpc(n,p);if(error)throw error;return data;}
+$('alerta').hidden=true;
 $('alerta').onclick=()=>run(async()=>{audioContext ||= new (window.AudioContext||window.webkitAudioContext)();await audioContext.resume();alertaAtivado=true;tocarBipes();if('Notification' in window && Notification.permission==='default')await Notification.requestPermission();$('alerta').textContent='TOQUE ATIVO • TESTAR';});
-$('online').onclick=()=>run(async()=>{if(actionBusy)return;actionBusy=true;try{await rpc('nerocar_reserva_definir_online',{p_online:!online});}finally{actionBusy=false;}await pollReserva();});
+function prepararSirene(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext ||= new C();alertaAtivado=true;audioContext.resume().catch(console.warn);}catch(e){console.warn(e);}}
+document.addEventListener('pointerdown',prepararSirene,{capture:true});document.addEventListener('keydown',prepararSirene,{capture:true});
+$('online').onclick=()=>{prepararSirene();if(!online&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(console.warn);return run(async()=>{if(actionBusy)return;actionBusy=true;try{await rpc('nerocar_reserva_definir_online',{p_online:!online});}finally{actionBusy=false;}await pollReserva();});};
 async function pollReserva(){if(pollBusy||actionBusy||$('perfil').hidden||$('painelReserva').hidden)return;pollBusy=true;try{const [f,r]=await Promise.all([rpc('nerocar_reserva_estado_fila'),rpc('nerocar_reserva_minha_corrida')]);if(actionBusy)return;online=f.online;$('posicao').textContent=online?`${f.posicao}º de ${f.total}`:'Offline';$('online').textContent=online?'SAIR DA FILA':'ENTRAR NA FILA';$('online').disabled=!!r;ride=r;$('corrida').hidden=!r;if(!r){seen='';return;}const accepted=r.status==='accepted';$('rideTitulo').textContent=accepted?'Repasse aceito':'NOVA CORRIDA DE REPASSE';$('valor').textContent=Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});$('endereco').textContent=r.tipo_endereco==='manual'?[r.setor,r.rua,r.referencia].filter(Boolean).join(' • '):'Endereço pelo WhatsApp';$('remetente').textContent='Remetente: '+r.remetente;$('aceitarRide').hidden=accepted;$('recusarRide').hidden=accepted;$('finalBox').hidden=!accepted;if(seen!==r.tentativa_id+':'+r.status){seen=r.tentativa_id+':'+r.status;$('finalValor').value=r.valor;lastSound=0;if(!accepted&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('Novo repasse • Conecta Drives',{body:'Abra o painel para responder.',tag:r.tentativa_id});}catch(e){}}}}catch(e){msg(e.message);}finally{pollBusy=false;}}
 async function responderReserva(accept){if(!ride||actionBusy)return;actionBusy=true;try{await rpc('nerocar_reserva_responder',{p_tentativa_id:ride.tentativa_id,p_aceitar:accept});}finally{actionBusy=false;}await pollReserva();}
 $('aceitarRide').onclick=()=>run(()=>responderReserva(true));$('recusarRide').onclick=()=>run(()=>responderReserva(false));$('finalRide').onclick=()=>run(async()=>{if(!ride||actionBusy||!$('finalValor').reportValidity())return;actionBusy=true;try{await rpc('nerocar_reserva_finalizar',{p_tentativa_id:ride.tentativa_id,p_valor:Number($('finalValor').value)});msg('Corrida finalizada.');}finally{actionBusy=false;}await pollReserva();});
-setInterval(pollReserva,3000);setInterval(()=>{if(!ride||$('perfil').hidden||$('painelReserva').hidden)return;const n=Math.max(0,Math.ceil((Date.parse(ride.prazo)-Date.now())/1000));const pending=ride.status==='pending';$('prazo').textContent=pending?'Tempo para aceitar: '+n+' s':'';$('aceitarRide').disabled=actionBusy||n<=0;$('recusarRide').disabled=actionBusy||n<=0;if(pending&&n>0&&!actionBusy&&alertaAtivado&&Date.now()-lastSound>=5000){lastSound=Date.now();tocarBipes();}},250);
+setInterval(pollReserva,3000);setInterval(()=>{if(!ride||$('perfil').hidden||$('painelReserva').hidden)return;const n=Math.max(0,Math.ceil((Date.parse(ride.prazo)-Date.now())/1000));const pending=ride.status==='pending';$('prazo').textContent=pending?'Tempo para aceitar: '+n+' s':'';$('aceitarRide').disabled=actionBusy||n<=0;$('recusarRide').disabled=actionBusy||n<=0;if(pending&&n>0&&!actionBusy&&Date.now()-lastSound>=5000){lastSound=Date.now();tocarBipes();}},250);
 </script></html>
