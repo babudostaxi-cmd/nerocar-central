@@ -1709,7 +1709,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
     </button>
 
     <div id="conteudoSolicitacao" hidden>
-<div class="nr2-book-head"><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div>
+<div class="nr2-book-head nr2-book-head-fechavel"><div><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
 <div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
   <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665337;border-radius:20px;background:#232323;box-shadow:0 12px 40px #0008">
     <div role="status" style="display:flex;align-items:center;gap:10px;color:#ddb457;font-weight:700;font-size:17px"><span class="nr-gps-spinner" aria-hidden="true"></span>Carregando sua localização...</div>
@@ -2052,6 +2052,34 @@ function alternarFormularioSolicitacao(){
   nrModalidadeEscolhida=false;
   setTimeout(nrAbrirModalidade,0);
  }
+}
+
+function fecharFormularioSolicitacao(){
+ const conteudo=document.getElementById("conteudoSolicitacao");
+ const botao=document.getElementById("btnToggleSolicitacao");
+ const areaCompartilha=document.getElementById("areaCompartilhaCliente");
+ const modalModalidade=document.getElementById("nrModalidadeDialog");
+ const dialogOrigem=document.getElementById("nrOrigemFlutuante");
+ const dialogDestino=document.getElementById("nrDestinoFlutuante");
+
+ if(typeof fecharEscolha==="function"){
+  try{fecharEscolha();}catch(e){}
+ }
+ if(modalModalidade?.open)modalModalidade.close();
+ if(dialogOrigem?.open)dialogOrigem.close();
+ if(dialogDestino?.open)dialogDestino.close();
+ if(conteudo)conteudo.hidden=true;
+ if(botao){
+  botao.setAttribute("aria-expanded","false");
+  botao.style.removeProperty("display");
+ }
+ if(areaCompartilha){
+  areaCompartilha.classList.remove("escondido");
+  areaCompartilha.hidden=false;
+  areaCompartilha.style.removeProperty("display");
+ }
+ const topo=document.querySelector('.nr2-home-heading')||document.getElementById('telaSolicitacao');
+ if(topo)topo.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 
@@ -4039,6 +4067,10 @@ setInterval(()=>{if(alvo&&!enviando&&(usuarioAtual?.id!==alvo.uid||corridaId!==a
 .nr2-nav{display:flex;gap:6px;margin:20px 18px 8px;padding:8px;background:#232323;border:1px solid #41403a;border-radius:20px}.nr2-nav button{flex:1;min-width:0;margin:0;padding:9px 2px;background:transparent;color:#f5f2eb;font-size:11px;border-radius:12px}.nr2-nav button span{display:block;color:#ddb457;font-size:25px;line-height:1.1;margin-bottom:6px}.nr2-nav button:active{background:#232323}
 #areaPassageiro.nr-tela-compacta>.nr2-nav,#areaPassageiro.nr-tela-compacta>.nr2-hero-art,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-nav,#areaPassageiro:has(#telaSolicitacao.escondido)>.nr2-hero-art{display:none}
 .nr2-book-head{padding:12px 0 10px}.nr2-book-head small{color:#ddb457;font-size:10px;letter-spacing:1.5px;font-weight:800}.nr2-book-head h2{font-size:29px;letter-spacing:-1px;margin:9px 0}.nr2-book-head p{color:#bdb9b0;font-size:13px;margin:0}
+.nr2-book-head-fechavel{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.nr2-close-book{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;border:1px solid #665337;background:#171717;color:#ddb457;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px #0003;transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease}
+.nr2-close-book:hover,.nr2-close-book:focus-visible{background:#232323;border-color:#ddb457;color:#f3d48b;transform:translateY(-1px);outline:none}
+.nr2-close-book:active{transform:scale(.98)}
 #telaSolicitacao .modalidade-opcoes{gap:10px}#areaPassageiro #telaSolicitacao .modalidade-opcao{min-height:110px;border-radius:20px}#areaPassageiro #telaSolicitacao .campo-nerocar{min-height:58px;border-radius:16px}#telaSolicitacao .campo-nerocar textarea,#telaSolicitacao .campo-nerocar input{font-size:16px}#telaSolicitacao .sugestoes-endereco{border:1px solid #41403a;background:#232323;color:#f5f2eb}#telaSolicitacao .sugestao-endereco{border-color:#41403a}#telaSolicitacao .sugestao-endereco small{color:#bdb9b0}
 #telaSolicitacao #nrGpsBtn{border-radius:14px!important;min-height:48px}#telaSolicitacao #rotaMapa,#nrLiveMap{border-radius:18px!important}#telaSolicitacao .tarifa-valor{font-variant-numeric:tabular-nums}
 #telaCorrida .nerocar-acompanhar{max-width:none;background:#101010;padding:18px;box-shadow:none;border-radius:0;font-family:inherit}#telaCorrida .nerocar-acompanhar-topo{border:0;padding:0 0 22px}#telaCorrida .nerocar-acompanhar-logo{width:46px;height:46px;border-radius:15px;background:#ddb457}#telaCorrida .nerocar-acompanhar-marca strong{font-size:18px;letter-spacing:0;color:#f5f2eb}#telaCorrida .nerocar-acompanhar-marca small{font-size:9px;color:#bdb9b0}
