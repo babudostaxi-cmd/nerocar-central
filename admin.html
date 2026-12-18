@@ -173,6 +173,8 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
   <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Cobranças de passageiros</h2><button class="primary" onclick="carregarCobrancas()">Atualizar</button></div>
   <p class="small">Taxas de cancelamento de R$ 8,00. Confira o recebimento do Pix no banco antes de confirmar.</p>
   <div id="resumoCobrancas" class="numero">Abra esta categoria para consultar.</div><div id="listaCobrancas"></div>
+  <div class="card"><h3>Indique e Ganhe — reembolsos aos motoristas</h3><p class="small">Confira o pagamento real antes de marcar um reembolso como pago. O sistema não transfere dinheiro automaticamente.</p>
+  <button class="primary" onclick="carregarBonusNerocar()">Atualizar indicações e reembolsos</button><p id="nrBonusADMResumo" class="small"></p><div id="nrBonusADMLista"></div></div>
 </div></section>
 <section id="categoriaHistorico" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Histórico de corridas</h2><button class="primary" onclick="carregarHistoricoCorridas()">↻ Atualizar</button></div>
@@ -514,6 +516,7 @@ async function carregarFila(){
 /* CARREGAR COBRANÇAS PENDENTES */
 async function carregarCobrancas(){
  if(!admPode("cobrancas"))return;
+ window.carregarBonusNerocar?.();
  const lista=document.getElementById("listaCobrancas");
  const resumo=document.getElementById("resumoCobrancas");
  lista.innerHTML='<p class="small">Carregando cobranças...</p>';
@@ -1073,6 +1076,18 @@ async function reservasCarregar(){
  }catch(e){resEl('reservasMsg').textContent=e.message;}
 }
 async function reservasSalvar(e){e.preventDefault();if(!admPode('reservas'))return;const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('admin_reservas_configurar',{p_url:resEl('reservasUrl').value.trim()});if(error)throw error;resEl('reservasMsg').textContent='Configuração salva.';}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}}
+</script>
+<script>
+window.carregarBonusNerocar=async()=>{
+ const msg=document.getElementById('nrBonusADMResumo'),list=document.getElementById('nrBonusADMLista'),money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ if(!admPode('cobrancas'))return;msg.textContent='Consultando...';list.replaceChildren();
+ try{const {data,error}=await db.rpc('nerocar_bonus_admin_lista');if(error||!data?.success)throw Error(error?.message||'Consulta indisponível');
+ msg.textContent=data.indicacoes_validas+' válidas • '+data.indicacoes_pendentes+' pendentes • bônus emitidos '+money(data.creditos_emitidos)+' • a reembolsar '+money(data.total_pendente)+' • reembolsados '+money(data.total_pago);
+ for(const r of data.reembolsos||[]){const card=document.createElement('div');card.className='card';const title=document.createElement('strong');title.textContent=r.nome+' • '+money(r.valor);card.append(title);const detail=document.createElement('p');detail.textContent=r.status==='a_reembolsar'?'Aguardando reembolso • corrida '+r.corrida_id:'Reembolsado • '+(r.comprovante||'');card.append(detail);
+ if(r.status==='a_reembolsar'&&admPode('cobrancas',true)){const b=document.createElement('button');b.className='success';b.textContent='Registrar reembolso pago';b.onclick=async()=>{if(!confirm('Você já confirmou a transferência de '+money(r.valor)+' ao motorista?'))return;const ref=prompt('Referência/comprovante do pagamento (não coloque informações bancárias sensíveis):');if(!ref||ref.trim().length<3)return;b.disabled=true;try{const {data:res,error:err}=await db.rpc('nerocar_bonus_admin_reembolsar',{p_corrida_id:r.corrida_id,p_comprovante:ref.trim()});if(err||!res?.success)throw Error(err?.message||'Reembolso não registrado.');await window.carregarBonusNerocar();}catch(e){alert(e.message);b.disabled=false;}};card.append(b);}list.append(card);}
+ if(!list.childElementCount)list.textContent='Nenhum reembolso registrado.';
+ }catch(e){msg.textContent='Não foi possível consultar: '+e.message;}
+};
 </script>
 </body>
 </html>
