@@ -582,8 +582,8 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <p id="reputacaoPassageiroCorrida" style="color:#ffc629;font-weight:bold" aria-live="polite"></p>
 <p><strong>Origem:</strong> <a id="origem" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a></p>
 
-<p id="blocoDestinoCorrida" class="hidden" style="grid-column:1/-1"><strong>Destino:</strong> <a id="destinoCorrida" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a><a id="linkDestinoCorrida" class="link-localizacao hidden" target="_blank" rel="noopener noreferrer">ABRIR DESTINO NO MAPA</a></p>
 <div id="nrMotoristaParadas" hidden style="grid-column:1/-1;padding:10px;border:1px solid #665337;border-radius:10px"></div>
+<p id="blocoDestinoCorrida" class="hidden" style="grid-column:1/-1"><strong>Destino:</strong> <a id="destinoCorrida" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a><a id="linkDestinoCorrida" class="link-localizacao hidden" target="_blank" rel="noopener noreferrer">ABRIR DESTINO NO MAPA</a></p>
 <div id="nrMotoristaBonus" hidden style="grid-column:1/-1;padding:10px;border:1px solid #44805d;border-radius:10px"></div>
 <p id="blocoDistanciaCorrida" class="hidden"><strong>Distância da viagem:</strong> <span id="distanciaCorrida"></span></p>
 <p><strong>Valor:</strong> <span id="valorCorrida"></span></p>
@@ -1522,7 +1522,17 @@ function iniciarContadorMotorista(){
    EXIBIR CORRIDA
 ========================================= */
 
+function nrRenderParadasBonus(c){
+ const list=document.getElementById('nrMotoristaParadas'),benef=document.getElementById('nrMotoristaBonus'),stops=Array.isArray(c.paradas)?c.paradas:[],bonus=Number(c.bonus_desconto||0),taxa=Number(c.adicional_paradas||0),money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const signature=JSON.stringify([c.ride_id,c.status,stops,bonus,taxa,c.fare]);if(list.dataset.sig===signature)return;list.dataset.sig=signature;
+ list.hidden=!stops.length;list.style.display=stops.length?'block':'none';list.replaceChildren();if(stops.length){const title=document.createElement('strong');title.textContent=stops.length+' '+(stops.length===1?'parada antes do destino':'paradas antes do destino');list.append(title);stops.forEach((p,i)=>{const div=document.createElement('div');div.style.cssText='margin:8px 0;overflow-wrap:anywhere';const text=document.createElement('p');text.textContent='Parada '+(i+1)+': '+p.address;div.append(text);for(const [name,url] of [['Maps','https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.lat+','+p.lon)+'&travelmode=driving&dir_action=navigate'],['Waze','https://waze.com/ul?ll='+encodeURIComponent(p.lat+','+p.lon)+'&navigate=yes']]){const a=document.createElement('a');a.textContent=name;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-block;margin:4px 8px 4px 0;color:#ffd000;font-weight:bold';div.append(a);}list.append(div);});if(taxa>0){const fee=document.createElement('p');fee.textContent='Adicional das paradas: '+money(taxa);list.append(fee);}}
+ benef.hidden=!(bonus>0);benef.replaceChildren();if(bonus>0){for(const line of ['Passageiro paga: '+money(c.valor_passageiro??(Number(c.fare)-bonus)),'Reembolso Nerocar após concluir: '+money(bonus),'Seu valor total: '+money(c.fare)]){const p=document.createElement('p');p.textContent=line;benef.append(p);}}
+}
+
 function mostrarCorrida(c){
+  // O servidor envia também uma descrição compatível com APKs que ainda usam
+  // a página antiga. Na página atual, o destino fica separado das paradas.
+  if(Array.isArray(c.paradas)&&c.paradas.length&&c.destination_final_address!=null)c={...c,destination_address:c.destination_final_address};
   const mudou=!corridaAtual||String(corridaAtual.ride_id)!==String(c.ride_id);
 
   corridaAtual=c;
@@ -1547,7 +1557,7 @@ function mostrarCorrida(c){
     Number(c.fare??18).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 
   // Dados adicionais da cotação; corridas antigas continuam compatíveis.
-  window.nrRenderParadasBonus?.(c);
+  nrRenderParadasBonus(c);
   const destino=String(c.destination_address||"").trim();
   document.getElementById("destinoCorrida").textContent=destino;
   for(const [id,endereco,latitude,longitude] of [
@@ -2906,13 +2916,6 @@ async function check(){if(busy)return;busy=true;try{const {data:s}=await db.auth
 e('nrAvisoAdmVer').onclick=()=>{area.open=true;};e('nrAvisoAdmLer').onclick=async()=>{if(!aviso||busy)return;busy=true;try{const {data,error}=await db.rpc('nerocar_ler_aviso_repasse',{p_aviso_id:aviso.id});if(error||!data)throw Error('Não foi possível registrar a leitura.');clear();}catch(err){mostrarNotificacao('AVISO',err.message,'erro');}finally{busy=false;}};
 setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){uid=null;clear();}});check();})();
 </script>
-<script>
-window.nrRenderParadasBonus=c=>{
- const list=document.getElementById('nrMotoristaParadas'),benef=document.getElementById('nrMotoristaBonus'),stops=Array.isArray(c.paradas)?c.paradas:[],bonus=Number(c.bonus_desconto||0),money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
- const signature=JSON.stringify([c.ride_id,c.status,stops,bonus,c.fare]);if(list.dataset.sig===signature)return;list.dataset.sig=signature;
- list.hidden=!stops.length;list.replaceChildren();if(stops.length){const title=document.createElement('strong');title.textContent='Paradas em ordem';list.append(title);stops.forEach((p,i)=>{const div=document.createElement('div');div.style.cssText='margin:8px 0;overflow-wrap:anywhere';const text=document.createElement('p');text.textContent='Parada '+(i+1)+': '+p.address;div.append(text);for(const [name,url] of [['Maps','https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.lat+','+p.lon)+'&travelmode=driving&dir_action=navigate'],['Waze','https://waze.com/ul?ll='+encodeURIComponent(p.lat+','+p.lon)+'&navigate=yes']]){const a=document.createElement('a');a.textContent=name;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-block;margin:4px 8px 4px 0;color:#ffd000;font-weight:bold';div.append(a);}list.append(div);});}
- benef.hidden=!(bonus>0);benef.replaceChildren();if(bonus>0){for(const line of ['Passageiro paga: '+money(c.valor_passageiro??(Number(c.fare)-bonus)),'Reembolso Nerocar após concluir: '+money(bonus),'Seu valor total: '+money(c.fare)]){const p=document.createElement('p');p.textContent=line;benef.append(p);}}
-};
-</script>
+
 </body>
 </html>
