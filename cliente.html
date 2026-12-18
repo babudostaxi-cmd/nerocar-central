@@ -1662,6 +1662,8 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
        <label for="cadEmail">E-mail</label>
        <input id="cadEmail" type="email" placeholder="seuemail@exemplo.com" autocomplete="email">
 
+       <label for="cadIndicacao">Código de indicação (opcional)</label>
+       <input id="cadIndicacao" maxlength="12" autocomplete="off" placeholder="Código de quem indicou você" style="text-transform:uppercase">
        <label for="cadSenha">Criar senha</label>
        <input id="cadSenha" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" autocomplete="new-password">
 
@@ -1701,6 +1703,16 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
+    <details id="nrIndique" style="margin:12px 14px;padding:15px;border:1px solid #665337;border-radius:16px;background:#171717">
+     <summary style="color:#ddb457;font-weight:800;cursor:pointer">🎁 Indique e ganhe <span id="nrBonusSaldo" style="float:right;font-size:13px">—</span></summary>
+     <p style="font-size:14px;line-height:1.5">Ganhe R$ 5,00 em crédito após a primeira corrida concluída de cada novo passageiro indicado.</p>
+     <p id="nrBonusCodigo" style="font-weight:800;letter-spacing:1px;color:#ddb457"></p>
+     <button type="button" id="nrBonusCompartilhar" style="margin:5px 0">COMPARTILHAR MEU LINK</button>
+     <button type="button" id="nrBonusCopiar" class="secundario" style="margin:5px 0">COPIAR CÓDIGO</button>
+     <p id="nrBonusResumo" style="font-size:13px" role="status"></p>
+     <details><summary>Histórico de uso do crédito</summary><div id="nrBonusHistorico" style="font-size:13px"></div></details>
+     <p style="font-size:12px;color:#bdb9b0">Crédito aplicado à próxima corrida, até o valor da tarifa. Sem saque em dinheiro.</p>
+    </details>
 
     <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
       onclick="alternarFormularioSolicitacao()" aria-expanded="false"
@@ -1763,6 +1775,12 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
 <label for="destinoRota">Endereço de destino</label>
 <div class="campo-nerocar campo-autocomplete"><span class="campo-icone">📍</span><input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Digite o destino"><div id="sugestoesDestino" class="sugestoes-endereco"></div></div>
 <button type="button" id="nrFavSalvar" style="margin:8px 0 0;padding:10px;background:#232323;color:#ddb457;border:1px solid #665337;font-size:13px">☆ Salvar destino nos favoritos</button><input id="referencia" type="hidden" value="">
+<section id="nrParadasBox" style="margin:12px 0;padding:12px;border:1px solid #665337;border-radius:12px">
+<label style="font-weight:700">Paradas adicionais</label>
+<div id="nrParadasLista"></div>
+<button type="button" id="nrAddParada" style="margin:7px 0;background:#232323;color:#ddb457;border:1px solid #665337;font-size:13px">＋ Adicionar parada</button>
+<p style="font-size:12px;margin:4px 0;color:#bdb9b0">Até 3 paradas antes do destino final. O valor é recalculado pela rota total.</p>
+</section>
 <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#232323"></div></div>
 
 <p id="rotaInfo" role="status" style="font-size:13px;color:#f5f2eb"></p>
@@ -1773,6 +1791,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
         Valor calculado da corrida
         <span class="tarifa-valor" id="valorTarifaCorrida" aria-live="polite">—</span>
         <span id="textoModalidadeTarifa">Modalidade: Carro</span>
+        <span id="nrBonusCotacao" style="display:block;font-size:13px;color:#87dda8"></span>
       </div>
     </div>
 
@@ -1912,6 +1931,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
       </div>
     </div>
 
+    <div id="nrTripResumo" hidden style="margin:12px 0;padding:14px;background:#171717;border:1px solid #665337;border-radius:12px;font-size:14px"></div>
     <div id="dadosMotorista"
          class="motorista escondido nerocar-motorista">
     </div>
@@ -2202,6 +2222,7 @@ async function carregarPerfil(user){
  }
 
  await carregarCobrancaPendente();
+ window.nrBonusAtualizar?.().catch(()=>{});
 }
 
 async function entrarConta(){
@@ -2335,6 +2356,13 @@ async function cadastrarConta(){
    throw new Error("A conta de acesso foi criada, mas houve um problema ao salvar seus dados. Não tente cadastrar novamente. Entre em contato com a Nerocar.");
   }
 
+  const codigo=document.getElementById("cadIndicacao").value.trim().toUpperCase();
+  if(codigo){
+   try{const {data:ind,error:ie}=await db.rpc("nerocar_bonus_registrar_indicacao",{p_codigo:codigo});
+    if(ie||!ind?.success)notificar("Indicação não registrada",ind?.message||"Não foi possível validar o código.","erro",false);
+    else notificar("Indicação registrada",ind.message||"Código de indicação vinculado.","sucesso");
+   }catch(e){notificar("Indicação não registrada","Entre em contato com a Nerocar antes de solicitar a primeira corrida.","erro",false);}
+  }
   await carregarPerfil(data.user);
   notificar("Cadastro realizado!","Sua conta Nerocar foi criada com sucesso.","sucesso");
   await recuperarCorridaSalva();
@@ -2876,9 +2904,10 @@ async function solicitarCorrida(){
  try{
   await liberarAudio();
 
-  const {data,error}=await db.rpc("solicitar_corrida_cotacao",{
+  const {data,error}=await db.rpc("nerocar_solicitar_corrida_v3",{
    p_cotacao_id:cotacao.cotacao_id,
-   p_referencia:null
+   p_referencia:null,
+   p_bonus_esperado:cotacao.bonus_desconto||0
   });
 
   if(error)throw error;
@@ -2897,6 +2926,7 @@ async function solicitarCorrida(){
   }
 
   if(!resultado||resultado.success===false){
+   if(resultado?.cotacao_expirada)window.nrCalcular?.();
    throw new Error(resultado?.message||"Não foi possível solicitar a corrida.");
   }
 
@@ -2943,6 +2973,8 @@ async function solicitarCorrida(){
   atualizarEtapas("pending");
 
   if(resultado.driver_name)mostrarMotorista(resultado);
+  window.nrMostrarResumoViagem?.(resultado);
+  window.nrBonusAtualizar?.().catch(()=>{});
 
   notificar("Corrida solicitada!","Seu pedido foi enviado. Aguarde a resposta do motorista.","sucesso");
 
@@ -3145,6 +3177,8 @@ async function acompanharCorrida(){
   }
 
   const status=String(corrida.status||"").toLowerCase();
+  window.nrMostrarResumoViagem?.(corrida);
+  if(["completed","cancelled"].includes(status)&&ultimoStatus!==status)window.nrBonusAtualizar?.().catch(()=>{});
   const motoristaAtual=identificadorMotorista(corrida);
 
   ultimoAssignedAtPassageiro=corrida.assigned_at||"";
@@ -3792,9 +3826,10 @@ setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true))
 
 const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')], lists=[$('sugestoesEndereco'),$('sugestoesDestino')];
 let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
+let stops=[],stopMarkers=[];
 const info=t=>$('rotaInfo').textContent=t;
 function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
-function invalidate(){revision++;quote=null;precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
+function invalidate(){revision++;quote=null;$('nrBonusCotacao').textContent='';precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
 let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
@@ -3872,10 +3907,47 @@ for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])orige
 let sessions=[null,null];
 [origemBusca,destinoBusca].forEach((field,i)=>field.addEventListener('input',()=>{const status=i===0?origemStatus:destinoStatus;status.textContent='Buscando endereço...';clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3){sessions[i]=null;status.textContent='Digite pelo menos 3 caracteres.';return;}timers[i]=setTimeout(async()=>{try{await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==searches[i])return;sessions[i]??=new AutocompleteSessionToken();const centroNeropolis={lat:-16.406,lng:-49.222};const bias=i===0?centroNeropolis:(gpsBias||(points[0]?{lat:points[0].lat,lng:points[0].lon}:centroNeropolis));const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:i===0?7000:30000},sessionToken:sessions[i]});if(seq!==searches[i])return;const local=item=>/\bneropolis\b/.test(normalizarEndereco(item.placePrediction?.text?.toString()||''));if(i===0)suggestions.sort((a,b)=>Number(local(b))-Number(local(a)));lists[i].replaceChildren();for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=pred.text.toString();el.onclick=async()=>{if(seq!==searches[i])return;const chosen=++searches[i];lists[i].style.display='none';sessions[i]=null;try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(chosen!==searches[i])return;if(!place.location)throw Error('Local sem coordenadas');if(i===0)window.nrCancelarGPS();select(i,{lat:place.location.lat(),lon:place.location.lng(),address:pred.text.toString()});}catch(e){if(chosen===searches[i]){status.textContent='Não foi possível localizar o endereço.';}}};lists[i].append(el);}if(lists[i].children.length){const credit=document.createElement('div');credit.style.cssText='padding:8px;text-align:right;font-size:12px;color:#555';credit.textContent='Google Maps';lists[i].append(credit);lists[i].style.display='block';status.textContent=i?'Selecione seu destino':'Selecione sua origem';}else status.textContent='Nenhum endereço encontrado.';}catch(e){if(seq===searches[i]){status.textContent='Não foi possível buscar endereços.';}}},450);}));
 window.nrMarcar=async i=>{fecharEscolha();window.nrCancelarGPS();document.activeElement?.blur();for(let j=0;j<2;j++){searches[j]++;clearTimeout(timers[j]);lists[j].style.display='none';}pick=i;const seq=escolhaSeq;abrirEscolha(i);const m=await initMap();if(seq!==escolhaSeq)return;if(!m){fecharEscolha();return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
-window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');quote={...data,uid};precoTexto(Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
+const stopDialog=document.createElement('dialog');
+stopDialog.id='nrParadaDialog';stopDialog.setAttribute('aria-labelledby','nrParadaTitulo');
+stopDialog.style.cssText='width:min(92vw,440px);max-height:82vh;overflow:auto;background:#171717;color:#f5f2eb;border:1px solid #665337;border-radius:18px;padding:18px';
+stopDialog.innerHTML='<div class="nr-dest-head"><h2 id="nrParadaTitulo">Adicionar parada</h2><button type="button" id="nrParadaFechar" aria-label="Fechar">✕</button></div><input id="nrParadaBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o endereço da parada"><p id="nrParadaStatus" role="status"></p><div id="nrParadaResultados"></div>';
+document.body.append(stopDialog);
+let stopSeq=0, stopTimer=null, stopSession=null, editStop=-1;
+function closeStop(){stopSeq++;clearTimeout(stopTimer);stopSession=null;if(stopDialog.open)stopDialog.close();}
+function refreshStopMarkers(){for(const m of stopMarkers)m.setMap(null);stopMarkers=[];if(!map)return;stops.forEach((p,i)=>stopMarkers.push(nrMarker(map,[p.lat,p.lon],String(i+1))));}
+function changedStops(){invalidate();renderStops();refreshStopMarkers();if(ready())window.nrCalcular();}
+function renderStops(){
+ const list=$('nrParadasLista');list.replaceChildren();
+ stops.forEach((p,i)=>{const item=document.createElement('div');item.style.cssText='padding:8px 0;border-bottom:1px solid #363636;font-size:13px';
+  const name=document.createElement('div');name.textContent=(i+1)+'. '+p.address;item.append(name);
+  const buttons=document.createElement('div');buttons.style.cssText='display:flex;gap:4px;flex-wrap:wrap';
+  const addBtn=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='width:auto;padding:6px 9px;margin:5px 0;background:#292929;color:#ddb457;font-size:12px';b.onclick=fn;buttons.append(b);};
+  addBtn('Editar',()=>openStop(i));
+  if(i>0)addBtn('↑',()=>{[stops[i-1],stops[i]]=[stops[i],stops[i-1]];changedStops();});
+  if(i<stops.length-1)addBtn('↓',()=>{[stops[i+1],stops[i]]=[stops[i],stops[i+1]];changedStops();});
+  addBtn('Remover',()=>{stops.splice(i,1);changedStops();});item.append(buttons);list.append(item);
+ });$('nrAddParada').disabled=stops.length>=3;
+}
+function openStop(i=-1){if(i<0&&stops.length>=3)return;editStop=i;$('nrParadaBusca').value=i<0?'':stops[i].address;$('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';stopDialog.showModal();$('nrParadaBusca').focus();}
+$('nrAddParada').onclick=()=>openStop();$('nrParadaFechar').onclick=closeStop;stopDialog.addEventListener('cancel',e=>{e.preventDefault();closeStop();});
+$('nrParadaBusca').addEventListener('input',()=>{clearTimeout(stopTimer);const seq=++stopSeq,q=$('nrParadaBusca').value.trim(),msg=$('nrParadaStatus'),list=$('nrParadaResultados');list.replaceChildren();if(q.length<3){msg.textContent='Digite pelo menos 3 caracteres.';return;}msg.textContent='Buscando…';stopTimer=setTimeout(async()=>{try{
+ await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==stopSeq)return;stopSession??=new AutocompleteSessionToken();const bias=points[0]?{lat:points[0].lat,lng:points[0].lon}:{lat:-16.406,lng:-49.222};
+ const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:30000},sessionToken:stopSession});
+ if(seq!==stopSeq)return;
+ for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const b=document.createElement('button');b.type='button';b.textContent=pred.text.toString();b.style.cssText='padding:10px;margin:5px 0;background:#292929;color:#fff;text-align:left;font-size:13px';b.onclick=async()=>{const choose=++stopSeq;list.replaceChildren();try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(choose!==stopSeq||!stopDialog.open||!place.location)return;const stop={address:pred.text.toString(),lat:place.location.lat(),lon:place.location.lng()};if(editStop>=0)stops[editStop]=stop;else if(stops.length<3)stops.push(stop);closeStop();changedStops();}catch(e){if(choose===stopSeq)msg.textContent='Não foi possível localizar o endereço.';}};list.append(b);}
+ msg.textContent=list.childElementCount?'Selecione o endereço • Google Maps':'Nenhum endereço encontrado.';
+ }catch(e){if(seq===stopSeq)msg.textContent='Não foi possível buscar endereços.';}},450);});
+window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');if(stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
+const painel=await window.nrBonusAtualizar();
+if(rev!==revision||uid!==usuarioAtual?.id)return;
+if(!painel?.success)throw Error('Não foi possível conferir seu crédito. Tente novamente.');
+const bonus=Math.min(Number(data.fare),Number(painel.saldo)||0);
+quote={...data,uid,bonus_desconto:Math.round(bonus*100)/100};
+precoTexto(Number(data.fare-bonus).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
+$('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
+window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
 let gpsRequest=0, gpsManual=false;
 document.body.appendChild($('nrGpsAviso'));
 function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'flex':'none';aviso.style.pointerEvents=ativo?'auto':'none';}
@@ -3982,7 +4054,7 @@ function nrMoveCar(a){
 }
 function nrReset(){nrStopCar();nrEpoch++;nrRouteKey='';nrLastRoute=0;nrLastPosition=null;document.getElementById('nrLive').hidden=true;for(const x of [nrCar,nrTarget,nrLine])x?.setMap(null);nrCar=nrTarget=nrLine=null;}
 function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
-async function nrDraw(c,a){const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));if(!a){nrStopCar();nrEpoch++;nrCar?.setMap(null);nrLine?.setMap(null);nrCar=nrLine=null;nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}nrMoveCar(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrLastPosition=null;nrEpoch++;nrLine?.setMap(null);nrLine=null;nrBounds(nrMap,[a,b]);}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}const elapsed=Date.now()-nrLastRoute;const moved=!nrLastPosition||Math.hypot((a[0]-nrLastPosition[0])*111000,(a[1]-nrLastPosition[1])*106000)>250;if(nrBusy||elapsed<60000||(elapsed<180000&&!moved))return;nrBusy=true;nrLastRoute=Date.now();nrLastPosition=a;const epoch=nrEpoch;try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});const r=routes?.[0];if(!r)throw Error('Rota indisponível');if(epoch!==nrEpoch)return;nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeWeight:5});nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(r.durationMillis/60000))+' min • '+(r.distanceMeters/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
+async function nrDraw(c,a){const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));if(!a){nrStopCar();nrEpoch++;nrCar?.setMap(null);nrLine?.setMap(null);nrCar=nrLine=null;nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}nrMoveCar(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrLastPosition=null;nrEpoch++;nrLine?.setMap(null);nrLine=null;nrBounds(nrMap,[a,b]);}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}if(trip&&Array.isArray(c.paradas)&&c.paradas.length){nrLine?.setMap(null);nrLine=null;nrInfo('Viagem com '+c.paradas.length+' parada(s) • localização do motorista em tempo real');return;}const elapsed=Date.now()-nrLastRoute;const moved=!nrLastPosition||Math.hypot((a[0]-nrLastPosition[0])*111000,(a[1]-nrLastPosition[1])*106000)>250;if(nrBusy||elapsed<60000||(elapsed<180000&&!moved))return;nrBusy=true;nrLastRoute=Date.now();nrLastPosition=a;const epoch=nrEpoch;try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});const r=routes?.[0];if(!r)throw Error('Rota indisponível');if(epoch!==nrEpoch)return;nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeWeight:5});nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(r.durationMillis/60000))+' min • '+(r.distanceMeters/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
 let nrGpsConsulta=false;
 async function nrPassengerRender(c){if(nrGpsConsulta)return;nrGpsConsulta=true;const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),8000);try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id}).abortSignal(ctl.signal);if(String(corridaId)!==String(c.ride_id))return;const gps=primeiroRegistro(data);if(error)throw error;nrDraw(c,gps?.success?nrPoint(gps.latitude,gps.longitude):null).catch(()=>nrInfo('Mapa indisponível.')); }catch(e){nrInfo('Localização indisponível. Tentando novamente…');}finally{clearTimeout(timer);nrGpsConsulta=false;}}</script><script>
 (()=>{
@@ -4210,6 +4282,31 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
 .gm-style button{color-scheme:light}
 </style>
 
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const code=new URL(location.href).searchParams.get('indicacao');
+ if(code&&/^[a-fA-F0-9]{12}$/.test(code)){$('cadIndicacao').value=code.toUpperCase();try{mostrarFormularioAuth('cadastro');}catch(e){}}
+ let panel=null, owner=null;
+ window.nrBonusAtualizar=async()=>{
+  const uid=usuarioAtual?.id;if(!uid)return null;
+  const {data,error}=await db.rpc('nerocar_bonus_painel');
+  if(uid!==usuarioAtual?.id)return null;
+  if(error||!data?.success){panel=null;owner=null;$('nrBonusResumo').textContent='Não foi possível consultar o crédito.';return null;}
+  owner=uid;panel=data;$('nrBonusSaldo').textContent=money(data.saldo);$('nrBonusCodigo').textContent='Seu código: '+data.codigo;
+  $('nrBonusResumo').textContent=data.indicacoes_validas+' válida(s) • '+data.indicacoes_pendentes+' aguardando primeira corrida • '+money(data.credito_total)+' em bônus recebidos';
+  const list=$('nrBonusHistorico');list.replaceChildren();for(const h of data.historico||[]){const p=document.createElement('p');p.textContent=new Date(h.data).toLocaleDateString('pt-BR')+' • '+money(h.valor)+' • '+({reservado:'Reservado para corrida',cancelado:'Devolvido',a_reembolsar:'Usado',reembolsado:'Usado'}[h.status]||h.status);list.append(p);}
+  if(!list.childElementCount)list.textContent='Nenhum crédito utilizado.';
+  return data;
+ };
+ const inviteUrl=()=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('indicacao',panel.codigo);return u.href;};
+ $('nrIndique').addEventListener('toggle',()=>{if($('nrIndique').open)window.nrBonusAtualizar().catch(()=>{});});
+ $('nrBonusCompartilhar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;const url=inviteUrl(),text='Conheça a Nerocar! Cadastre-se com meu código '+panel.codigo+': '+url;try{if(navigator.share){await navigator.share({title:'Nerocar',text});return;}if(navigator.clipboard){await navigator.clipboard.writeText(text);$('nrBonusResumo').textContent='Link copiado!';return;}}catch(e){if(e.name==='AbortError')return;}window.prompt('Copie o link de indicação:',url);};
+ $('nrBonusCopiar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;try{await navigator.clipboard.writeText(panel.codigo);$('nrBonusResumo').textContent='Código copiado!';}catch(e){window.prompt('Copie o código de indicação:',panel.codigo);}};
+ window.nrMostrarResumoViagem=c=>{const e=$('nrTripResumo');e.replaceChildren();const stops=Array.isArray(c.paradas)?c.paradas:[];const desconto=Number(c.bonus_desconto||0);e.hidden=!(stops.length||desconto>0);if(e.hidden)return;
+ const add=t=>{const p=document.createElement('div');p.textContent=t;p.style.margin='5px 0';e.append(p);};if(stops.length){add('Roteiro da viagem');add('Embarque: '+(c.pickup_address||''));stops.forEach((p,i)=>add('Parada '+(i+1)+': '+p.address));add('Destino: '+(c.destination_address||''));}if(desconto>0){add('Tarifa: '+money(c.fare));add('Seu crédito: −'+money(desconto));if(String(c.status||'').startsWith('cancel'))add('Crédito devolvido em caso de cancelamento.');else add('Valor a pagar ao motorista: '+money(c.valor_passageiro??(Number(c.fare)-desconto)));}};
+})();
+</script>
 </body>
 </html>
 
