@@ -1662,8 +1662,8 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
        <label for="cadEmail">E-mail</label>
        <input id="cadEmail" type="email" placeholder="seuemail@exemplo.com" autocomplete="email">
 
-       <label for="cadIndicacao">Código de indicação (opcional)</label>
-       <input id="cadIndicacao" maxlength="12" autocomplete="off" placeholder="Código de quem indicou você" style="text-transform:uppercase">
+       <div id="nrCadastroIndicacao" hidden><label for="cadIndicacao">Código de indicação (opcional)</label>
+       <input id="cadIndicacao" maxlength="12" autocomplete="off" placeholder="Código de quem indicou você" style="text-transform:uppercase"></div>
        <label for="cadSenha">Criar senha</label>
        <input id="cadSenha" type="password" minlength="6" placeholder="Mínimo de 6 caracteres" autocomplete="new-password">
 
@@ -1703,12 +1703,12 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
-    <details id="nrIndique" style="margin:12px 14px;padding:15px;border:1px solid #665337;border-radius:16px;background:#171717">
-     <summary style="color:#ddb457;font-weight:800;cursor:pointer">🎁 Indique e ganhe <span id="nrBonusSaldo" style="float:right;font-size:13px">—</span></summary>
-     <p style="font-size:14px;line-height:1.5">Ganhe R$ 5,00 em crédito após a primeira corrida concluída de cada novo passageiro indicado.</p>
+    <details id="nrIndique" hidden style="margin:12px 14px;padding:15px;border:1px solid #665337;border-radius:16px;background:#171717">
+     <summary style="color:#ddb457;font-weight:800;cursor:pointer"><span id="nrBonusTitulo">🎁 Indique e ganhe</span> <span id="nrBonusSaldo" style="float:right;font-size:13px">—</span></summary>
+     <div id="nrBonusConvite" hidden><p id="nrBonusRegra" style="font-size:14px;line-height:1.5"></p>
      <p id="nrBonusCodigo" style="font-weight:800;letter-spacing:1px;color:#ddb457"></p>
      <button type="button" id="nrBonusCompartilhar" style="margin:5px 0">COMPARTILHAR MEU LINK</button>
-     <button type="button" id="nrBonusCopiar" class="secundario" style="margin:5px 0">COPIAR CÓDIGO</button>
+     <button type="button" id="nrBonusCopiar" class="secundario" style="margin:5px 0">COPIAR CÓDIGO</button></div>
      <p id="nrBonusResumo" style="font-size:13px" role="status"></p>
      <details><summary>Histórico de uso do crédito</summary><div id="nrBonusHistorico" style="font-size:13px"></div></details>
      <p style="font-size:12px;color:#bdb9b0">Crédito aplicado à próxima corrida, até o valor da tarifa. Sem saque em dinheiro.</p>
@@ -2189,6 +2189,7 @@ function mostrarFormularioAuth(tipo){
   cadastro?"Criar <span>minha conta</span>":"Acesse <span>sua conta</span>";
 
  document.getElementById("authFormArea").scrollTop=0;
+ if(cadastro)window.nrConsultarIndicacao?.();
 }
 
 function mostrarAreaAutenticada(){
@@ -2422,6 +2423,7 @@ async function sairConta(){
  }
 
  usuarioAtual=null;
+ window.nrBonusOcultar?.();
  document.getElementById("nrPerfilPassageiro").open=false;
  document.getElementById("nrHistoricoLista").replaceChildren();
  document.getElementById("nrSenhaForm").reset();
@@ -4285,27 +4287,48 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
 .gm-style button{color-scheme:light}
 </style>
 
+<style>#nrIndique[hidden],#nrBonusConvite[hidden],#nrCadastroIndicacao[hidden]{display:none!important}</style>
 <script>
 (()=>{
  const $=id=>document.getElementById(id), money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const code=new URL(location.href).searchParams.get('indicacao');
- if(code&&/^[a-fA-F0-9]{12}$/.test(code)){$('cadIndicacao').value=code.toUpperCase();try{mostrarFormularioAuth('cadastro');}catch(e){}}
- let panel=null, owner=null;
+ let panel=null,owner=null,conviteUrlValido=!!(code&&/^[a-fA-F0-9]{12}$/.test(code)),codigoInicialAplicado=false,consultaStatus=null;
+ function mostrarCadastroIndicacao(ativo){
+  $('nrCadastroIndicacao').hidden=!ativo;
+  if(!ativo){$('cadIndicacao').value='';codigoInicialAplicado=false;return;}
+  if(conviteUrlValido&&!codigoInicialAplicado){codigoInicialAplicado=true;$('cadIndicacao').value=code.toUpperCase();}
+ }
+ window.nrConsultarIndicacao=async()=>{
+  if(consultaStatus)return consultaStatus;
+  consultaStatus=(async()=>{try{const {data,error}=await db.rpc('nerocar_indicacao_status');if(error||!data?.success)throw Error('Consulta indisponível');mostrarCadastroIndicacao(data.ativo===true);return data;}catch(e){mostrarCadastroIndicacao(false);return null;}finally{consultaStatus=null;}})();
+  return consultaStatus;
+ };
+ if(conviteUrlValido){try{mostrarFormularioAuth('cadastro');}catch(e){}}
+ window.nrBonusOcultar=()=>{panel=null;owner=null;$('nrIndique').hidden=true;$('nrIndique').open=false;$('nrBonusConvite').hidden=true;$('nrBonusCodigo').textContent='';$('nrBonusSaldo').textContent='—';$('nrBonusResumo').textContent='';$('nrBonusHistorico').replaceChildren();};
  window.nrBonusAtualizar=async()=>{
-  const uid=usuarioAtual?.id;if(!uid)return null;
+  const uid=usuarioAtual?.id;if(!uid){window.nrBonusOcultar();return null;}
   const {data,error}=await db.rpc('nerocar_bonus_painel');
   if(uid!==usuarioAtual?.id)return null;
-  if(error||!data?.success){panel=null;owner=null;$('nrBonusResumo').textContent='Não foi possível consultar o crédito.';return null;}
-  owner=uid;panel=data;$('nrBonusSaldo').textContent=money(data.saldo);$('nrBonusCodigo').textContent='Seu código: '+data.codigo;
-  $('nrBonusResumo').textContent=data.indicacoes_validas+' válida(s) • '+data.indicacoes_pendentes+' aguardando primeira corrida • '+money(data.credito_total)+' em bônus recebidos';
+  if(error||!data?.success){window.nrBonusOcultar();return null;}
+  owner=uid;panel=data;
+  const ativo=data.ativo===true,temCredito=Number(data.saldo)>0||Number(data.indicacoes_pendentes)>0||(Array.isArray(data.historico)&&data.historico.length>0);
+  $('nrIndique').hidden=!ativo&&!temCredito;
+  $('nrBonusTitulo').textContent=ativo?'🎁 Indique e ganhe':'Meus créditos';
+  $('nrBonusConvite').hidden=!ativo;
+  $('nrBonusSaldo').textContent=money(data.saldo);
+  $('nrBonusRegra').textContent='Ganhe '+money(data.valor_bonus)+' em crédito após a primeira corrida concluída de cada novo passageiro indicado.';
+  $('nrBonusCodigo').textContent=ativo&&data.codigo?'Seu código: '+data.codigo:'';
+  $('nrBonusResumo').textContent=(ativo?'':'Programa de indicações pausado. Créditos e indicações anteriores preservados. • ')+data.indicacoes_validas+' válida(s) • '+data.indicacoes_pendentes+' aguardando primeira corrida • '+money(data.credito_total)+' em bônus recebidos';
   const list=$('nrBonusHistorico');list.replaceChildren();for(const h of data.historico||[]){const p=document.createElement('p');p.textContent=new Date(h.data).toLocaleDateString('pt-BR')+' • '+money(h.valor)+' • '+({reservado:'Reservado para corrida',cancelado:'Devolvido',a_reembolsar:'Usado',reembolsado:'Usado'}[h.status]||h.status);list.append(p);}
   if(!list.childElementCount)list.textContent='Nenhum crédito utilizado.';
   return data;
  };
  const inviteUrl=()=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('indicacao',panel.codigo);return u.href;};
  $('nrIndique').addEventListener('toggle',()=>{if($('nrIndique').open)window.nrBonusAtualizar().catch(()=>{});});
- $('nrBonusCompartilhar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;const url=inviteUrl(),text='Conheça a Nerocar! Cadastre-se com meu código '+panel.codigo+': '+url;try{if(navigator.share){await navigator.share({title:'Nerocar',text});return;}if(navigator.clipboard){await navigator.clipboard.writeText(text);$('nrBonusResumo').textContent='Link copiado!';return;}}catch(e){if(e.name==='AbortError')return;}window.prompt('Copie o link de indicação:',url);};
- $('nrBonusCopiar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;try{await navigator.clipboard.writeText(panel.codigo);$('nrBonusResumo').textContent='Código copiado!';}catch(e){window.prompt('Copie o código de indicação:',panel.codigo);}};
+ $('nrBonusCompartilhar').onclick=async()=>{await window.nrBonusAtualizar();if(!panel?.ativo||!panel.codigo||owner!==usuarioAtual?.id)return;const url=inviteUrl(),text='Conheça a Nerocar! Cadastre-se com meu código '+panel.codigo+': '+url;try{if(navigator.share){await navigator.share({title:'Nerocar',text});return;}if(navigator.clipboard){await navigator.clipboard.writeText(text);$('nrBonusResumo').textContent='Link copiado!';return;}}catch(e){if(e.name==='AbortError')return;}window.prompt('Copie o link de indicação:',url);};
+ $('nrBonusCopiar').onclick=async()=>{await window.nrBonusAtualizar();if(!panel?.ativo||!panel.codigo||owner!==usuarioAtual?.id)return;try{await navigator.clipboard.writeText(panel.codigo);$('nrBonusResumo').textContent='Código copiado!';}catch(e){window.prompt('Copie o código de indicação:',panel.codigo);}};
+ const atualizarPrograma=()=>{if(document.hidden)return;if(usuarioAtual?.id)window.nrBonusAtualizar().catch(()=>{});else window.nrConsultarIndicacao();};
+ setInterval(atualizarPrograma,30000);document.addEventListener('visibilitychange',atualizarPrograma);window.addEventListener('focus',atualizarPrograma);atualizarPrograma();
  window.nrMostrarResumoViagem=c=>{const e=$('nrTripResumo');e.replaceChildren();const stops=Array.isArray(c.paradas)?c.paradas:[];const desconto=Number(c.bonus_desconto||0);e.hidden=!(stops.length||desconto>0);if(e.hidden)return;
  const add=t=>{const p=document.createElement('div');p.textContent=t;p.style.margin='5px 0';e.append(p);};if(stops.length){add('Roteiro da viagem');add('Embarque: '+(c.pickup_address||''));stops.forEach((p,i)=>add('Parada '+(i+1)+': '+p.address));add('Destino: '+(c.destination_address||''));if(Number(c.adicional_paradas)>0)add('Adicional das paradas: '+money(c.adicional_paradas));}if(desconto>0){add('Tarifa: '+money(c.fare));add('Seu crédito: −'+money(desconto));if(String(c.status||'').startsWith('cancel'))add('Crédito devolvido em caso de cancelamento.');else add('Valor a pagar ao motorista: '+money(c.valor_passageiro??(Number(c.fare)-desconto)));}};
 })();
