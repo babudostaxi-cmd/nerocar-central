@@ -408,7 +408,7 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 <div id="avisoCancelamentoPassageiro" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="tituloCancelamentoPassageiro">
   <div class="cancelamento-card">
-    <div class="cancelamento-icone">⚠️</div>
+    <div class="cancelamento-icone"⚠️</div>
     <h2 class="cancelamento-titulo" id="tituloCancelamentoPassageiro">CORRIDA CANCELADA</h2>
     <p class="cancelamento-texto">O passageiro cancelou esta corrida.</p>
     <div class="cancelamento-acoes">
@@ -2523,6 +2523,7 @@ async function sairConta(){
   }
 
   window.nrRecibosLimpar?.();
+  try { await db.rpc("nerocar_recibos_revogar_sessoes"); } catch (_) {}
   await db.auth.signOut();
   location.reload();
 }
@@ -2973,28 +2974,65 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
 #nrRecibosFrame{flex:1;width:100%;height:0;min-height:0;background:white;border:0;display:block}
 </style>
 <section id="nrRecibosPainel" hidden role="dialog" aria-label="Sistema de recibos Nerocar">
-  <header class="nrRecibosBarra"><button id="nrRecibosFechar" type="button" aria-label="Voltar à Nerocar">← VOLTAR</button><strong>RECIBOS</strong><a id="nrRecibosExterno" href="https://script.google.com/macros/s/AKfycbw8Kh5MT1sAXImezSr3PkRtFy56WbIhXGLq0v6HIpnnsZyiHxJdS441ImsLVbg1cF5e/exec" target="_blank" rel="noopener noreferrer">Abrir no navegador ↗</a></header>
-  <p class="nrRecibosNota">Use o login do sistema de recibos. Se a janela estiver em branco ou não carregar, toque em Abrir no navegador.</p>
-  <iframe id="nrRecibosFrame" title="Sistema de recibos Nerocar" referrerpolicy="no-referrer"></iframe>
+  <header class="nrRecibosBarra"><button id="nrRecibosFechar" type="button" aria-label="Voltar à Nerocar">← VOLTAR</button><strong>RECIBOS</strong><button id="nrRecibosReconectar" type="button">Reconectar</button><button id="nrRecibosExterno" type="button">Abrir no navegador ↗</button></header>
+  <p class="nrRecibosNota" id="nrRecibosStatus" role="status">Acesso automático pela sua conta Nerocar.</p>
+  <iframe id="nrRecibosFrame" name="nrRecibosFrame" title="Sistema de recibos Nerocar" referrerpolicy="no-referrer"></iframe>
 </section>
 <script>
 (()=>{
- const $=id=>document.getElementById(id),abrir=$('nrRecibosAbrir'),painel=$('nrRecibosPainel'),frame=$('nrRecibosFrame'),fechar=$('nrRecibosFechar'),conta=$('conta'),repasse=$('nrRepReceber');
+ const $=id=>document.getElementById(id),abrir=$('nrRecibosAbrir'),painel=$('nrRecibosPainel'),frame=$('nrRecibosFrame'),fechar=$('nrRecibosFechar'),conta=$('conta'),repasse=$('nrRepReceber'),status=$('nrRecibosStatus'),reconectar=$('nrRecibosReconectar'),externo=$('nrRecibosExterno');
  const url='https://script.google.com/macros/s/AKfycbw8Kh5MT1sAXImezSr3PkRtFy56WbIhXGLq0v6HIpnnsZyiHxJdS441ImsLVbg1cF5e/exec';
- let dono=null,disponivel=false,carregado=false;
- // O sistema de recibos mantém seu próprio login; nenhum token ou dado de
- // conta do motorista é inserido na URL ou enviado ao serviço automaticamente.
+ let dono=null,disponivel=false,carregado=false,geracao=0,ocupado=false,externoTicket=null,externoAte=0;
+ const msg=t=>status.textContent=t;
  function haAtendimento(){return document.body.classList.contains('modo-corrida')||!repasse.classList.contains('hidden');}
- function ocultar(restore=false){if(painel.hidden)return;painel.hidden=true;if(restore&&disponivel&&!haAtendimento()&&!conta.classList.contains('hidden'))abrir.focus();}
- function limpar(){ocultar();carregado=false;frame.removeAttribute('src');dono=null;disponivel=false;abrir.hidden=true;}
+ function permitido(){return disponivel&&!!dono&&!conta.classList.contains('hidden')&&!haAtendimento()&&!painel.hidden;}
+ function limparExterno(){externoTicket=null;externoAte=0;externo.textContent='Abrir no navegador ↗';}
+ function estadoBotoes(){reconectar.disabled=ocupado;externo.disabled=ocupado;}
+ function cancelarPendente(){geracao++;ocupado=false;limparExterno();estadoBotoes();}
+ function ocultar(restore=false){if(painel.hidden)return;painel.hidden=true;cancelarPendente();if(restore&&disponivel&&!haAtendimento()&&!conta.classList.contains('hidden'))abrir.focus();}
+ function limpar(){ocultar();cancelarPendente();carregado=false;frame.src='about:blank';dono=null;disponivel=false;abrir.hidden=true;}
  window.nrRecibosLimpar=limpar;
- window.nrRecibosConfigurar=(uid,permitido)=>{if(dono!==uid)limpar();dono=uid||null;disponivel=!!(dono&&permitido);abrir.hidden=!disponivel;if(!disponivel){ocultar();carregado=false;frame.removeAttribute('src');}};
- function abrirRecibos(){if(!disponivel||conta.classList.contains('hidden')||haAtendimento())return;if(!carregado){frame.src=url;carregado=true;}painel.hidden=false;fechar.focus();}
- abrir.onclick=abrirRecibos;fechar.onclick=()=>ocultar(true);
- // Corridas e repasses têm prioridade. Fechar a janela não interrompe
- // polling, GPS, fila ou notificações; o formulário pode ser retomado depois.
+ window.nrRecibosConfigurar=(uid,autorizado)=>{if(dono!==uid)limpar();dono=uid||null;disponivel=!!(dono&&autorizado);abrir.hidden=!disponivel;if(!disponivel){ocultar();cancelarPendente();carregado=false;frame.src='about:blank';}};
+ async function emitirTicket(){
+   const {data,error}=await db.rpc('nerocar_recibos_emitir_ticket');
+   if(error||!data?.success||!/^([a-f0-9]{64})$/.test(data.ticket))throw new Error('Acesso indisponível');
+   return data.ticket;
+ }
+ // Apenas um código descartável é enviado no corpo do POST; nunca o JWT ou a senha.
+ function enviarTicket(ticket,target){
+   const form=document.createElement('form');form.method='POST';form.action=url;form.target=target;form.style.display='none';if(target==='_blank')form.setAttribute('rel','noopener noreferrer');
+   const campo=document.createElement('input');campo.type='hidden';campo.name='ticket';campo.value=ticket;form.appendChild(campo);
+   document.body.appendChild(form);try{form.submit();}finally{campo.value='';form.remove();}
+ }
+ async function conectar(){
+   if(!permitido()||ocupado)return;
+   limparExterno();ocupado=true;estadoBotoes();const id=++geracao;
+   msg('Conectando à sua conta de motorista...');
+   try{
+     const ticket=await emitirTicket();
+     if(id!==geracao||!permitido())return;
+     enviarTicket(ticket,'nrRecibosFrame');carregado=true;
+     msg('Acesso automático. Se não carregar, toque em Reconectar ou Abrir no navegador.');
+   }catch(_){if(id===geracao){msg('Não foi possível conectar aos recibos. Tente Reconectar.');}}
+   finally{if(id===geracao){ocupado=false;estadoBotoes();}}
+ }
+ async function prepararExterno(){
+   if(!permitido()||ocupado)return;
+   if(externoTicket&&Date.now()<externoAte){
+     const ticket=externoTicket;limparExterno();
+     enviarTicket(ticket,'_blank');msg('Abertura solicitada. Confira o navegador.');return;
+   }
+   limparExterno();ocupado=true;estadoBotoes();const id=++geracao;
+   try{const ticket=await emitirTicket();if(!permitido()||id!==geracao)return;
+     externoTicket=ticket;externoAte=Date.now()+80000;externo.textContent='Continuar no navegador ↗';msg('Toque em Continuar no navegador para concluir o acesso.');
+   }catch(_){if(id===geracao)msg('Não foi possível preparar a abertura. Tente novamente.');}
+   finally{if(id===geracao){ocupado=false;estadoBotoes();}}
+ }
+ function abrirRecibos(){if(!disponivel||conta.classList.contains('hidden')||haAtendimento())return;painel.hidden=false;fechar.focus();if(!carregado)conectar();}
+ abrir.onclick=abrirRecibos;fechar.onclick=()=>ocultar(true);reconectar.onclick=conectar;externo.onclick=prepararExterno;
  const obs=new MutationObserver(()=>{if(conta.classList.contains('hidden')){limpar();return;}if(haAtendimento())ocultar();});
  for(const el of [document.body,conta,repasse])obs.observe(el,{attributes:true,attributeFilter:['class']});
+ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')limpar();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){e.preventDefault();ocultar(true);}});
 })();
 </script>
