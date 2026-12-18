@@ -1779,7 +1779,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
 <label style="font-weight:700">Paradas adicionais</label>
 <div id="nrParadasLista"></div>
 <button type="button" id="nrAddParada" style="margin:7px 0;background:#232323;color:#ddb457;border:1px solid #665337;font-size:13px">＋ Adicionar parada</button>
-<p style="font-size:12px;margin:4px 0;color:#bdb9b0">Até 3 paradas antes do destino final. O valor é recalculado pela rota total.</p>
+<p style="font-size:12px;margin:4px 0;color:#bdb9b0">Até 3 paradas antes do destino final. Cada parada acrescenta R$ 3,00 à tarifa da rota total.</p>
 </section>
 <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#232323"></div></div>
 
@@ -1791,6 +1791,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
         Valor calculado da corrida
         <span class="tarifa-valor" id="valorTarifaCorrida" aria-live="polite">—</span>
         <span id="textoModalidadeTarifa">Modalidade: Carro</span>
+        <span id="nrTaxaParadasCotacao" style="display:block;font-size:13px;color:#ddb457"></span>
         <span id="nrBonusCotacao" style="display:block;font-size:13px;color:#87dda8"></span>
       </div>
     </div>
@@ -3829,7 +3830,7 @@ let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quot
 let stops=[],stopMarkers=[];
 const info=t=>$('rotaInfo').textContent=t;
 function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
-function invalidate(){revision++;quote=null;$('nrBonusCotacao').textContent='';precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
+function invalidate(){revision++;quote=null;$('nrBonusCotacao').textContent='';$('nrTaxaParadasCotacao').textContent='';precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
 let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
@@ -3944,6 +3945,8 @@ if(!painel?.success)throw Error('Não foi possível conferir seu crédito. Tente
 const bonus=Math.min(Number(data.fare),Number(painel.saldo)||0);
 quote={...data,uid,bonus_desconto:Math.round(bonus*100)/100};
 precoTexto(Number(data.fare-bonus).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
+const taxaParadas=Number(data.adicional_paradas||0);
+$('nrTaxaParadasCotacao').textContent=taxaParadas>0?'Adicional de '+stops.length+(stops.length===1?' parada: ':' paradas: ')+taxaParadas.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
 $('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
@@ -4304,7 +4307,7 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
  $('nrBonusCompartilhar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;const url=inviteUrl(),text='Conheça a Nerocar! Cadastre-se com meu código '+panel.codigo+': '+url;try{if(navigator.share){await navigator.share({title:'Nerocar',text});return;}if(navigator.clipboard){await navigator.clipboard.writeText(text);$('nrBonusResumo').textContent='Link copiado!';return;}}catch(e){if(e.name==='AbortError')return;}window.prompt('Copie o link de indicação:',url);};
  $('nrBonusCopiar').onclick=async()=>{if(!panel||owner!==usuarioAtual?.id)await window.nrBonusAtualizar();if(!panel||owner!==usuarioAtual?.id)return;try{await navigator.clipboard.writeText(panel.codigo);$('nrBonusResumo').textContent='Código copiado!';}catch(e){window.prompt('Copie o código de indicação:',panel.codigo);}};
  window.nrMostrarResumoViagem=c=>{const e=$('nrTripResumo');e.replaceChildren();const stops=Array.isArray(c.paradas)?c.paradas:[];const desconto=Number(c.bonus_desconto||0);e.hidden=!(stops.length||desconto>0);if(e.hidden)return;
- const add=t=>{const p=document.createElement('div');p.textContent=t;p.style.margin='5px 0';e.append(p);};if(stops.length){add('Roteiro da viagem');add('Embarque: '+(c.pickup_address||''));stops.forEach((p,i)=>add('Parada '+(i+1)+': '+p.address));add('Destino: '+(c.destination_address||''));}if(desconto>0){add('Tarifa: '+money(c.fare));add('Seu crédito: −'+money(desconto));if(String(c.status||'').startsWith('cancel'))add('Crédito devolvido em caso de cancelamento.');else add('Valor a pagar ao motorista: '+money(c.valor_passageiro??(Number(c.fare)-desconto)));}};
+ const add=t=>{const p=document.createElement('div');p.textContent=t;p.style.margin='5px 0';e.append(p);};if(stops.length){add('Roteiro da viagem');add('Embarque: '+(c.pickup_address||''));stops.forEach((p,i)=>add('Parada '+(i+1)+': '+p.address));add('Destino: '+(c.destination_address||''));if(Number(c.adicional_paradas)>0)add('Adicional das paradas: '+money(c.adicional_paradas));}if(desconto>0){add('Tarifa: '+money(c.fare));add('Seu crédito: −'+money(desconto));if(String(c.status||'').startsWith('cancel'))add('Crédito devolvido em caso de cancelamento.');else add('Valor a pagar ao motorista: '+money(c.valor_passageiro??(Number(c.fare)-desconto)));}};
 })();
 </script>
 </body>
