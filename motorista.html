@@ -2972,11 +2972,22 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
 #nrRecibosPainel .nrRecibosBarra a{color:#ffd000}
 #nrRecibosPainel .nrRecibosNota{flex:none;background:#201e16;color:#d2c39a;margin:0;padding:9px 12px;font-size:11px;line-height:1.35}
 #nrRecibosFrame{flex:1;width:100%;height:0;min-height:0;background:white;border:0;display:block}
+#nrSharePdf[hidden]{display:none!important}
 </style>
 <section id="nrRecibosPainel" hidden role="dialog" aria-label="Sistema de recibos Nerocar">
   <header class="nrRecibosBarra"><button id="nrRecibosFechar" type="button" aria-label="Voltar à Nerocar">← VOLTAR</button><strong>RECIBOS</strong><button id="nrRecibosReconectar" type="button">Reconectar</button><button id="nrRecibosExterno" type="button">Abrir no navegador ↗</button></header>
   <p class="nrRecibosNota" id="nrRecibosStatus" role="status">Acesso automático pela sua conta Nerocar.</p>
-  <iframe id="nrRecibosFrame" name="nrRecibosFrame" title="Sistema de recibos Nerocar" referrerpolicy="no-referrer"></iframe>
+  <iframe id="nrRecibosFrame" name="nrRecibosFrame" allow="web-share *" title="Sistema de recibos Nerocar" referrerpolicy="no-referrer"></iframe>
+  <div id="nrSharePdf" hidden role="dialog" aria-label="Compartilhar recibo" style="position:absolute;inset:0;z-index:2;background:#000a;display:flex;align-items:flex-end;padding:14px">
+    <div style="background:#1c1f24;border:1px solid #41454d;padding:18px;border-radius:18px;width:100%;max-width:500px;margin:0 auto;color:white">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><strong style="font-size:18px;color:#ffd000">Recibo em PDF</strong><button type="button" id="nrPdfFechar" style="width:auto;margin:0;padding:10px 14px">✕</button></div>
+      <p id="nrPdfNome" style="overflow-wrap:anywhere"></p>
+      <button id="nrPdfCompartilhar" type="button" style="background:#ffd000;color:#181818;font-weight:800">COMPARTILHAR PDF</button>
+      <button id="nrPdfSalvar" type="button" class="secondary">SALVAR PDF</button>
+      <p id="nrPdfMsg" role="status" style="font-size:13px;color:#d2d5db;line-height:1.5"></p>
+    </div>
+  </div>
+
 </section>
 <script>
 (()=>{
@@ -2989,7 +3000,7 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
  function limparExterno(){externoTicket=null;externoAte=0;externo.textContent='Abrir no navegador ↗';}
  function estadoBotoes(){reconectar.disabled=ocupado;externo.disabled=ocupado;}
  function cancelarPendente(){geracao++;ocupado=false;limparExterno();estadoBotoes();}
- function ocultar(restore=false){if(painel.hidden)return;painel.hidden=true;cancelarPendente();if(restore&&disponivel&&!haAtendimento()&&!conta.classList.contains('hidden'))abrir.focus();}
+ function ocultar(restore=false){if(painel.hidden)return;painel.hidden=true;fecharPdf();cancelarPendente();if(restore&&disponivel&&!haAtendimento()&&!conta.classList.contains('hidden'))abrir.focus();}
  function limpar(){ocultar();cancelarPendente();carregado=false;frame.src='about:blank';dono=null;disponivel=false;abrir.hidden=true;}
  window.nrRecibosLimpar=limpar;
  window.nrRecibosConfigurar=(uid,autorizado)=>{if(dono!==uid)limpar();dono=uid||null;disponivel=!!(dono&&autorizado);abrir.hidden=!disponivel;if(!disponivel){ocultar();cancelarPendente();carregado=false;frame.src='about:blank';}};
@@ -3006,7 +3017,7 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
  }
  async function conectar(){
    if(!permitido()||ocupado)return;
-   limparExterno();ocupado=true;estadoBotoes();const id=++geracao;
+   fecharPdf();limparExterno();ocupado=true;estadoBotoes();const id=++geracao;
    msg('Conectando à sua conta de motorista...');
    try{
      const ticket=await emitirTicket();
@@ -3029,11 +3040,98 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
    finally{if(id===geracao){ocupado=false;estadoBotoes();}}
  }
  function abrirRecibos(){if(!disponivel||conta.classList.contains('hidden')||haAtendimento())return;painel.hidden=false;fechar.focus();if(!carregado)conectar();}
+
+ const shareBox=$('nrSharePdf'),shareName=$('nrPdfNome'),shareMsg=$('nrPdfMsg'),shareBtn=$('nrPdfCompartilhar'),saveBtn=$('nrPdfSalvar');
+ let pdf=null,nativeTimer=null,nativeRequest=null;
+ function fecharPdf(){clearTimeout(nativeTimer);nativeTimer=null;nativeRequest=null;pdf=null;shareBox.hidden=true;shareBtn.disabled=false;saveBtn.disabled=false;shareMsg.textContent='';}
+ $('nrPdfFechar').onclick=fecharPdf;
+ // Apps Script HTMLService usa um iframe interno. Somente a árvore
+ // do iframe de recibos e origens HTTPS do Google podem entregar PDFs.
+ function origemRecibos(event){
+   try{
+     const o=new URL(event.origin);
+     if(o.protocol!=='https:'||!(o.hostname==='script.google.com'||o.hostname==='script.googleusercontent.com'||o.hostname.endsWith('-script.googleusercontent.com')))return false;
+     let w=event.source;
+     for(let i=0;i<8&&w&&w!==window;i++){
+       if(w===frame.contentWindow)return true;
+       const pai=w.parent;if(pai===w)break;w=pai;
+     }
+   }catch(_){}
+   return false;
+ }
+ window.addEventListener('message',e=>{
+   if(!permitido()||!carregado||!origemRecibos(e)||e.data?.tipo!=='NR_RECIBO_PDF')return;
+   const {nome,base64,pedido}=e.data;
+   if(typeof nome!=='string'||!/^Recibo_Nerocar_\d+\.pdf$/.test(nome)||typeof base64!=='string'||base64.length>14000000||typeof pedido!=='string'||pedido.length>100)return;
+   try{
+     const raw=atob(base64);if(!raw.startsWith('%PDF-'))return;
+     const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+     fecharPdf();pdf={arquivo:new File([bytes],nome,{type:'application/pdf'}),nome,base64};shareName.textContent=nome;
+     shareBox.hidden=false;shareMsg.textContent='Escolha o app para enviar o recibo ou salve o PDF.';
+     e.source.postMessage({tipo:'NR_RECIBO_PDF_ACK',pedido},e.origin);
+     // No APK com ponte nativa, o toque inicial já pediu o compartilhamento.
+     // No Chrome, mantenha o segundo toque para a ativação da Web Share API.
+     if(ponteNativa())acaoNativa('share');
+   }catch(_){shareMsg.textContent='Não foi possível abrir o PDF.';}
+ });
+ function ponteNativa(){
+   const key=window.nrRecibosNativeShareKey;
+   const bridge=window.NerocarPdf;
+   return bridge&&typeof bridge.sharePdf==='function'&&typeof key==='string'&&/^[a-f0-9]{32}$/.test(key)?{key,bridge}:null;
+ }
+ window.nrRecibosShareResult=(ok,modo,detalhe,pedido)=>{
+   if(shareBox.hidden||!nativeRequest)return;
+   if(nativeRequest.id ? pedido!==nativeRequest.id : !!pedido)return;
+   const acao=nativeRequest.modo;
+   clearTimeout(nativeTimer);nativeTimer=null;nativeRequest=null;
+   shareBtn.disabled=false;saveBtn.disabled=false;
+   shareMsg.textContent=ok
+     ? (acao==='save'?'PDF salvo em Downloads/Nerocar.':'Escolha o aplicativo para enviar o recibo.')
+     : (typeof detalhe==='string'&&detalhe.length<=160?detalhe:'Não foi possível preparar o PDF. Tente novamente.');
+ };
+ function acaoNativa(modo){
+   const n=ponteNativa();
+   if(!pdf||!n)return false;
+   if(nativeRequest)return true;
+   try{
+     const novo=typeof n.bridge.sharePdfRequest==='function';
+     const id=novo?Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''):null;
+     nativeRequest={id,modo};
+     shareBtn.disabled=true;saveBtn.disabled=true;
+     shareMsg.textContent='Preparando o PDF no Android...';
+     nativeTimer=setTimeout(()=>window.nrRecibosShareResult(false,modo,'O Android não respondeu. Tente novamente.',id),30000);
+     if(novo)n.bridge.sharePdfRequest(n.key,modo,pdf.nome,pdf.base64,id);
+     else n.bridge.sharePdf(n.key,modo,pdf.nome,pdf.base64);
+     return true;
+   }catch(_){
+     if(nativeRequest)window.nrRecibosShareResult(false,modo,'Não foi possível preparar o PDF.',nativeRequest.id);
+     else shareMsg.textContent='Não foi possível acessar o compartilhamento nativo.';
+     return false;
+   }
+ }
+ shareBtn.onclick=async()=>{
+   if(!pdf||!permitido())return;
+   if(acaoNativa('share'))return;
+   const arquivo=pdf.arquivo;
+   if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files:[arquivo]}))){
+     try{await navigator.share({files:[arquivo],title:arquivo.name});shareMsg.textContent='Compartilhamento concluído.';return;}
+     catch(e){if(e.name==='AbortError')return;}
+   }
+   shareMsg.textContent='Este navegador interno não suporta o compartilhamento de arquivos. Abra a Nerocar no Chrome ou utilize a versão do APK com compartilhamento.';
+ };
+ saveBtn.onclick=()=>{
+   if(!pdf||!permitido())return;
+   if(acaoNativa('save'))return;
+   const blob=URL.createObjectURL(pdf.arquivo),a=document.createElement('a');
+   a.href=blob;a.download=pdf.nome;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(blob),60000);
+   shareMsg.textContent='Download solicitado. Confira seus arquivos. Se não funcionar, abra a Nerocar no Chrome.';
+ };
  abrir.onclick=abrirRecibos;fechar.onclick=()=>ocultar(true);reconectar.onclick=conectar;externo.onclick=prepararExterno;
  const obs=new MutationObserver(()=>{if(conta.classList.contains('hidden')){limpar();return;}if(haAtendimento())ocultar();});
  for(const el of [document.body,conta,repasse])obs.observe(el,{attributes:true,attributeFilter:['class']});
  db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')limpar();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){e.preventDefault();ocultar(true);}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){e.preventDefault();if(!shareBox.hidden)fecharPdf();else ocultar(true);}});
 })();
 </script>
 
