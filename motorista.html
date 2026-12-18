@@ -513,6 +513,9 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
 <div id="nrAvisoAdm" class="hidden" role="alert" style="background:#332b0b;border:1px solid #ffd000;border-radius:14px;padding:14px;margin:12px 0;color:#fff"><strong style="color:#ffd000">🔔 AVISO DA ADMINISTRAÇÃO</strong><p id="nrAvisoAdmTexto"></p><button type="button" class="primary" id="nrAvisoAdmVer">VER PENDÊNCIAS</button><button type="button" class="secondary" id="nrAvisoAdmLer">ENTENDI</button></div>
+<button type="button" id="nrRecibosAbrir" class="secondary" hidden aria-haspopup="dialog">
+  <span class="nrRecibosIcone" aria-hidden="true">▤</span><span>RECIBOS <small>Sistema de recibos Nerocar</small></span><span class="nrRecibosSeta" aria-hidden="true">›</span>
+</button>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
   <div id="nrRepTela" role="region" aria-label="Central de repasses" style="padding:16px"><div class="nr-rep-top"><button type="button" id="nrRepVoltar" class="secondary">← VOLTAR</button><h2>CENTRAL DE REPASSES</h2></div>
@@ -1134,6 +1137,7 @@ async function carregarConta(user){
   }
 
   document.getElementById("nrRepasseArea").classList.toggle("hidden", !(data.vehicle_type==="carro" && data.approved===true && data.active===true && data.rejected===false));
+  window.nrRecibosConfigurar?.(user.id,data.approved===true && data.active===true && data.rejected===false);
 
   // Sincroniza o WhatsApp informado no cadastro com a tabela drivers.
   const telefoneCadastro=(user.user_metadata?.phone||"").replace(/\D/g,"");
@@ -2518,6 +2522,7 @@ async function sairConta(){
     intervaloContadorMotorista=null;
   }
 
+  window.nrRecibosLimpar?.();
   await db.auth.signOut();
   location.reload();
 }
@@ -2950,6 +2955,48 @@ function clear(){aviso=null;box.classList.add('hidden');e('nrAvisoAdmTexto').tex
 async function check(){if(busy)return;busy=true;try{const {data:s}=await db.auth.getSession();const id=s?.session?.user?.id||null;if(uid!==id){clear();uid=id;}if(!id||e('conta').classList.contains('hidden')||area.classList.contains('hidden')){clear();return;}const {data,error}=await db.rpc('nerocar_meu_aviso_repasse');const {data:now}=await db.auth.getSession();if(now?.session?.user?.id!==id){clear();return;}if(error)return;if(!data?.id){clear();return;}aviso=data;e('nrAvisoAdmTexto').textContent=data.mensagem;box.classList.remove('hidden');}catch(err){console.warn('Aviso de repasse indisponível',err);}finally{busy=false;}}
 e('nrAvisoAdmVer').onclick=()=>{area.open=true;};e('nrAvisoAdmLer').onclick=async()=>{if(!aviso||busy)return;busy=true;try{const {data,error}=await db.rpc('nerocar_ler_aviso_repasse',{p_aviso_id:aviso.id});if(error||!data)throw Error('Não foi possível registrar a leitura.');clear();}catch(err){mostrarNotificacao('AVISO',err.message,'erro');}finally{busy=false;}};
 setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){uid=null;clear();}});check();})();
+</script>
+
+
+<style>
+#nrRecibosAbrir[hidden],#nrRecibosPainel[hidden]{display:none!important}
+#nrRecibosAbrir{width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:#22252b;border:1px solid #3a3e46;border-radius:18px;min-height:68px;padding:13px 16px;margin:12px 0;color:#fff;font-weight:800}
+#nrRecibosAbrir small{display:block;color:#b9bdc9;font-size:11px;font-weight:500;margin-top:3px}
+#nrRecibosAbrir .nrRecibosIcone{display:grid;place-items:center;flex:0 0 37px;height:37px;border-radius:12px;background:#392f13;color:#ffd000;font-size:24px}
+#nrRecibosAbrir .nrRecibosSeta{margin-left:auto;font-size:24px;color:#ffd000}
+#nrRecibosPainel{position:fixed;inset:0;z-index:9994;background:#101114;color:#fff;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+#nrRecibosPainel .nrRecibosBarra{flex:none;background:#181b20;border-bottom:1px solid #373b42;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+#nrRecibosPainel .nrRecibosBarra strong{font-size:16px;color:#ffd000;flex:1}
+#nrRecibosPainel .nrRecibosBarra button,#nrRecibosPainel .nrRecibosBarra a{width:auto;margin:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #3f434c;border-radius:9px;background:#242830;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
+#nrRecibosPainel .nrRecibosBarra a{color:#ffd000}
+#nrRecibosPainel .nrRecibosNota{flex:none;background:#201e16;color:#d2c39a;margin:0;padding:9px 12px;font-size:11px;line-height:1.35}
+#nrRecibosFrame{flex:1;width:100%;height:0;min-height:0;background:white;border:0;display:block}
+</style>
+<section id="nrRecibosPainel" hidden role="dialog" aria-label="Sistema de recibos Nerocar">
+  <header class="nrRecibosBarra"><button id="nrRecibosFechar" type="button" aria-label="Voltar à Nerocar">← VOLTAR</button><strong>RECIBOS</strong><a id="nrRecibosExterno" href="https://script.google.com/macros/s/AKfycbw8Kh5MT1sAXImezSr3PkRtFy56WbIhXGLq0v6HIpnnsZyiHxJdS441ImsLVbg1cF5e/exec" target="_blank" rel="noopener noreferrer">Abrir no navegador ↗</a></header>
+  <p class="nrRecibosNota">Use o login do sistema de recibos. Se a janela estiver em branco ou não carregar, toque em Abrir no navegador.</p>
+  <iframe id="nrRecibosFrame" title="Sistema de recibos Nerocar" referrerpolicy="no-referrer"></iframe>
+</section>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),abrir=$('nrRecibosAbrir'),painel=$('nrRecibosPainel'),frame=$('nrRecibosFrame'),fechar=$('nrRecibosFechar'),conta=$('conta'),repasse=$('nrRepReceber');
+ const url='https://script.google.com/macros/s/AKfycbw8Kh5MT1sAXImezSr3PkRtFy56WbIhXGLq0v6HIpnnsZyiHxJdS441ImsLVbg1cF5e/exec';
+ let dono=null,disponivel=false,carregado=false;
+ // O sistema de recibos mantém seu próprio login; nenhum token ou dado de
+ // conta do motorista é inserido na URL ou enviado ao serviço automaticamente.
+ function haAtendimento(){return document.body.classList.contains('modo-corrida')||!repasse.classList.contains('hidden');}
+ function ocultar(restore=false){if(painel.hidden)return;painel.hidden=true;if(restore&&disponivel&&!haAtendimento()&&!conta.classList.contains('hidden'))abrir.focus();}
+ function limpar(){ocultar();carregado=false;frame.removeAttribute('src');dono=null;disponivel=false;abrir.hidden=true;}
+ window.nrRecibosLimpar=limpar;
+ window.nrRecibosConfigurar=(uid,permitido)=>{if(dono!==uid)limpar();dono=uid||null;disponivel=!!(dono&&permitido);abrir.hidden=!disponivel;if(!disponivel){ocultar();carregado=false;frame.removeAttribute('src');}};
+ function abrirRecibos(){if(!disponivel||conta.classList.contains('hidden')||haAtendimento())return;if(!carregado){frame.src=url;carregado=true;}painel.hidden=false;fechar.focus();}
+ abrir.onclick=abrirRecibos;fechar.onclick=()=>ocultar(true);
+ // Corridas e repasses têm prioridade. Fechar a janela não interrompe
+ // polling, GPS, fila ou notificações; o formulário pode ser retomado depois.
+ const obs=new MutationObserver(()=>{if(conta.classList.contains('hidden')){limpar();return;}if(haAtendimento())ocultar();});
+ for(const el of [document.body,conta,repasse])obs.observe(el,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){e.preventDefault();ocultar(true);}});
+})();
 </script>
 
 </body>
