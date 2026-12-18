@@ -173,7 +173,17 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
   <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Cobranças de passageiros</h2><button class="primary" onclick="carregarCobrancas()">Atualizar</button></div>
   <p class="small">Taxas de cancelamento de R$ 8,00. Confira o recebimento do Pix no banco antes de confirmar.</p>
   <div id="resumoCobrancas" class="numero">Abra esta categoria para consultar.</div><div id="listaCobrancas"></div>
-  <div class="card"><h3>Indique e Ganhe — reembolsos aos motoristas</h3><p class="small">Confira o pagamento real antes de marcar um reembolso como pago. O sistema não transfere dinheiro automaticamente.</p>
+  <div class="card"><h3>Indique e Ganhe</h3>
+  <p id="nrBonusADMStatus" class="small" role="status">Consultando configuração...</p>
+  <div class="card" style="padding:15px;margin:10px 0">
+    <label for="nrBonusADMAtivo">Programa de indicações</label>
+    <select id="nrBonusADMAtivo" disabled><option value="true">Ativado</option><option value="false">Desativado</option></select>
+    <label for="nrBonusADMValor">Bônus por novo passageiro (R$)</label>
+    <input id="nrBonusADMValor" type="number" inputmode="decimal" min="0.01" max="100" step="0.01" disabled>
+    <p class="small">O bônus é liberado após a primeira corrida concluída. Ao desativar, novas indicações ficam bloqueadas; créditos e indicações já registradas são preservados.</p>
+    <button type="button" id="nrBonusADMSalvar" class="primary" disabled>SALVAR CONFIGURAÇÃO</button>
+    <p id="nrBonusADMConfigMsg" class="small" role="status"></p>
+  </div><h3>Reembolsos aos motoristas</h3><p class="small">Confira o pagamento real antes de marcar um reembolso como pago. O sistema não transfere dinheiro automaticamente.</p>
   <button class="primary" onclick="carregarBonusNerocar()">Atualizar indicações e reembolsos</button><p id="nrBonusADMResumo" class="small"></p><div id="nrBonusADMLista"></div></div>
 </div></section>
 <section id="categoriaHistorico" class="hidden"><div class="card">
@@ -1078,15 +1088,31 @@ async function reservasCarregar(){
 async function reservasSalvar(e){e.preventDefault();if(!admPode('reservas'))return;const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('admin_reservas_configurar',{p_url:resEl('reservasUrl').value.trim()});if(error)throw error;resEl('reservasMsg').textContent='Configuração salva.';}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}}
 </script>
 <script>
+let nrBonusADMConfig=null,nrBonusADMSalvando=false;
 window.carregarBonusNerocar=async()=>{
+ const ativo=document.getElementById('nrBonusADMAtivo'),valor=document.getElementById('nrBonusADMValor'),salvar=document.getElementById('nrBonusADMSalvar'),status=document.getElementById('nrBonusADMStatus');
+ nrBonusADMConfig=null;ativo.disabled=valor.disabled=salvar.disabled=true;status.textContent='Consultando configuração...';
  const msg=document.getElementById('nrBonusADMResumo'),list=document.getElementById('nrBonusADMLista'),money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  if(!admPode('cobrancas'))return;msg.textContent='Consultando...';list.replaceChildren();
  try{const {data,error}=await db.rpc('nerocar_bonus_admin_lista');if(error||!data?.success)throw Error(error?.message||'Consulta indisponível');
+ nrBonusADMConfig={ativo:data.ativo===true,valor:Number(data.valor_bonus)};ativo.value=String(nrBonusADMConfig.ativo);valor.value=nrBonusADMConfig.valor.toFixed(2);status.textContent=(nrBonusADMConfig.ativo?'🟢 Programa ATIVADO':'🔴 Programa DESATIVADO')+' • Bônus: '+money(nrBonusADMConfig.valor);if(data.alterado_em)status.textContent+=' • Atualizado em '+new Date(data.alterado_em).toLocaleString('pt-BR');ativo.disabled=valor.disabled=salvar.disabled=!admPode('cobrancas',true)||nrBonusADMSalvando;
  msg.textContent=data.indicacoes_validas+' válidas • '+data.indicacoes_pendentes+' pendentes • bônus emitidos '+money(data.creditos_emitidos)+' • a reembolsar '+money(data.total_pendente)+' • reembolsados '+money(data.total_pago);
  for(const r of data.reembolsos||[]){const card=document.createElement('div');card.className='card';const title=document.createElement('strong');title.textContent=r.nome+' • '+money(r.valor);card.append(title);const detail=document.createElement('p');detail.textContent=r.status==='a_reembolsar'?'Aguardando reembolso • corrida '+r.corrida_id:'Reembolsado • '+(r.comprovante||'');card.append(detail);
  if(r.status==='a_reembolsar'&&admPode('cobrancas',true)){const b=document.createElement('button');b.className='success';b.textContent='Registrar reembolso pago';b.onclick=async()=>{if(!confirm('Você já confirmou a transferência de '+money(r.valor)+' ao motorista?'))return;const ref=prompt('Referência/comprovante do pagamento (não coloque informações bancárias sensíveis):');if(!ref||ref.trim().length<3)return;b.disabled=true;try{const {data:res,error:err}=await db.rpc('nerocar_bonus_admin_reembolsar',{p_corrida_id:r.corrida_id,p_comprovante:ref.trim()});if(err||!res?.success)throw Error(err?.message||'Reembolso não registrado.');await window.carregarBonusNerocar();}catch(e){alert(e.message);b.disabled=false;}};card.append(b);}list.append(card);}
  if(!list.childElementCount)list.textContent='Nenhum reembolso registrado.';
- }catch(e){msg.textContent='Não foi possível consultar: '+e.message;}
+ }catch(e){status.textContent='Configuração indisponível';msg.textContent='Não foi possível consultar: '+e.message;}
+};
+document.getElementById('nrBonusADMSalvar').onclick=async()=>{
+ const a=document.getElementById('nrBonusADMAtivo'),v=document.getElementById('nrBonusADMValor'),b=document.getElementById('nrBonusADMSalvar'),m=document.getElementById('nrBonusADMConfigMsg');
+ if(nrBonusADMSalvando||!nrBonusADMConfig||!admPode('cobrancas',true))return;
+ const ativo=a.value==='true',valor=Number(v.value);
+ if(!v.value||!Number.isFinite(valor)||valor<0.01||valor>100||Math.abs(valor*100-Math.round(valor*100))>1e-7){m.textContent='Informe um bônus de R$ 0,01 a R$ 100,00 com até duas casas decimais.';return;}
+ if(ativo===nrBonusADMConfig.ativo&&valor===nrBonusADMConfig.valor){m.textContent='A configuração já está atualizada.';return;}
+ if(!confirm((ativo?'Ativar':'Desativar')+' o programa com bônus de '+valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'? Indicações já registradas não serão alteradas.'))return;
+ nrBonusADMSalvando=true;a.disabled=v.disabled=b.disabled=true;m.textContent='Salvando...';
+ try{const {data,error}=await db.rpc('nerocar_bonus_admin_configurar',{p_ativo:ativo,p_valor_bonus:valor});if(error||!data?.success)throw Error(data?.message||error?.message||'Não foi possível salvar.');m.textContent='Configuração salva com sucesso.';await window.carregarBonusNerocar();}
+ catch(e){m.textContent=e.message;}
+ finally{nrBonusADMSalvando=false;a.disabled=v.disabled=b.disabled=!nrBonusADMConfig||!admPode('cobrancas',true);}
 };
 </script>
 </body>
