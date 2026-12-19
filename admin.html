@@ -116,6 +116,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn" onclick="abrirCategoria('clientes')"><span class="category-icon">👥</span><strong>CLIENTES</strong><span>Consultar, bloquear ou excluir passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('motoristas')"><span class="category-icon">🚘</span><strong>MOTORISTAS</strong><span>Cadastros, aprovação e modalidades</span></button>
     <button class="category-btn" onclick="abrirCategoria('fila')"><span class="category-icon">📋</span><strong>FILA DE ESPERA</strong><span>Consultar fila de carros e motos</span></button>
+    <button class="category-btn hidden" onclick="abrirCategoria('financeiro')"><span class="category-icon">💰</span><strong>FINANCEIRO NEROCAR</strong><span>Taxas semanais, indicações e caixa</span></button>
     <button class="category-btn" onclick="abrirCategoria('cobrancas')"><span class="category-icon">💳</span><strong>COBRANÇAS</strong><span>Consultar pagamentos pendentes</span></button>
     <button class="category-btn" onclick="abrirCategoria('historico')"><span class="category-icon">🕘</span><strong>HISTÓRICO DE CORRIDAS</strong><span>Consultar corridas, tentativas e avaliações</span></button>
     <button class="category-btn" onclick="abrirCategoria('monitoramento')"><span class="category-icon">📡</span><strong>MONITORAMENTO</strong><span>Acompanhar corridas em andamento</span></button>
@@ -128,6 +129,41 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
     <button class="category-btn hidden" onclick="abrirCategoria('auditoria')"><span class="category-icon">🛡️</span><strong>AUDITORIA ADMINISTRATIVA</strong><span>Histórico de ações • Exclusivo SUPER ADM</span></button>
   </div>
 </div>
+<section id="categoriaFinanceiro" class="hidden"><div class="card">
+<style>
+#categoriaFinanceiro .nf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#categoriaFinanceiro .nf-stat{background:#20232a;border:1px solid #484a51;border-radius:12px;padding:12px;min-width:0}
+#categoriaFinanceiro .nf-stat small{display:block;color:#bfc3ca;font-size:12px}#categoriaFinanceiro .nf-stat strong{display:block;color:#ffd000;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
+#categoriaFinanceiro .nf-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+#categoriaFinanceiro .nf-tabs button[aria-pressed="true"]{background:#ffd000;color:#151515}
+#categoriaFinanceiro .nf-account h3{margin:0 0 8px}
+#categoriaFinanceiro .nf-account button{margin-top:6px}
+#categoriaFinanceiro .nf-status[data-blocked="true"],#categoriaFinanceiro .nf-overdue{color:#ff9c9f;font-weight:700}
+#categoriaFinanceiro .nf-ledger-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+#categoriaFinanceiro .nf-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#categoriaFinanceiro [hidden]{display:none!important}
+@media(max-width:500px){#categoriaFinanceiro .nf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#categoriaFinanceiro .nf-stat strong{font-size:17px}}
+</style>
+<div class="category-head"><button type="button" class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Financeiro Nerocar</h2><button type="button" id="nfAtualizar" class="primary">Atualizar</button></div>
+<p id="nfAtivacao" class="small"></p><p id="nfMotoristasResumo" class="small"></p>
+<form id="nfPeriodo"><div class="nf-date-grid"><label>De<input id="nfInicio" type="date" required></label><label>Até<input id="nfFim" type="date" required></label></div><button id="nfFiltroPeriodo" class="neutral">Consultar período</button></form>
+<div class="nf-grid">
+<div class="nf-stat"><small>Taxas recebidas</small><strong id="nfArrecadacao">—</strong></div>
+<div class="nf-stat"><small>Outras entradas</small><strong id="nfOutrasEntradas">—</strong></div>
+<div class="nf-stat"><small>Despesas</small><strong id="nfSaidas">—</strong></div>
+<div class="nf-stat"><small>Saldo do período</small><strong id="nfSaldo">—</strong></div>
+<div class="nf-stat"><small>Isenções concedidas</small><strong id="nfBonificacoes">—</strong></div>
+<div class="nf-stat"><small>Taxas vencidas</small><strong id="nfTotalVencido">—</strong></div>
+</div>
+<p class="small" role="status" id="nfMsg" aria-live="polite"></p>
+<div class="nf-tabs"><button type="button" class="neutral" id="nfNavtaxas">Taxas semanais</button><button type="button" class="neutral" id="nfNavindicacoes">Indicações</button><button type="button" class="neutral" id="nfNavcaixa">Caixa</button></div>
+<section id="nfTabtaxas">
+<div class="queue-card"><h3>Taxa semanal</h3><strong id="nfTaxaAtual">—</strong><p class="small">Marque Pago somente depois de receber a taxa por fora. A regularização libera as próximas corridas, desde que o cadastro esteja ativo.</p>
+<form id="nfTaxaForm" hidden><label>Alterar valor semanal (R$)<input id="nfTaxaValor" type="text" inputmode="decimal" required maxlength="14"></label><button class="primary" id="nfTaxaSalvar">Salvar valor</button></form></div>
+<input id="nfBusca" type="search" placeholder="Buscar motorista"><select id="nfFiltro"><option value="todos">Todos</option><option value="vencido">Vencidos</option><option value="regular">Em dia</option></select><div id="nfContas"></div></section>
+<section id="nfTabindicacoes" hidden><h3>Indicações de motoristas</h3><p class="small">Conceda uma semana grátis depois de aprovar o motorista indicado.</p><div id="nfIndicacoes"></div></section>
+<section id="nfTabcaixa" hidden><form id="nfCaixaForm" class="queue-card" hidden><h3>Adicionar movimentação</h3><label>Data<input id="nfCaixaDia" type="date" required></label><label>Tipo<select id="nfCaixaTipo"><option value="entrada">Outra entrada</option><option value="saida">Despesa</option></select></label><label>Descrição<input id="nfCaixaDescricao" maxlength="180" required placeholder="Ex.: Divulgação, material, manutenção"></label><label>Valor (R$)<input id="nfCaixaValor" type="text" inputmode="decimal" required maxlength="14"></label><button class="primary" id="nfCaixaSalvar">Registrar movimentação</button></form><h3>Histórico do caixa</h3><p class="small">Taxas marcadas como pagas entram automaticamente no caixa. Não registre o mesmo pagamento duas vezes.</p><div id="nfExtrato"></div></section>
+</div></section>
 <section id="categoriaReservas" class="hidden"><div class="card"><div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Motoristas reservas</h2><button class="primary" onclick="reservasCarregar()">Atualizar</button></div><p class="small">Cadastro separado. Encaminhamento e promoção ainda não habilitados.</p><div id="reservasResumo" class="summary-card"></div><form onsubmit="reservasSalvar(event)"><label for="reservasUrl">Link do grupo exclusivo de WhatsApp</label><input id="reservasUrl" type="url" placeholder="https://chat.whatsapp.com/..."><button class="primary">Salvar configurações</button></form><p id="reservasMsg" role="status"></p><div id="reservasLista"></div></div></section>
 <section id="categoriaRepasses" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Central de repasses</h2><button class="primary" onclick="rpAbrir()">Atualizar</button></div>
@@ -592,11 +628,12 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  if(!admPode(categoria))return;
+ if(categoria!=='financeiro')window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- const mapa={clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses',reservas:'categoriaReservas'};
+ const mapa={financeiro:'categoriaFinanceiro',clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses',reservas:'categoriaReservas'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -604,6 +641,7 @@ function abrirCategoria(categoria){
  if(categoria==='motoristas')carregar();
  if(categoria==='fila')carregarFila();
  if(categoria==='cobrancas')carregarCobrancas();
+ if(categoria==='financeiro')window.nerocarFinanceiroAbrir?.();
  if(categoria==='historico'){filtroHistorico='';carregarHistoricoCorridas();}
  if(categoria==='monitoramento')iniciarMonitoramento();
  if(categoria==='marketing')carregarMarketing();
@@ -616,11 +654,12 @@ function abrirCategoria(categoria){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
+ window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- ['categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses','categoriaReservas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaFinanceiro','categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses','categoriaReservas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -912,7 +951,7 @@ async function nrReportesAlterar(id,status){if(!admPode("reportes",true)||!nrRep
 let admPerfil=null,admOcupado=false;
 const admCategorias={clientes:'Clientes',motoristas:'Motoristas',fila:'Fila de espera',cobrancas:'Cobranças',historico:'Histórico',monitoramento:'Monitoramento',marketing:'Marketing',tarifas:'Tarifas e regiões',reportes:'Reportes',repasses:'Repasses'};
 const admE=id=>document.getElementById(id);
-function admPode(c,gerir=false){if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria'||c==='reservas')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
+function admPode(c,gerir=false){if(c==='financeiro')c='cobrancas';if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria'||c==='reservas')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
 async function admChamar(acao,body={}){const {data,error}=await db.functions.invoke('gerenciar-administradores',{body:{...body,acao}});if(error){let msg=error.message;try{const r=await error.context.json();msg=r.message||msg;}catch{}throw new Error(msg);}if(data?.success!==true)throw new Error(data?.message||'Operação não confirmada.');return data;}
 function admMostrarPainel(){admE('admSenha').classList.add('hidden');admE('painel').classList.remove('hidden');voltarCategorias();for(const b of document.querySelectorAll('#menuCategorias .category-btn')){const c=b.getAttribute('onclick').match(/'([^']+)'/)?.[1];b.classList.toggle('hidden',!admPode(c));}if(admPode('reportes'))nrReportesIniciar();else nrReportesParar();admAplicarLeitura();}
 function admAplicarLeitura(){if(!admPerfil)return;const map={clientes:'#listaClientes button',motoristas:'#listaCarros button,#listaMotos button',cobrancas:'#listaCobrancas button',marketing:'#formMarketing,#listaMarketing button',tarifas:'#nrForm,#nrTarifas button,#nrRegioes button'};for(const [c,sel] of Object.entries(map))for(const el of document.querySelectorAll(sel)){el.classList.toggle('hidden',!admPode(c,true));}document.querySelectorAll('#listaClientes .delete,#listaCarros .delete,#listaMotos .delete').forEach(e=>e.classList.toggle('hidden',admPerfil.nivel!=='super_admin'));document.querySelectorAll('#nrTarifas input').forEach(e=>e.readOnly=!admPode('tarifas',true));}
@@ -1115,5 +1154,6 @@ document.getElementById('nrBonusADMSalvar').onclick=async()=>{
  finally{nrBonusADMSalvando=false;a.disabled=v.disabled=b.disabled=!nrBonusADMConfig||!admPode('cobrancas',true);}
 };
 </script>
+<script src="admin-financeiro.js?v=1"></script>
 </body>
 </html>
