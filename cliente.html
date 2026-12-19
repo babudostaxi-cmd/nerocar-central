@@ -3822,6 +3822,57 @@ let stops=[],stopMarkers=[];
 let gpsRequest=0, gpsManual=false, gpsState="idle", gpsError=null;
 let gpsFix=null,gpsJob=null,gpsWarmUid=null,gpsGeneration=0;
 const GPS_CACHE_MS=30000, GPS_ACCURACY_LIMIT=100;
+// O APK com sensor nativo anuncia esta capacidade após carregar a página.
+// A versão anterior do APK e os navegadores continuam utilizando a API web.
+let gpsNativoPronto=false,gpsNativoAtivo=null,gpsNativoSinal;
+const gpsNativoHandshake=new Promise(resolve=>{gpsNativoSinal=resolve;});
+window.nrGPSNativoDisponivel=()=>{gpsNativoPronto=true;gpsNativoSinal();};
+function gpsPonteNativa(){
+ for(const p of [window.AppInventor,window.Kodular])if(p&&typeof p.setWebViewString==='function')return p;
+ return null;
+}
+window.nrGPSNativoReceber=(lat,lon,accuracy)=>{
+ const job=gpsNativoAtivo;
+ if(!job||!gpsNativoPronto)return;
+ try{
+  const ponto=gpsPonto({coords:{latitude:lat,longitude:lon,accuracy},timestamp:Date.now()});
+  if(ponto.accuracy<=0||ponto.accuracy>GPS_ACCURACY_LIMIT)return;
+  job.finish(null,ponto);
+ }catch(e){/* Ignore posições inválidas sem substituir o embarque. */}
+};
+window.nrGPSNativoErro=code=>gpsNativoAtivo?.finish(gpsErro([1,2,3,4].includes(Number(code))?Number(code):2));
+function gpsIniciarNativo(ponte){
+ let resolver,rejeitar,limite,finalizado=false;
+ const job={promise:new Promise((resolve,reject)=>{resolver=resolve;rejeitar=reject;}),
+  finish(erro,ponto){
+   if(finalizado)return;
+   finalizado=true;clearTimeout(limite);
+   if(gpsNativoAtivo===job)gpsNativoAtivo=null;
+   if(erro)rejeitar(erro);else resolver(ponto);
+  },
+  cancel(){
+   if(finalizado)return;
+   try{ponte.setWebViewString('NEROCAR_GPS_CANCEL_V1');}catch(e){}
+   job.finish(gpsErro(3));
+  }
+ };
+ if(gpsNativoAtivo)gpsNativoAtivo.cancel();
+ gpsNativoAtivo=job;
+ // O timer no Android também desliga o LocationSensor ao completar 22 segundos.
+ limite=setTimeout(()=>job.cancel(),24000);
+ try{ponte.setWebViewString('NEROCAR_GPS_START_V1');}
+ catch(e){job.finish(gpsErro(2));}
+ return job;
+}
+function gpsPrimeiroSucesso(promessas){
+ return new Promise((resolve,reject)=>{
+  const erros=[];
+  promessas.forEach(p=>Promise.resolve(p).then(resolve,e=>{
+   erros.push(e);
+   if(erros.length===promessas.length)reject(erros.find(x=>Number(x?.code)===1)||erros.find(x=>Number(x?.code)===4)||erros[erros.length-1]);
+  }));
+ });
+}
 function gpsMensagem(erro){
  switch(Number(erro?.code)){
   case 1:return 'Permita a localização precisa nas configurações do aplicativo.';
@@ -3851,7 +3902,7 @@ function gpsLer(opcoes){
   catch(e){fim(reject,e);}
  });
 }
-async function gpsBuscar(){
+async function gpsBuscarWeb(){
  let rapido=null,ultimo=null;
  // A localização pela rede pode ser mais rápida quando o GPS de satélite ainda está iniciando.
  try{
@@ -3866,6 +3917,23 @@ async function gpsBuscar(){
  // Só aproveite uma medição recente e suficientemente precisa; nunca invente um embarque.
  if(rapido&&rapido.accuracy<=GPS_ACCURACY_LIMIT&&Date.now()-rapido.timestamp<=GPS_CACHE_MS)return rapido;
  throw ultimo||gpsErro(4);
+}
+async function gpsBuscar(){
+ const generation=gpsGeneration;
+ const ponte=gpsPonteNativa();
+ if(!ponte)return gpsBuscarWeb();
+ // Aguarda brevemente o anúncio do novo APK, sem prejudicar as versões antigas.
+ if(!gpsNativoPronto)await Promise.race([gpsNativoHandshake,new Promise(resolve=>setTimeout(resolve,1500))]);
+ if(generation!==gpsGeneration)throw gpsErro(3);
+ if(!gpsNativoPronto)return gpsBuscarWeb();
+ const nativo=gpsIniciarNativo(ponte);
+ let webTimer;
+ const web=new Promise((resolve,reject)=>{
+  // Prioriza o sensor do Android por um instante; o WebView é uma segunda via.
+  webTimer=setTimeout(()=>{if(generation!==gpsGeneration){reject(gpsErro(3));return;}gpsBuscarWeb().then(resolve,reject);},2000);
+ });
+ try{return await gpsPrimeiroSucesso([nativo.promise,web]);}
+ finally{clearTimeout(webTimer);nativo.cancel();}
 }
 function gpsObter(uid,force=false){
  if(!uid)return Promise.reject(gpsErro(1));
@@ -4015,9 +4083,9 @@ $('nrTaxaParadasCotacao').textContent=taxaParadas>0?'Adicional de '+stops.length
 $('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);if(pick===null)nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;gpsState='idle';gpsError=null;gpsBias=null;gpsFix=null;gpsGeneration++;gpsJob=null;gpsWarmUid=null;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');atualizarPlanejamento();};
+window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;gpsState='idle';gpsError=null;gpsBias=null;gpsFix=null;gpsGeneration++;gpsJob=null;gpsWarmUid=null;gpsNativoAtivo?.cancel();invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');atualizarPlanejamento();};
 window.nrCancelarGPS=(focar=false)=>{
- gpsManual=true;gpsRequest++;gpsError=null;gpsState=points[0]?'manual':'error';$('nrGpsBtn').disabled=false;atualizarPlanejamento();
+ gpsManual=true;gpsRequest++;gpsError=null;if(gpsNativoAtivo){gpsGeneration++;gpsJob=null;gpsNativoAtivo.cancel();}gpsState=points[0]?'manual':'error';$('nrGpsBtn').disabled=false;atualizarPlanejamento();
  if(focar)abrirOrigem();
 };
 window.nrUsarGPS=async(force=false)=>{
