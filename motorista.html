@@ -550,9 +550,20 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
 <div id="nrAvisoAdm" class="hidden" role="alert" style="background:#332b0b;border:1px solid #ffd000;border-radius:14px;padding:14px;margin:12px 0;color:#fff"><strong style="color:#ffd000">🔔 AVISO DA ADMINISTRAÇÃO</strong><p id="nrAvisoAdmTexto"></p><button type="button" class="primary" id="nrAvisoAdmVer">VER PENDÊNCIAS</button><button type="button" class="secondary" id="nrAvisoAdmLer">ENTENDI</button></div>
-<button type="button" id="nrRecibosAbrir" class="secondary" hidden aria-haspopup="dialog">
-  <span class="nrRecibosIcone" aria-hidden="true">▤</span><span>RECIBOS <small>Sistema de recibos Nerocar</small></span><span class="nrRecibosSeta" aria-hidden="true">›</span>
-</button>
+<div id="nrAtalhosMotorista" class="nr-atalhos-grid" role="group" aria-label="Serviços do motorista">
+  <button type="button" id="nrRecibosAbrir" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-label="Recibos">
+    <span class="nr-atalho-icone" aria-hidden="true">▤</span>
+    <span class="nr-atalho-nome">Recibos</span>
+  </button>
+  <button type="button" id="nrAtalhoRepasse" class="secondary nr-atalho" hidden aria-controls="nrRepasseArea" aria-expanded="false" aria-label="Repasses de corridas">
+    <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg></span>
+    <span class="nr-atalho-nome">Repasses</span>
+  </button>
+  <button type="button" id="nrAtalhoCompartilha" class="secondary nr-atalho" aria-controls="areaCompartilhaMotorista" aria-expanded="false" aria-label="Nerocar Compartilha">
+    <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg></span>
+    <span class="nr-atalho-nome">Compartilha</span>
+  </button>
+</div>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
   <div id="nrRepTela" role="region" aria-label="Central de repasses" style="padding:16px"><div class="nr-rep-top"><button type="button" id="nrRepVoltar" class="secondary">← VOLTAR</button><h2>CENTRAL DE REPASSES</h2></div>
@@ -3019,7 +3030,7 @@ window.nrDiagnosticoNav=(v,c)=>{
 };})();
 </script>
 <script>
-(()=>{const area=document.getElementById('nrRepasseArea'),back=document.getElementById('nrRepVoltar'),conta=document.getElementById('conta');function sync(){if(area.classList.contains('hidden')||conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida'))area.open=false;document.body.classList.toggle('nr-rep-aberto',area.open);}area.addEventListener('toggle',sync);back.addEventListener('click',()=>{area.open=false;sync();area.querySelector('summary').focus();});const obs=new MutationObserver(sync);for(const el of [area,conta,document.body])obs.observe(el,{attributes:true,attributeFilter:['class']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&area.open&&!document.getElementById('nrRepReceber').classList.contains('hidden'))return;if(e.key==='Escape'&&area.open){area.open=false;sync();}});sync();})();
+(()=>{const area=document.getElementById('nrRepasseArea'),back=document.getElementById('nrRepVoltar'),conta=document.getElementById('conta');function sync(){if(area.classList.contains('hidden')||conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida'))area.open=false;document.body.classList.toggle('nr-rep-aberto',area.open);}area.addEventListener('toggle',sync);back.addEventListener('click',()=>{area.open=false;sync();document.getElementById('nrAtalhoRepasse').focus();});const obs=new MutationObserver(sync);for(const el of [area,conta,document.body])obs.observe(el,{attributes:true,attributeFilter:['class']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&area.open&&!document.getElementById('nrRepReceber').classList.contains('hidden'))return;if(e.key==='Escape'&&area.open){area.open=false;sync();}});sync();})();
 </script><script>
 (()=>{const e=id=>document.getElementById(id), box=e('nrAvisoAdm'), area=e('nrRepasseArea');let aviso=null,uid=null,busy=false;
 function clear(){aviso=null;box.classList.add('hidden');e('nrAvisoAdmTexto').textContent='';}
@@ -3281,6 +3292,68 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
     finally{if(still(seq,uid)){busy=false;fields.disabled=false;save.textContent="SALVAR ALTERAÇÕES";}}
   });
   db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){editor.open=false;limpar();}});
+})();
+</script>
+
+<style id="nr-atalhos-grid-v1">
+#conta #nrAtalhosMotorista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0;align-items:stretch}
+#conta #nrAtalhosMotorista>button.nr-atalho{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;
+ width:100%;min-width:0;min-height:102px;height:100%;padding:12px 5px;margin:0!important;
+ border:1px solid #3a3e46;border-radius:16px;background:#22252b;color:#fff;
+ box-shadow:none;font:700 12px/1.25 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer;
+ -webkit-tap-highlight-color:transparent
+}
+#conta #nrAtalhosMotorista>button.nr-atalho[hidden]{display:none!important}
+#conta #nrAtalhosMotorista .nr-atalho-icone{
+ display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;
+ border-radius:13px;background:#392f13;color:#ffd000;font-size:27px;line-height:1;
+}
+#conta #nrAtalhosMotorista .nr-atalho-icone svg{width:25px;height:25px;display:block}
+#conta #nrAtalhosMotorista .nr-atalho-nome{display:block;max-width:100%;overflow-wrap:anywhere}
+#conta #nrAtalhosMotorista>button.nr-atalho:focus-visible{outline:2px solid #ffd000;outline-offset:2px}
+#conta #nrAtalhosMotorista>button.nr-atalho[aria-expanded="true"]{border-color:#ffd000;background:#292716}
+#conta #nrAtalhosMotorista>button.nr-atalho:active{background:#31302b;transform:scale(.97)}
+/* Os detalhes permanecem independentes da grade, para abrir com toda a largura. */
+#conta #nrRepasseArea:not([open]),#conta #areaCompartilhaMotorista:not([open]){display:none!important}
+#conta #nrRepasseArea>summary{display:none!important}
+#conta #nrRepasseArea[open]{border:0;margin:0!important;padding:0;background:transparent}
+#conta #areaCompartilhaMotorista[open]{margin-top:12px!important}
+@media(max-width:360px){
+ #conta #nrAtalhosMotorista{gap:6px}
+ #conta #nrAtalhosMotorista>button.nr-atalho{font-size:11px;min-height:92px;padding:10px 3px}
+ #conta #nrAtalhosMotorista .nr-atalho-icone{width:38px;height:38px;flex-basis:38px}
+ #conta #nrAtalhosMotorista .nr-atalho-icone svg{width:23px;height:23px}
+}
+@media(prefers-reduced-motion:reduce){#conta #nrAtalhosMotorista>button.nr-atalho:active{transform:none}}
+</style>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),conta=$('conta'),rep=$('nrRepasseArea'),comp=$('areaCompartilhaMotorista');
+ const repBtn=$('nrAtalhoRepasse'),compBtn=$('nrAtalhoCompartilha'),receipts=$('nrRecibosAbrir');
+ const bloqueado=()=>conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida');
+ function sync(){
+  const autorizado=!rep.classList.contains('hidden');
+  repBtn.hidden=!autorizado;
+  if((!autorizado||bloqueado())&&rep.open)rep.open=false;
+  if(bloqueado()&&comp.open)comp.open=false;
+  repBtn.setAttribute('aria-expanded',String(rep.open));
+  compBtn.setAttribute('aria-expanded',String(comp.open));
+ }
+ repBtn.addEventListener('click',()=>{
+  if(bloqueado()||rep.classList.contains('hidden'))return;
+  comp.open=false;rep.open=true;sync();
+ });
+ compBtn.addEventListener('click',()=>{
+  if(bloqueado())return;
+  comp.open=!comp.open;sync();
+  if(comp.open)requestAnimationFrame(()=>{if(comp.open&&!bloqueado())comp.scrollIntoView({block:'nearest'});});
+ });
+ receipts.addEventListener('click',()=>{if(comp.open)comp.open=false;});
+ rep.addEventListener('toggle',sync);comp.addEventListener('toggle',sync);
+ const observer=new MutationObserver(sync);
+ [rep,conta,document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
+ sync();
 })();
 </script>
 </body>
