@@ -1721,14 +1721,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
     </button>
 
     <div id="conteudoSolicitacao" hidden>
-<div class="nr2-book-head nr2-book-head-fechavel"><div><small>NEROCAR / NOVA VIAGEM</small><h2>Planeje sua corrida</h2><p>Informe seu trajeto.</p></div><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
-<div id="nrGpsAviso" hidden role="dialog" aria-label="Localização de origem" style="display:none;position:fixed;inset:0;z-index:9400;background:#000b;align-items:center;justify-content:center;padding:22px">
-  <div style="width:100%;max-width:360px;padding:22px;border:1px solid #665337;border-radius:20px;background:#232323;box-shadow:0 12px 40px #0008">
-    <div role="status" style="display:flex;align-items:center;gap:10px;color:#ddb457;font-weight:700;font-size:17px"><span class="nr-gps-spinner" aria-hidden="true"></span>Carregando sua localização...</div>
-    <p style="font-size:13px;color:#f5f2eb;margin:12px 0 18px">Identificando seu endereço de origem.</p>
-    <button type="button" onclick="nrCancelarGPS(true)" style="width:100%;margin:0;padding:13px;background:#232323;color:#f5f2eb;border:1px solid #41403a;border-radius:10px;font-size:12px">CANCELAR E DIGITAR ORIGEM</button>
-  </div>
-</div>
+<div class="nr2-book-head nr2-book-head-fechavel nr-planner-head"><h2>Nova viagem</h2><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
     <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
 
@@ -1754,33 +1747,27 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
       <option value="moto">Moto</option>
     </select>
 
-    <label for="endereco">📍 &nbsp; Endereço de origem</label>
-
-   <div class="campo-nerocar campo-autocomplete">
-  <span class="campo-icone">📍</span>
-
-  <textarea
-    id="endereco"
-    placeholder="Digite sua rua ou bairro..."
-    maxlength="500"
-    autocomplete="off"
-    required
-  ></textarea>
-
-  <div id="sugestoesEndereco" class="sugestoes-endereco"></div>
-</div>
-
-<button type="button" id="nrGpsBtn" onclick="nrUsarGPS(true)" style="margin:9px 0 0;padding:12px;background:#232323;color:#87dda8;border:1px solid #306b49;border-radius:12px;font-size:13px">◎ USAR MINHA LOCALIZAÇÃO ATUAL</button>
-<p id="nrGpsStatus" role="status" style="font-size:12px;color:#bdb9b0;margin:7px 3px"></p>
-<label for="destinoRota">Endereço de destino</label>
-<div class="campo-nerocar campo-autocomplete"><span class="campo-icone">📍</span><input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Digite o destino"><div id="sugestoesDestino" class="sugestoes-endereco"></div></div>
-<button type="button" id="nrFavSalvar" style="margin:8px 0 0;padding:10px;background:#232323;color:#ddb457;border:1px solid #665337;font-size:13px">☆ Salvar destino nos favoritos</button><input id="referencia" type="hidden" value="">
-<section id="nrParadasBox" style="margin:12px 0;padding:12px;border:1px solid #665337;border-radius:12px">
-<label style="font-weight:700">Paradas adicionais</label>
-<div id="nrParadasLista"></div>
-<button type="button" id="nrAddParada" style="margin:7px 0;background:#232323;color:#ddb457;border:1px solid #665337;font-size:13px">＋ Adicionar parada</button>
-<p style="font-size:12px;margin:4px 0;color:#bdb9b0">Até 3 paradas antes do destino final. Cada parada acrescenta R$ 3,00 à tarifa da rota total.</p>
-</section>
+    <!-- A origem continua disponível para GPS, mapa, cotação e solicitação. -->
+    <textarea id="endereco" maxlength="500" autocomplete="off" hidden tabindex="-1" aria-hidden="true"></textarea>
+    <div id="sugestoesEndereco" class="sugestoes-endereco"></div>
+    <div class="campo-nerocar campo-autocomplete nr-dest-field">
+      <span class="nr-dest-icon" aria-hidden="true"></span>
+      <input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Para onde vamos?" aria-label="Para onde vamos?">
+      <span class="nr-dest-chevron" aria-hidden="true">›</span>
+      <div id="sugestoesDestino" class="sugestoes-endereco"></div>
+    </div>
+    <input id="referencia" type="hidden" value="">
+    <section id="nrParadasBox" hidden aria-label="Paradas adicionais">
+      <div id="nrParadasLista"></div>
+      <button type="button" id="nrAddParada"><span class="nr-stop-plus" aria-hidden="true">+</span><span>Adicionar parada<small>Até 3 paradas · R$ 3,00 cada</small></span><span class="nr-dest-chevron" aria-hidden="true">›</span></button>
+    </section>
+    <button type="button" id="nrFavSalvar" hidden>☆ Salvar nos favoritos</button>
+    <div id="nrPickupSummary" class="nr-pickup-summary" data-state="idle">
+      <span class="nr-pickup-icon" aria-hidden="true"></span>
+      <div class="nr-pickup-copy"><strong id="nrOrigemResumo">Embarque automático</strong><p id="nrGpsStatus" role="status" aria-live="polite">Usando sua localização atual</p></div>
+      <button type="button" id="nrAjustarOrigem" aria-haspopup="dialog">Ajustar</button>
+      <button type="button" id="nrGpsBtn" onclick="nrUsarGPS(true)" hidden aria-label="Tentar obter minha localização novamente">Tentar GPS</button>
+    </div>
 <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#232323"></div></div>
 
 <p id="rotaInfo" role="status" style="font-size:13px;color:#f5f2eb"></p>
@@ -1801,7 +1788,7 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
     </button>
 
     <div id="mensagemInicial" class="aviso">
-      🛡 Informe origem e destino para calcular sua viagem.
+      Escolha seu destino para calcular a viagem.
     </div>
     </div>
 
@@ -2894,11 +2881,11 @@ async function solicitarCorrida(){
  const referencia=document.getElementById("referencia").value.trim();
 
  if(!endereco){
-  notificar("Endereço obrigatório","Informe o endereço de origem.","erro",false);
+  notificar("Embarque não localizado","Use sua localização atual ou ajuste o local de embarque.","erro",false);
   return;
  }
  const cotacao = window.nrCotacaoValida?.();
- if(!cotacao){notificar("Calcule o valor","Selecione origem e destino e calcule uma cotação válida.","erro",false);return;}
+ if(!cotacao){notificar("Calcule o valor","Escolha seu destino e aguarde o cálculo da tarifa.","erro",false);return;}
  btnSolicitar.disabled=true;
  btnSolicitar.textContent="SOLICITANDO...";
 
@@ -3643,7 +3630,7 @@ function novaCorrida(){
 
  mensagens.innerHTML="";
  document.getElementById("statusChat").textContent="";
- document.getElementById("mensagemInicial").textContent="Informe origem e destino para calcular sua viagem.";
+ document.getElementById("mensagemInicial").textContent="Escolha seu destino para calcular a viagem.";
 
  mostrarTelaSolicitacao();
 }
@@ -3830,10 +3817,26 @@ setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true))
 const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')], lists=[$('sugestoesEndereco'),$('sugestoesDestino')];
 let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
 let stops=[],stopMarkers=[];
+let gpsRequest=0, gpsManual=false, gpsState="idle";
 const info=t=>$('rotaInfo').textContent=t;
 function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
 function invalidate(){revision++;quote=null;$('nrBonusCotacao').textContent='';$('nrTaxaParadasCotacao').textContent='';precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
+function atualizarPlanejamento(){
+ const destinoPronto=!!points[1]&&points[1].address===fields[1].value;
+ $('nrParadasBox').hidden=!destinoPronto;
+ $('nrFavSalvar').hidden=!destinoPronto;
+ fields[1].title=destinoPronto?points[1].address:'';
+ const origemPronta=!!points[0]&&points[0].address===fields[0].value;
+ const estado=gpsState==='locating'?'locating':origemPronta?(gpsManual?'manual':'resolved'):gpsState;
+ $('nrPickupSummary').dataset.state=estado;
+ $('nrOrigemResumo').textContent=estado==='locating'?'Localizando embarque…':origemPronta?(gpsManual?'Local de embarque':'Embarque automático'):estado==='error'?'Localização indisponível':'Embarque automático';
+ const status=$('nrGpsStatus');
+ status.textContent=estado==='locating'?'Você já pode escolher o destino':origemPronta?points[0].address:estado==='error'?'Tente o GPS ou ajuste o embarque.':'Usando sua localização atual';
+ status.title=origemPronta?points[0].address:'';
+ $('nrGpsBtn').hidden=estado!=='error'&&estado!=='manual';
+ $('nrAjustarOrigem').textContent='Ajustar';
+}
 let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
 let escolhaSeq=0, bloqueados=[];
@@ -3853,23 +3856,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!escolhaFundo.hidde
 const escolhaObserver=new MutationObserver(()=>{if(!escolhaFundo.hidden&&!escolhaPainel.getClientRects().length)fecharEscolha();});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])escolhaObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 
-async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',async e=>{if(pick===null||!e.latLng)return;const i=pick;const lat=e.latLng.lat(),lon=e.latLng.lng();fecharEscolha();const seq=escolhaSeq, busca=++searches[i], uid=usuarioAtual?.id;invalidate();const atual=revision;let address=lat.toFixed(6)+', '+lon.toFixed(6);info('Identificando endereço...');try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço do mapa:',e);}if(seq!==escolhaSeq||busca!==searches[i]||atual!==revision||uid!==usuarioAtual?.id)return;select(i,{lat,lon,address});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
+async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',async e=>{if(pick===null||!e.latLng)return;const i=pick;const lat=e.latLng.lat(),lon=e.latLng.lng();fecharEscolha();const seq=escolhaSeq, busca=++searches[i], uid=usuarioAtual?.id;invalidate();let address=lat.toFixed(6)+', '+lon.toFixed(6);info('Identificando endereço...');try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço do mapa:',e);}if(seq!==escolhaSeq||busca!==searches[i]||uid!==usuarioAtual?.id||$('conteudoSolicitacao').hidden)return;select(i,{lat,lon,address});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
 function select(i,p){
- searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';fecharEscolha();
+ searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';
+ if(pick===i)fecharEscolha();
+ if(i===0)gpsState=gpsManual?'manual':'resolved';
+ atualizarPlanejamento();
  if(ready())window.nrCalcular();
  if(i===0){fecharOrigem();fields[0].blur();}
- if(i===1){
-  fecharDestino();
-  fields[1].blur();
-  const destinoSelecionado=points[1];
-  setTimeout(()=>{
-   const fim=$('mensagemInicial');
-   if(points[1]===destinoSelecionado && fim && fim.getClientRects().length){
-    fim.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'end'});
-   }
-  },350);
- }
- const selected=points[i];initMap().then(m=>{if(!m||points[i]!==selected)return;if(markers[i])markers[i].setMap(null);markers[i]=nrMarker(m,[p.lat,p.lon],i?'D':'O');if(ready())nrBounds(m,points.map(x=>[x.lat,x.lon]));else{m.setCenter(nrLL([p.lat,p.lon]));m.setZoom(15);}}).catch(e=>console.warn('Mapa:',e));
+ if(i===1){fecharDestino();fields[1].blur();}
+ const selected=points[i];initMap().then(m=>{if(!m||points[i]!==selected)return;if(markers[i])markers[i].setMap(null);markers[i]=nrMarker(m,[p.lat,p.lon],i?'D':'O');if(pick!==null)return;if(ready())nrBounds(m,points.map(x=>[x.lat,x.lon]));else{m.setCenter(nrLL([p.lat,p.lon]));m.setZoom(15);}}).catch(e=>console.warn('Mapa:',e));
 }
 const destinoDialog=document.createElement('dialog');
 destinoDialog.id='nrDestinoFlutuante';
@@ -3900,16 +3896,16 @@ fields[0].readOnly=true;
 fields[0].setAttribute('aria-haspopup','dialog');
 function fecharOrigem(){if(!origemDialog.open)return;searches[0]++;clearTimeout(timers[0]);sessions[0]=null;lists[0].style.display='none';origemBusca.blur();origemDialog.close();}
 function abrirOrigem(){if(origemDialog.open)return;if($('nrGpsBtn').disabled)window.nrCancelarGPS();origemBusca.value=fields[0].value;origemStatus.textContent='Digite pelo menos 3 caracteres.';origemDialog.showModal();origemBusca.focus();origemBusca.select();if(origemBusca.value.length>=3)origemBusca.dispatchEvent(new Event('input'));}
-fields[0].addEventListener('click',abrirOrigem);
+$('nrAjustarOrigem').addEventListener('click',abrirOrigem);
 fields[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirOrigem();}});
 $('nrOrigemFechar').onclick=fecharOrigem;
 origemDialog.addEventListener('cancel',e=>{e.preventDefault();fecharOrigem();});
 $('nrOrigemMapa').onclick=()=>{fecharOrigem();window.nrMarcar(0);};
-const origemObserver=new MutationObserver(()=>{if(origemDialog.open&&!fields[0].getClientRects().length)fecharOrigem();});
+const origemObserver=new MutationObserver(()=>{if(origemDialog.open&&!$('nrAjustarOrigem').getClientRects().length)fecharOrigem();});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])origemObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 let sessions=[null,null];
 [origemBusca,destinoBusca].forEach((field,i)=>field.addEventListener('input',()=>{const status=i===0?origemStatus:destinoStatus;status.textContent='Buscando endereço...';clearTimeout(timers[i]);const seq=++searches[i],q=field.value.trim();lists[i].style.display='none';if(q.length<3){sessions[i]=null;status.textContent='Digite pelo menos 3 caracteres.';return;}timers[i]=setTimeout(async()=>{try{await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==searches[i])return;sessions[i]??=new AutocompleteSessionToken();const centroNeropolis={lat:-16.406,lng:-49.222};const bias=i===0?centroNeropolis:(gpsBias||(points[0]?{lat:points[0].lat,lng:points[0].lon}:centroNeropolis));const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:i===0?7000:30000},sessionToken:sessions[i]});if(seq!==searches[i])return;const local=item=>/\bneropolis\b/.test(normalizarEndereco(item.placePrediction?.text?.toString()||''));if(i===0)suggestions.sort((a,b)=>Number(local(b))-Number(local(a)));lists[i].replaceChildren();for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const el=document.createElement('div');el.className='sugestao-endereco';el.textContent=pred.text.toString();el.onclick=async()=>{if(seq!==searches[i])return;const chosen=++searches[i];lists[i].style.display='none';sessions[i]=null;try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(chosen!==searches[i])return;if(!place.location)throw Error('Local sem coordenadas');if(i===0)window.nrCancelarGPS();select(i,{lat:place.location.lat(),lon:place.location.lng(),address:pred.text.toString()});}catch(e){if(chosen===searches[i]){status.textContent='Não foi possível localizar o endereço.';}}};lists[i].append(el);}if(lists[i].children.length){const credit=document.createElement('div');credit.style.cssText='padding:8px;text-align:right;font-size:12px;color:#555';credit.textContent='Google Maps';lists[i].append(credit);lists[i].style.display='block';status.textContent=i?'Selecione seu destino':'Selecione sua origem';}else status.textContent='Nenhum endereço encontrado.';}catch(e){if(seq===searches[i]){status.textContent='Não foi possível buscar endereços.';}}},450);}));
-window.nrMarcar=async i=>{fecharEscolha();window.nrCancelarGPS();document.activeElement?.blur();for(let j=0;j<2;j++){searches[j]++;clearTimeout(timers[j]);lists[j].style.display='none';}pick=i;const seq=escolhaSeq;abrirEscolha(i);const m=await initMap();if(seq!==escolhaSeq)return;if(!m){fecharEscolha();return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
+window.nrMarcar=async i=>{fecharEscolha();if(i===0)window.nrCancelarGPS();document.activeElement?.blur();searches[i]++;clearTimeout(timers[i]);lists[i].style.display='none';pick=i;const seq=escolhaSeq;abrirEscolha(i);const m=await initMap();if(seq!==escolhaSeq)return;if(!m){fecharEscolha();return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
 const stopDialog=document.createElement('dialog');
 stopDialog.id='nrParadaDialog';stopDialog.setAttribute('aria-labelledby','nrParadaTitulo');
 stopDialog.style.cssText='width:min(92vw,440px);max-height:82vh;overflow:auto;background:#171717;color:#f5f2eb;border:1px solid #665337;border-radius:18px;padding:18px';
@@ -3931,7 +3927,7 @@ function renderStops(){
   addBtn('Remover',()=>{stops.splice(i,1);changedStops();});item.append(buttons);list.append(item);
  });$('nrAddParada').disabled=stops.length>=3;
 }
-function openStop(i=-1){if(i<0&&stops.length>=3)return;editStop=i;$('nrParadaBusca').value=i<0?'':stops[i].address;$('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';stopDialog.showModal();$('nrParadaBusca').focus();}
+function openStop(i=-1){if(!points[1]||points[1].address!==fields[1].value||$('conteudoSolicitacao').hidden)return;if(i<0&&stops.length>=3)return;editStop=i;$('nrParadaBusca').value=i<0?'':stops[i].address;$('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';stopDialog.showModal();$('nrParadaBusca').focus();}
 $('nrAddParada').onclick=()=>openStop();$('nrParadaFechar').onclick=closeStop;stopDialog.addEventListener('cancel',e=>{e.preventDefault();closeStop();});
 $('nrParadaBusca').addEventListener('input',()=>{clearTimeout(stopTimer);const seq=++stopSeq,q=$('nrParadaBusca').value.trim(),msg=$('nrParadaStatus'),list=$('nrParadaResultados');list.replaceChildren();if(q.length<3){msg.textContent='Digite pelo menos 3 caracteres.';return;}msg.textContent='Buscando…';stopTimer=setTimeout(async()=>{try{
  await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==stopSeq)return;stopSession??=new AutocompleteSessionToken();const bias=points[0]?{lat:points[0].lat,lng:points[0].lon}:{lat:-16.406,lng:-49.222};
@@ -3940,7 +3936,7 @@ $('nrParadaBusca').addEventListener('input',()=>{clearTimeout(stopTimer);const s
  for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const b=document.createElement('button');b.type='button';b.textContent=pred.text.toString();b.style.cssText='padding:10px;margin:5px 0;background:#292929;color:#fff;text-align:left;font-size:13px';b.onclick=async()=>{const choose=++stopSeq;list.replaceChildren();try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(choose!==stopSeq||!stopDialog.open||!place.location)return;const stop={address:pred.text.toString(),lat:place.location.lat(),lon:place.location.lng()};if(editStop>=0)stops[editStop]=stop;else if(stops.length<3)stops.push(stop);closeStop();changedStops();}catch(e){if(choose===stopSeq)msg.textContent='Não foi possível localizar o endereço.';}};list.append(b);}
  msg.textContent=list.childElementCount?'Selecione o endereço • Google Maps':'Nenhum endereço encontrado.';
  }catch(e){if(seq===stopSeq)msg.textContent='Não foi possível buscar endereços.';}},450);});
-window.nrCalcular=async()=>{if(!ready()){info('Selecione origem e destino nas sugestões ou no mapa.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');if(stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
+window.nrCalcular=async()=>{if(!ready()){info('Escolha o destino e confirme seu local de embarque.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');if(stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
 const painel=await window.nrBonusAtualizar();
 if(rev!==revision||uid!==usuarioAtual?.id)return;
 if(!painel?.success)throw Error('Não foi possível conferir seu crédito. Tente novamente.');
@@ -3949,23 +3945,23 @@ quote={...data,uid,bonus_desconto:Math.round(bonus*100)/100};
 precoTexto(Number(data.fare-bonus).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
 const taxaParadas=Number(data.adicional_paradas||0);
 $('nrTaxaParadasCotacao').textContent=taxaParadas>0?'Adicional de '+stops.length+(stops.length===1?' parada: ':' paradas: ')+taxaParadas.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
-$('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
+$('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);if(pick===null)nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
 window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
 window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
-window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');};
-let gpsRequest=0, gpsManual=false;
-document.body.appendChild($('nrGpsAviso'));
-function gpsAviso(ativo){const aviso=$('nrGpsAviso');aviso.hidden=!ativo;aviso.style.display=ativo?'flex':'none';aviso.style.pointerEvents=ativo?'auto':'none';}
-window.nrCancelarGPS=(focar=false)=>{gpsManual=true;gpsRequest++;gpsAviso(false);$('nrGpsBtn').disabled=false;$('nrGpsStatus').textContent='';if($('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');if(focar){fields[0].scrollIntoView({block:'center'});abrirOrigem();}};
+window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;gpsState='idle';gpsBias=null;invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');atualizarPlanejamento();};
+window.nrCancelarGPS=(focar=false)=>{
+ gpsManual=true;gpsRequest++;gpsState=points[0]?'manual':'error';$('nrGpsBtn').disabled=false;atualizarPlanejamento();
+ if(focar)abrirOrigem();
+};
 window.nrUsarGPS=async(force=false)=>{
+ const btn=$('nrGpsBtn');
+ if($('conteudoSolicitacao').hidden||btn.disabled)return;
  if(!force&&(gpsManual||fields[0].value.trim()||points[0]))return;
- if(force)gpsManual=false;
- const status=$('nrGpsStatus'), btn=$('nrGpsBtn');
- if(!navigator.geolocation){status.textContent='GPS indisponível. Digite a origem manualmente.';return;}
+ if(!navigator.geolocation){gpsState='error';atualizarPlanejamento();return;}
+ // Não substitua um embarque válido até receber uma posição nova.
  const seq=++gpsRequest, originSeq=searches[0], uid=usuarioAtual?.id;
  const valid=()=>seq===gpsRequest&&originSeq===searches[0]&&uid===usuarioAtual?.id&&!$('conteudoSolicitacao').hidden;
- btn.disabled=true;gpsAviso(true);status.textContent='';
- const gpsRev=revision;const gpsPreco=!quote&&!$('valorTarifaCorrida').classList.contains('nr-carregando');if(gpsPreco)precoTexto('Localizando...',true);
+ btn.disabled=true;gpsState='locating';atualizarPlanejamento();
  try{
   await new Promise(resolve=>setTimeout(resolve,350));
   if(!valid())return;
@@ -3973,13 +3969,19 @@ window.nrUsarGPS=async(force=false)=>{
   if(!valid())return;
   const {latitude:lat,longitude:lon}=pos.coords;
   let address=lat.toFixed(6)+', '+lon.toFixed(6);
-  gpsBias={lat,lng:lon};try{address=await nrReverse(lat,lon)||address;}catch(e){}
+  gpsBias={lat,lng:lon};try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){}
   if(!valid())return;
-  gpsAviso(false);select(0,{lat,lon,address});status.textContent='';
- }catch(e){if(valid())status.textContent='Não foi possível obter sua localização. Digite a origem ou marque no mapa.';}
- finally{if(seq===gpsRequest){gpsAviso(false);if(gpsPreco&&gpsRev===revision&&$('valorTarifaCorrida').textContent==='Localizando...')precoTexto('—');btn.disabled=false;if(!valid()&&status.textContent==='Identificando sua localização...')status.textContent='';}}
+  gpsManual=false;gpsState='resolved';select(0,{lat,lon,address});
+ }catch(e){if(valid())gpsState='error';}
+ finally{if(seq===gpsRequest){btn.disabled=false;if(gpsState==='locating')gpsState=points[0]?'resolved':'idle';atualizarPlanejamento();}}
 };
-
+const plannerObserver=new MutationObserver(()=>{
+ if(!$('conteudoSolicitacao').getClientRects().length){
+  if(stopDialog.open)closeStop();
+  if(gpsState==='locating'){gpsRequest++;gpsState=points[0]?'resolved':'idle';$('nrGpsBtn').disabled=false;atualizarPlanejamento();}
+ }
+});
+for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])plannerObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 
 const favDialog=document.createElement('dialog');
 favDialog.id='nrFavDialog';favDialog.setAttribute('aria-labelledby','nrFavTitulo');
@@ -4039,6 +4041,7 @@ $('nrFavNovo').onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favD
 destinoDialog.addEventListener('close',()=>{if(favAdicionar){favAdicionar=false;if(points[1]&&favAtivo())$('nrFavSalvar').scrollIntoView({block:'center'});}});
 setInterval(()=>{if(favDialog.open&&(!favAtivo()||favUid!==usuarioAtual?.id)){favDialog.close();$('nrFavLista').replaceChildren();} },400);
 
+atualizarPlanejamento();
 $('btnToggleSolicitacao').addEventListener('click',()=>setTimeout(()=>{if(!$('conteudoSolicitacao').hidden){initMap();if(!$('nrGpsBtn').disabled)window.nrUsarGPS();}},100));
 })();
 </script>
@@ -4350,6 +4353,45 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
  const add=t=>{const p=document.createElement('div');p.textContent=t;p.style.margin='5px 0';e.append(p);};if(stops.length){add('Roteiro da viagem');add('Embarque: '+(c.pickup_address||''));stops.forEach((p,i)=>add('Parada '+(i+1)+': '+p.address));add('Destino: '+(c.destination_address||''));if(Number(c.adicional_paradas)>0)add('Adicional das paradas: '+money(c.adicional_paradas));}if(desconto>0){add('Tarifa: '+money(c.fare));add('Seu crédito: −'+money(desconto));if(String(c.status||'').startsWith('cancel'))add('Crédito devolvido em caso de cancelamento.');else add('Valor a pagar ao motorista: '+money(c.valor_passageiro??(Number(c.fare)-desconto)));}};
 })();
 </script>
+
+<style id="nr-planejamento-destino">
+#areaPassageiro #telaSolicitacao #conteudoSolicitacao [hidden]{display:none!important}
+#areaPassageiro #telaSolicitacao .nr-planner-head{display:flex;align-items:center;padding:5px 0 12px;gap:12px}
+#areaPassageiro #telaSolicitacao .nr-planner-head h2{font-size:27px;line-height:1.15;letter-spacing:-.8px;font-weight:800;margin:0;color:#f5f2eb}
+#areaPassageiro #telaSolicitacao #nrAlterarModalidade{margin:0 0 12px;min-height:36px;padding:8px 12px;border-radius:100px;font-size:12px;background:#242321;border:1px solid #484136}
+#areaPassageiro #telaSolicitacao .nr-dest-field{min-height:64px;padding:0 14px;gap:12px;border-radius:20px;background:#282725;border:1px solid #ddb457;box-shadow:0 0 0 3px #ddb45713;cursor:pointer}
+#areaPassageiro #telaSolicitacao .nr-dest-field input{font-size:19px;font-weight:750;line-height:1.35;min-height:62px;padding:0;margin:0;cursor:pointer;text-overflow:ellipsis;white-space:nowrap}
+#areaPassageiro #telaSolicitacao .nr-dest-field input::placeholder{color:#f5f2eb;opacity:1}
+.nr-dest-icon{position:relative;box-sizing:border-box;flex:0 0 18px;width:18px;height:18px;border:2.5px solid #ddb457;border-radius:50%;margin:0 4px 3px 0}
+.nr-dest-icon::after{content:"";position:absolute;right:-6px;bottom:-4px;width:9px;height:2.5px;background:#ddb457;border-radius:2px;transform:rotate(45deg);transform-origin:left center}
+.nr-dest-chevron{font-size:27px;font-weight:400;color:#ddb457;line-height:1;flex-shrink:0}
+#areaPassageiro #telaSolicitacao #nrParadasBox{margin:6px 0 0;padding:0;border:0}
+#areaPassageiro #telaSolicitacao #nrAddParada{display:flex;align-items:center;gap:11px;min-height:55px;margin:0;width:100%;padding:9px 12px;border-radius:14px;border:1px solid #3c3933;background:#1d1d1b;color:#f5f2eb;text-align:left;font-size:14px;font-weight:750;box-shadow:none}
+#nrAddParada>span:nth-child(2){flex:1;min-width:0}
+#nrAddParada small{display:block;font-size:11px;font-weight:500;color:#bdb9b0;margin-top:3px}
+.nr-stop-plus{width:29px;height:29px;flex:0 0 29px;border-radius:50%;display:grid;place-items:center;background:#ddb457;color:#171300;font-size:22px;line-height:1;font-weight:500}
+#nrParadasLista>div{overflow-wrap:anywhere}
+#areaPassageiro #telaSolicitacao #nrFavSalvar{width:auto;min-height:40px;margin:4px 0 0;padding:8px 2px;border:0;background:transparent;color:#ddb457;box-shadow:none;text-align:left;font-size:12px}
+#areaPassageiro #telaSolicitacao .nr-pickup-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 8px;padding:12px 10px;background:#1b1b1a;border-radius:14px;border:1px solid #34332f}
+.nr-pickup-icon{box-sizing:border-box;width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid #87dda8;position:relative}
+.nr-pickup-icon::after{content:"";position:absolute;inset:5px;background:#87dda8;border-radius:50%}
+.nr-pickup-summary[data-state="locating"] .nr-pickup-icon{border-color:#665337;border-top-color:#ddb457;animation:nr-planner-spin .9s linear infinite}
+.nr-pickup-summary[data-state="locating"] .nr-pickup-icon::after{background:#ddb457}
+.nr-pickup-summary[data-state="error"] .nr-pickup-icon,.nr-pickup-summary[data-state="manual"] .nr-pickup-icon{border-color:#ddb457}
+.nr-pickup-summary[data-state="error"] .nr-pickup-icon::after,.nr-pickup-summary[data-state="manual"] .nr-pickup-icon::after{background:#ddb457}
+@keyframes nr-planner-spin{to{transform:rotate(360deg)}}
+.nr-pickup-copy{flex:1;min-width:0}
+.nr-pickup-copy strong{font-size:12px;color:#f5f2eb;display:block;line-height:1.3}
+#areaPassageiro #telaSolicitacao #nrGpsStatus{margin:3px 0 0!important;font-size:11px!important;line-height:1.35;color:#bdb9b0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#areaPassageiro #telaSolicitacao #nrAjustarOrigem,#areaPassageiro #telaSolicitacao #nrGpsBtn{flex:0 0 auto;min-height:44px;width:auto;max-width:100%;font-size:12px!important;font-weight:700;background:transparent;border:0;border-radius:10px!important;color:#ddb457;box-shadow:none;margin:0!important;padding:8px!important}
+#areaPassageiro #telaSolicitacao #nrGpsBtn{margin-left:auto!important;color:#87dda8}
+#areaPassageiro #telaSolicitacao #rotaMapa{margin:10px 0!important;height:210px!important;border-radius:18px!important}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel.nr-escolhendo #rotaMapa{height: min(65dvh, 500px)!important}
+#areaPassageiro #telaSolicitacao .tarifa-nerocar{border-radius:18px;margin-top:10px}
+#nrDestinoFlutuante #nrDestinoBusca,#nrOrigemFlutuante #nrOrigemBusca,#nrParadaDialog #nrParadaBusca{border-radius:16px;min-height:54px;font-size:17px}
+@media(prefers-reduced-motion:reduce){.nr-pickup-summary[data-state="locating"] .nr-pickup-icon{animation:none}}
+</style>
+
 </body>
 </html>
 
