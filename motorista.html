@@ -470,6 +470,7 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <input id="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="WhatsApp com DDD (ex.: 62999999999)">
 <input id="cadEmail" type="email" placeholder="Seu e-mail">
 <input id="cadSenha" type="password" placeholder="Crie uma senha">
+<label for="nrCodigoIndicacao" class="small">Código de indicação (opcional)</label><input id="nrCodigoIndicacao" maxlength="12" autocomplete="off" placeholder="Código de outro motorista" style="text-transform:uppercase">
 <label class="vehicle-choice-label">QUAL MODALIDADE VOCÊ VAI CADASTRAR?</label>
 <div class="vehicle-choice-grid" role="group" aria-label="Escolha a modalidade do veículo">
 <button type="button" class="vehicle-choice" id="escolherCarro" aria-pressed="true" onclick="selecionarModalidade('carro')">
@@ -567,6 +568,8 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
     <span class="nr-atalho-icone" aria-hidden="true" style="font-size:18px">R$</span>
     <span class="nr-atalho-nome">Ganhos</span>
   </button>
+  <button type="button" id="nrAtalhoTaxa" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true" style="font-size:18px">R$</span><span class="nr-atalho-nome">Taxa semanal</span></button>
+  <button type="button" id="nrAtalhoIndicar" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true">🎁</span><span class="nr-atalho-nome">Indicar</span></button>
 </div>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -1083,6 +1086,8 @@ async function cadastrar(){
   const phone=document.getElementById("whatsapp").value.replace(/\D/g,"");
   const email=document.getElementById("cadEmail").value.trim();
   const password=document.getElementById("cadSenha").value;
+  const nerocar_indicacao=document.getElementById("nrCodigoIndicacao").value.trim().toUpperCase();
+  if(nerocar_indicacao&&!/^[A-F0-9]{12}$/.test(nerocar_indicacao)){mensagem("Informe um código de indicação válido ou deixe em branco.");return;}
   const vehicle_type=document.getElementById("modalidadeVeiculo").value;
   const vehicle_model=document.getElementById("modelo").value.trim();
   const vehicle_color=document.getElementById("cor").value.trim();
@@ -1110,7 +1115,7 @@ async function cadastrar(){
       email,
       password,
       options:{
-        data:{name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate}
+        data:{name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,nerocar_indicacao}
       }
     });
 
@@ -1173,6 +1178,7 @@ async function entrar(){
 ========================================= */
 
 function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
+  document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=!(data.approved===true&&data.rejected!==true);
   document.getElementById("nrAtalhoGanhos").hidden=!(data.approved===true && data.active===true && data.rejected!==true);
   document.getElementById("nrRepasseArea").classList.toggle("hidden", !(data.vehicle_type==="carro" && data.approved===true && data.active===true && data.rejected===false));
   window.nrRecibosConfigurar?.(uid,data.approved===true && data.active===true && data.rejected===false);
@@ -1183,6 +1189,7 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
 }
 
 async function carregarConta(user){
+  document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=true;
   document.getElementById("nrAtalhoGanhos").hidden=true;
   document.getElementById("nrRepasseArea").classList.add("hidden");
   document.getElementById("acesso").classList.add("hidden");
@@ -1362,6 +1369,10 @@ async function atualizarStatus(){
     status.textContent="Cadastro reprovado";
     exp.textContent="Entre em contato com a administração da Nerocar.";
 
+  }else if(data==="financeiro_bloqueado"){
+    status.className="status red";
+    status.textContent="Taxa semanal vencida";
+    exp.textContent="Regularize sua taxa com a administração. Consulte Taxa semanal abaixo.";
   }else if(data==="waiting"){
     status.className="status green";
     status.textContent="Você está online";
@@ -3363,5 +3374,35 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
 })();
 </script>
 <script src="ganhos-diarios.js?v=3"></script>
+<style>
+body.nr-fin-aberto{overflow:hidden}
+#nrFinPainel[hidden],#nrFinPainel [hidden]{display:none!important}
+#nrFinPainel{position:fixed;inset:0;z-index:9993;background:#101114;color:#f7f7fa;overflow-y:auto;overscroll-behavior:contain;padding:15px 14px 35px;font:14px/1.45 system-ui,sans-serif;text-align:left}
+#nrFinPainel *{box-sizing:border-box}
+#nrFinPainel .nr-fin-inner{max-width:520px;margin:auto}
+#nrFinPainel .nr-fin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#nrFinPainel h1{font-size:22px;line-height:1.2;margin:0}
+#nrFinPainel h2{font-size:16px;margin:0 0 10px;color:#fff}
+#nrFinPainel button{min-height:44px;width:auto;padding:9px 12px;margin:0;color:#f7f7fa;border:1px solid #3d414a;border-radius:12px;background:#25282e;font:700 13px system-ui,sans-serif}
+#nrFinPainel .nr-fin-tabs{display:flex;gap:8px;margin:16px 0}
+#nrFinPainel .nr-fin-tabs button{flex:1}
+#nrFinPainel .nr-fin-tabs button[aria-pressed="true"],#nrFinPainel .nr-fin-primary{background:#ffd000;border-color:#ffd000;color:#181505}
+#nrFinPainel .nr-fin-card{padding:16px;background:#20232a;border:1px solid #383b43;border-radius:17px;margin:12px 0}
+#nrFinPainel .nr-fin-state{font-size:18px;color:#94ecaf;font-weight:800;margin:0 0 10px}
+#nrFinPainel .nr-fin-state[data-late="true"]{color:#ff9c9f}
+#nrFinPainel .nr-fin-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #383b43;overflow-wrap:anywhere}
+#nrFinPainel .nr-fin-code{font-size:24px;font-weight:800;letter-spacing:2px;color:#ffd000;overflow-wrap:anywhere}
+#nrFinPainel input{width:100%;padding:10px;background:#191b20;color:#fff;border:1px solid #42464e;border-radius:10px;margin:10px 0}
+#nrFinPainel .nr-fin-buttons{display:flex;gap:8px;flex-wrap:wrap}
+#nrFinPainel .nr-fin-buttons button{flex:1}
+#nrFinPainel p.small{font-size:13px;color:#b7bdc8}
+</style>
+<section id="nrFinPainel" hidden role="dialog" aria-label="Taxa semanal e indicações"><div class="nr-fin-inner">
+<div class="nr-fin-head"><button type="button" id="nrFinVoltar">←</button><h1>Minha conta Nerocar</h1><button type="button" id="nrFinAtualizar">Atualizar</button></div>
+<div class="nr-fin-tabs"><button type="button" id="nrFinNavTaxa">Taxa semanal</button><button type="button" id="nrFinNavIndicar">Indicar motorista</button></div>
+<div id="nrFinTaxa"><div class="nr-fin-card"><p id="nrFinEstado" class="nr-fin-state">Consultando…</p><div class="nr-fin-row"><span>Próximo vencimento</span><strong id="nrFinVencimento">—</strong></div><div class="nr-fin-row"><span>Valor semanal</span><strong id="nrFinValor">—</strong></div><p id="nrFinAtraso" class="small"></p></div><div class="nr-fin-card"><h2>Histórico de pagamentos</h2><div id="nrFinHistorico"></div></div></div>
+<div id="nrFinIndicar" hidden><div class="nr-fin-card"><h2>Convide outro motorista</h2><p class="small">Compartilhe o link ou código. Depois da aprovação do indicado, a administração poderá conceder uma semana grátis na taxa.</p><div class="nr-fin-code" id="nrFinCodigo">—</div><input id="nrFinLink" type="text" readonly aria-label="Link da indicação"><div class="nr-fin-buttons"><button type="button" class="nr-fin-primary" id="nrFinCompartilhar">Compartilhar</button><button type="button" id="nrFinCopiar">Copiar link</button></div></div><div class="nr-fin-card"><h2>Minhas indicações</h2><p id="nrFinIndicacoes">—</p></div></div>
+<p class="small" id="nrFinMsg" role="status" aria-live="polite"></p></div></section>
+<script src="motorista-financeiro.js?v=1"></script>
 </body>
 </html>
