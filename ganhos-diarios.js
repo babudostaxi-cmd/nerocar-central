@@ -1,0 +1,254 @@
+/* Nerocar — ganhos diários do próprio motorista (oficial ou reserva).
+   O servidor determina a titularidade, a data local e os valores das corridas automáticas. */
+(()=>{
+ 'use strict';
+ const by=id=>document.getElementById(id), launch=by('nrAtalhoGanhos');
+ if(!launch||typeof db==='undefined'||by('nrGanhosPainel'))return;
+ const official=!!by('conta'), TZ='America/Sao_Paulo';
+ const style=document.createElement('style');
+ style.textContent=`
+ #nrGanhosPainel[hidden],#nrGanhosPainel [hidden],#nrAtalhoGanhos[hidden]{display:none!important}
+ body.nr-ganhos-aberto{overflow:hidden}
+ #nrGanhosPainel{box-sizing:border-box;position:fixed;inset:0;z-index:9993;background:#101114;color:#f7f7fa;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;padding:12px 14px calc(24px + env(safe-area-inset-bottom,0px))}
+ #nrGanhosPainel *,#nrGanhosPainel *::before,#nrGanhosPainel *::after{box-sizing:border-box}
+ #nrGanhosPainel .nr-g-inner{max-width:520px;margin:0 auto}
+ #nrGanhosPainel .nr-g-head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:3px 0 16px;padding:0;border:0;text-align:left}
+ #nrGanhosPainel h1{font-size:23px;line-height:1.15;letter-spacing:-.7px;margin:0;flex:1}
+ #nrGanhosPainel h2{margin:0;font-size:16px;color:#f7f7fa}
+ #nrGanhosPainel p{margin:0}
+ #nrGanhosPainel button{font:750 13px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:44px;width:auto;padding:9px 12px;margin:0;border:1px solid #3b414c;border-radius:12px;color:#f7f7fa;background:#23262c;box-shadow:none;text-align:center;cursor:pointer}
+ #nrGanhosPainel button:disabled{opacity:.48;cursor:default}
+ #nrGanhosPainel button:focus-visible,#nrGanhosPainel input:focus-visible{outline:2px solid #ffd000;outline-offset:2px}
+ #nrGanhosPainel .nr-g-back{width:44px;flex:0 0 44px;font-size:24px;line-height:1;padding:0}
+ #nrGanhosPainel .nr-g-datebar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:7px;margin-bottom:8px}
+ #nrGanhosPainel .nr-g-datebar button{font-size:21px;padding:0}
+ #nrGanhosPainel input{display:block;min-width:0;width:100%;background:#20232a;color:#f7f7fa;color-scheme:dark;border:1px solid #3a3f48;border-radius:11px;min-height:46px;padding:10px 12px;margin:0;font:600 16px system-ui,sans-serif}
+ #nrGanhosPainel .nr-g-quick{display:flex;gap:8px;margin-bottom:13px}
+ #nrGanhosPainel .nr-g-quick button{flex:1;min-height:38px}
+ #nrGanhosPainel .nr-g-quick button[aria-pressed="true"]{background:#3a3214;border-color:#ffd000;color:#ffd000}
+ #nrGanhosPainel .nr-g-hero{padding:19px 17px;border:1px solid #63551d;border-radius:19px;background:linear-gradient(125deg,#2b2511,#191b20);margin-bottom:10px}
+ #nrGanhosPainel .nr-g-hero small{color:#d6d0b6;font-size:12px;font-weight:700}
+ #nrGanhosPainel .nr-g-total{display:block;font-weight:850;font-size:36px;line-height:1.22;letter-spacing:-1px;color:#ffd000;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin:5px 0}
+ #nrGanhosPainel #nrGQuantidade{color:#c6c7cc;font-size:13px}
+ #nrGanhosPainel .nr-g-sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+ #nrGanhosPainel .nr-g-source{border:1px solid #363b44;background:#20232a;border-radius:13px;padding:11px 8px;min-width:0}
+ #nrGanhosPainel .nr-g-source small{font-size:11px;font-weight:750;color:#c4c7cf;display:block;line-height:1.35;overflow-wrap:anywhere}
+ #nrGanhosPainel .nr-g-source strong{display:block;font-size:16px;line-height:1.25;font-weight:850;overflow-wrap:anywhere;margin:7px 0 3px;color:#f7f7fa;font-variant-numeric:tabular-nums}
+ #nrGanhosPainel .nr-g-source span{font-size:11px;color:#aeb3be}
+ #nrGanhosPainel .nr-g-pendente{background:#272418;border:1px solid #655621;border-radius:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:11px;margin-bottom:8px;color:#ead99b;font-size:12px}
+ #nrGanhosPainel .nr-g-pendente strong{font-size:15px;white-space:nowrap}
+ #nrGanhosPainel .nr-g-main-action{display:block;width:100%;background:#ffd000;color:#171400;border:1px solid #ffd000;padding:13px;min-height:50px;border-radius:13px;font-size:14px;margin:10px 0}
+ #nrGanhosPainel .nr-g-form{background:#20232a;border:1px solid #49412a;border-radius:14px;padding:14px;margin:10px 0 14px}
+ #nrGanhosPainel .nr-g-form label{display:block;color:#e7e7ec;font-size:13px;font-weight:700;margin:12px 0 5px}
+ #nrGanhosPainel .nr-g-form p{font-size:12px;color:#c1c5ce;margin-top:5px}
+ #nrGanhosPainel .nr-g-form .nr-g-actions{display:flex;gap:7px;margin-top:10px}
+ #nrGanhosPainel .nr-g-form .nr-g-actions button{flex:1}
+ #nrGanhosPainel .nr-g-form .nr-g-save{color:#171400;background:#ffd000;border-color:#ffd000}
+ #nrGanhosPainel .nr-g-status{font-size:12px;margin:9px 0;color:#c1c5ce;min-height:16px;white-space:normal}
+ #nrGanhosPainel .nr-g-status[data-error="true"]{color:#ff9c9f}
+ #nrGanhosPainel .nr-g-list{border:1px solid #363b44;border-radius:15px;background:#191b20;margin-top:8px;padding:0 12px}
+ #nrGanhosPainel .nr-g-item{padding:12px 0;border-bottom:1px solid #333740;display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+ #nrGanhosPainel .nr-g-item:last-child{border-bottom:0}
+ #nrGanhosPainel .nr-g-item-info{flex:1;min-width:120px}
+ #nrGanhosPainel .nr-g-item-info strong{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+ #nrGanhosPainel .nr-g-item-info small{display:block;color:#afb4bf;margin-top:3px;font-size:12px}
+ #nrGanhosPainel .nr-g-item-value{text-align:right;font-size:15px;line-height:1.3;font-weight:800;white-space:normal;color:#f6f7f9;font-variant-numeric:tabular-nums}
+ #nrGanhosPainel .nr-g-item[data-status="pendente"] .nr-g-item-value,#nrGanhosPainel .nr-g-item[data-status="divergencia"] .nr-g-item-value{color:#e7c76b}
+ #nrGanhosPainel .nr-g-item-actions{flex:0 0 100%;display:flex;gap:7px;justify-content:flex-end}
+ #nrGanhosPainel .nr-g-item-actions button{font-size:12px;min-height:38px;padding:6px 11px}
+ #nrGanhosPainel .nr-g-item-actions .nr-g-remove{color:#ffb5b7;border-color:#694043}
+ #nrGanhosPainel #nrGMais{width:100%;margin:9px 0}
+ #nrGanhosPainel .nr-g-note{color:#aeb3be;font-size:11px;margin:10px 0 0;line-height:1.45}
+ #nrGanhosPainel .nr-g-empty{padding:20px 0;color:#b4bac4;text-align:center}
+ @media(max-width:350px){#nrGanhosPainel .nr-g-source{padding:9px 5px}#nrGanhosPainel .nr-g-source strong{font-size:14px}#nrGanhosPainel h1{font-size:20px}}
+ `;
+ document.head.appendChild(style);
+ const panel=document.createElement('section');
+ panel.id='nrGanhosPainel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','nrGTitulo');
+ panel.innerHTML=`<div class="nr-g-inner">
+  <div class="nr-g-head"><button type="button" class="nr-g-back" id="nrGVoltar" aria-label="Voltar ao painel">←</button><h1 id="nrGTitulo">Meus ganhos</h1><button type="button" id="nrGAtualizar" aria-label="Atualizar ganhos">Atualizar</button></div>
+  <div class="nr-g-datebar"><button type="button" id="nrGAnterior" aria-label="Dia anterior">‹</button><input type="date" id="nrGDia" aria-label="Data dos ganhos"><button type="button" id="nrGProximo" aria-label="Próximo dia">›</button></div>
+  <div class="nr-g-quick"><button type="button" id="nrGHoje" aria-pressed="true">Hoje</button><button type="button" id="nrGOntem" aria-pressed="false">Ontem</button></div>
+  <div class="nr-g-hero"><small>GANHOS DO DIA</small><strong class="nr-g-total" id="nrGTotal">—</strong><p id="nrGQuantidade">Consultando corridas…</p></div>
+  <div class="nr-g-sources">
+   <div class="nr-g-source"><small>Aplicativo</small><strong id="nrGNormal">—</strong><span id="nrGQtdNormal"></span></div>
+   <div class="nr-g-source"><small>Repasses</small><strong id="nrGRepasse">—</strong><span id="nrGQtdRepasse"></span></div>
+   <div class="nr-g-source"><small>Particulares</small><strong id="nrGParticular">—</strong><span id="nrGQtdParticular"></span></div>
+  </div>
+  <div id="nrGPendenteBox" class="nr-g-pendente" hidden><span id="nrGPendenteTxt">Repasses a confirmar</span><strong id="nrGPendente"></strong></div>
+  <div id="nrGDivergenciaBox" class="nr-g-pendente" hidden><span id="nrGDivergenciaTxt">Repasses em análise</span><strong id="nrGDivergencia"></strong></div>
+  <button type="button" class="nr-g-main-action" id="nrGAnotar">＋ Anotar corrida particular</button>
+  <form class="nr-g-form" id="nrGForm" hidden>
+    <h2 id="nrGFormTitulo">Corrida particular</h2><p id="nrGFormData"></p><p>Táxi ou cliente próprio, fora do aplicativo.</p>
+    <label for="nrGValor">Valor recebido (R$)</label><input id="nrGValor" type="text" inputmode="decimal" autocomplete="off" maxlength="14" placeholder="Ex.: 20,00" required>
+    <div class="nr-g-actions"><button type="submit" id="nrGSalvar" class="nr-g-save">Salvar corrida</button><button type="button" id="nrGCancelar">Cancelar</button></div>
+  </form>
+  <p class="nr-g-status" id="nrGStatus" role="status" aria-live="polite"></p>
+  <h2>Corridas do dia</h2>
+  <div class="nr-g-list" id="nrGLista"><p class="nr-g-empty">Consultando…</p></div>
+  <button type="button" id="nrGMais" hidden>Carregar mais</button>
+  <p class="nr-g-note">Valores brutos, incluindo corridas particulares anotadas. Repasses a confirmar ou em análise não entram no total. Despesas não são descontadas.</p>
+  <p class="nr-g-note" id="nrGLegado" hidden>Em corridas antigas sem horário de conclusão, a data mostrada é a de solicitação.</p>
+ </div>`;
+ document.body.appendChild(panel);
+ const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+ const hours=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+ const localDate=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+ function hojeLocal(){const p=Object.fromEntries(localDate.formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
+ const shift=(day,n)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+ const nrows=n=>Number(n||0)+' '+(Number(n)===1?'corrida':'corridas');
+ const brl=v=>money.format(Number(v||0));
+ const dateBR=s=>String(s||'').split('-').reverse().join('/');
+ const text=(id,s)=>{by(id).textContent=String(s);};
+ let uid=null,epoch=0,day=hojeLocal(),today=day,offset=0,loading=false,saving=false,hasMore=false,editable=false,editing=null,retryId=null,confirmRemove=null,seen=new Set();
+ function blocked(){
+  if(launch.hidden)return true;
+  if(official){const c=by('conta'),incoming=by('nrRepReceber');return c.classList.contains('hidden')||document.body.classList.contains('modo-corrida')||(incoming&&!incoming.classList.contains('hidden'));}
+  return by('perfil').hidden||by('painelReserva').hidden||!by('corrida').hidden;
+ }
+ function valid(v,id){return !panel.hidden&&v===epoch&&id===uid&&!blocked();}
+ function status(t,error=false){text('nrGStatus',t);by('nrGStatus').dataset.error=String(error);}
+ function controls(){
+  const busy=loading||saving;
+  for(const k of ['nrGAtualizar','nrGAnterior','nrGDia','nrGHoje','nrGOntem','nrGAnotar','nrGSalvar','nrGCancelar','nrGMais'])by(k).disabled=busy||((k==='nrGAnotar'||k==='nrGSalvar')&&!editable);
+  by('nrGProximo').disabled=busy||day>=today;
+  by('nrGAnterior').disabled=busy||day<='2000-01-01';
+  by('nrGMais').hidden=!hasMore;
+  by('nrGHoje').setAttribute('aria-pressed',String(day===today));
+  by('nrGOntem').setAttribute('aria-pressed',String(day===shift(today,-1)));
+ }
+ function resetTotals(){
+  for(const k of ['nrGTotal','nrGNormal','nrGRepasse','nrGParticular'])text(k,'—');
+  for(const k of ['nrGQtdNormal','nrGQtdRepasse','nrGQtdParticular'])text(k,'');
+  text('nrGQuantidade','Consultando corridas…');
+  for(const k of ['nrGPendenteBox','nrGDivergenciaBox','nrGLegado'])by(k).hidden=true;
+ }
+ function emptyList(t){const p=document.createElement('p');p.className='nr-g-empty';p.textContent=t;by('nrGLista').replaceChildren(p);}
+ function hideForm(){by('nrGForm').hidden=true;by('nrGValor').value='';editing=null;retryId=null;}
+ function close(restore=false){
+  if(panel.hidden)return;
+  panel.hidden=true;epoch++;uid=null;loading=false;saving=false;editable=false;hasMore=false;offset=0;seen.clear();confirmRemove=null;
+  hideForm();resetTotals();emptyList('');status('');document.body.classList.remove('nr-ganhos-aberto');
+  launch.setAttribute('aria-expanded','false');if(restore&&!blocked())launch.focus();
+ }
+ async function session(){
+  const {data,error}=await db.auth.getSession();if(error)throw error;
+  return data?.session?.user?.id||null;
+ }
+ async function api(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;if(!data?.success)throw new Error('Consulta indisponível');return data;}
+ function dateControls(){by('nrGDia').value=day;by('nrGDia').max=today;by('nrGDia').min='2000-01-01';controls();}
+ function renderTotals(t){
+  text('nrGTotal',brl(t.confirmado));text('nrGQuantidade',nrows(t.quantidade_confirmada)+' registradas no total');
+  for(const [k,src] of [['Normal','normal'],['Repasse','repasse'],['Particular','particular']]){
+   text('nrG'+k,brl(t[src]));text('nrGQtd'+k,nrows(t['quantidade_'+src]));
+  }
+  for(const [k,src,label] of [['Pendente','pendente','Repasses a confirmar'],['Divergencia','divergencia','Repasses em análise']]){
+   const count=Number(t['quantidade_'+src]||0);by('nrG'+k+'Box').hidden=!count;text('nrG'+k+'Txt',label+' · '+nrows(count));text('nrG'+k,brl(t[src]));
+  }
+  by('nrGLegado').hidden=!(Number(t.quantidade_data_estimada)>0);
+ }
+ function openForm(item=null){
+  if(panel.hidden||blocked()||loading||saving||!editable)return;
+  editing=item;retryId=null;confirmRemove=null;
+  text('nrGFormTitulo',item?'Editar corrida particular':'Anotar corrida particular');text('nrGFormData','Data: '+dateBR(day));
+  by('nrGValor').value=item?Number(item.valor).toFixed(2).replace('.',','):'';
+  text('nrGSalvar',item?'Salvar alteração':'Salvar corrida');by('nrGForm').hidden=false;
+  by('nrGForm').scrollIntoView({block:'nearest'});by('nrGValor').focus();if(item)by('nrGValor').select();
+ }
+ function itemRow(item){
+  const row=document.createElement('div');row.className='nr-g-item';row.dataset.status=item.situacao;
+  const info=document.createElement('div');info.className='nr-g-item-info';
+  const title=document.createElement('strong');title.textContent=({normal:'Corrida do aplicativo',repasse:'Repasse recebido',particular:'Corrida particular'})[item.tipo]||'Corrida';
+  const small=document.createElement('small');let time='';
+  try{time=hours.format(new Date(item.data_hora));}catch(_){}
+  const timing=item.fonte_data==='solicitacao'?'Solicitada às '+time:item.fonte_data==='registro_sem_hora'?'Anotação em data anterior':item.fonte_data==='registro'?'Anotada às '+time:'Finalizada às '+time;
+  small.textContent=timing+(item.situacao==='pendente'?' · A confirmar':item.situacao==='divergencia'?' · Em análise':'');
+  info.append(title,small);
+  const val=document.createElement('strong');val.className='nr-g-item-value';val.textContent=brl(item.valor);
+  row.append(info,val);
+  if(item.tipo==='particular'){
+   const actions=document.createElement('div');actions.className='nr-g-item-actions';
+   const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';edit.onclick=()=>openForm(item);
+   const del=document.createElement('button');del.type='button';del.className='nr-g-remove';del.textContent='Remover';
+   del.onclick=()=>{
+    if(loading||saving||!editable||blocked())return;
+    if(confirmRemove!==item.id){confirmRemove=item.id;del.textContent='Confirmar remoção';status('Toque novamente em Confirmar remoção para excluir a anotação.');return;}
+    mutate(item,null,true);
+   };
+   actions.append(edit,del);row.append(actions);
+  }
+  return row;
+ }
+ async function load(reset=true,message=''){
+  if(panel.hidden||blocked()||loading||saving||!uid)return;
+  const v=epoch,id=uid,date=day;loading=true;status('Consultando ganhos…');
+  if(reset){offset=0;seen.clear();hasMore=false;editable=false;confirmRemove=null;resetTotals();emptyList('Consultando…');}
+  controls();
+  try{
+   if(await session()!==id||!valid(v,id))return;
+   const result=await api('nerocar_meus_ganhos',{p_dia:date,p_offset:offset});
+   if(await session()!==id||!valid(v,id))return;
+   if(result.dia!==date)throw new Error('Data inválida na resposta');
+   today=result.hoje||today;renderTotals(result.totais||{});
+   const records=Array.isArray(result.itens)?result.itens:[];
+   if(reset)by('nrGLista').replaceChildren();
+   for(const item of records){const key=item.tipo+':'+item.id;if(!seen.has(key)){seen.add(key);by('nrGLista').appendChild(itemRow(item));}}
+   offset+=records.length;hasMore=offset<Number(result.totais?.quantidade_registros||0)&&records.length>0;editable=true;
+   if(!seen.size)emptyList('Nenhuma corrida registrada nesta data.');
+   status(message);
+  }catch(e){
+   if(valid(v,id)){if(reset){text('nrGQuantidade','Dados indisponíveis');emptyList('Não foi possível carregar os ganhos.');}status('Não foi possível consultar os ganhos. Toque em Atualizar.',true);}
+  }finally{if(valid(v,id)){loading=false;dateControls();}}
+ }
+ function parseAmount(raw){
+  const t=String(raw||'').trim().replace(',','.');
+  if(!/^\d{1,10}(?:\.\d{1,2})?$/.test(t))return null;
+  const v=Number(t);return Number.isFinite(v)&&v>0&&v<=9999999999.99?v:null;
+ }
+ function uuid(){
+  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;
+  const h=Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+ }
+ async function mutate(item,valor,remove=false){
+  if(panel.hidden||blocked()||loading||saving||!uid||!editable)return;
+  const v=epoch,id=uid,date=day;saving=true;controls();status('Salvando…');
+  let ok=false;
+  try{
+   if(await session()!==id||!valid(v,id))return;
+   if(item){await api('nerocar_ajustar_corrida_particular',{p_id:item.id,p_valor:remove?null:valor,p_cancelar:remove});}
+   else{
+    const signature=date+':'+valor;
+    if(!retryId||retryId.signature!==signature)retryId={signature,id:uuid()};
+    await api('nerocar_registrar_corrida_particular',{p_id:retryId.id,p_dia:date,p_valor:valor});
+   }
+   if(await session()!==id||!valid(v,id))return;
+   ok=true;hideForm();confirmRemove=null;
+  }catch(e){if(valid(v,id))status('Não foi possível confirmar a anotação. Confira os registros e tente novamente.',true);}
+  finally{if(valid(v,id)){saving=false;controls();}}
+  if(ok&&valid(v,id))load(true,remove?'Anotação removida.':item?'Valor atualizado.':'Corrida particular anotada!');
+ }
+ function choose(d){
+  if(panel.hidden||blocked()||loading||saving||!uid||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today||d<'2000-01-01'){dateControls();return;}
+  day=d;hideForm();dateControls();load();
+ }
+ async function open(){
+  if(!panel.hidden||blocked())return;
+  panel.hidden=false;epoch++;const v=epoch;
+  document.body.classList.add('nr-ganhos-aberto');launch.setAttribute('aria-expanded','true');
+  today=hojeLocal();day=today;editable=false;hasMore=false;loading=false;saving=false;dateControls();resetTotals();emptyList('Consultando…');status('Consultando…');by('nrGVoltar').focus();
+  try{const id=await session();if(panel.hidden||v!==epoch||blocked())return;if(!id){close();return;}uid=id;load();}
+  catch(e){if(!panel.hidden&&v===epoch)status('Não foi possível verificar a sessão. Volte ao painel e tente novamente.',true);}
+ }
+ launch.addEventListener('click',open);
+ by('nrGVoltar').onclick=()=>close(true);by('nrGAtualizar').onclick=()=>load();by('nrGAnterior').onclick=()=>choose(shift(day,-1));by('nrGProximo').onclick=()=>choose(shift(day,1));
+ by('nrGHoje').onclick=()=>choose(today);by('nrGOntem').onclick=()=>choose(shift(today,-1));by('nrGDia').onchange=e=>choose(e.target.value);
+ by('nrGAnotar').onclick=()=>openForm();by('nrGCancelar').onclick=hideForm;by('nrGMais').onclick=()=>load(false);
+ by('nrGForm').addEventListener('submit',e=>{e.preventDefault();const value=parseAmount(by('nrGValor').value);if(value===null){status('Informe um valor maior que zero, por exemplo 20,00.',true);by('nrGValor').focus();return;}mutate(editing,value);});
+ const guard=new MutationObserver(()=>{if(!panel.hidden&&blocked())close();});
+ const watched=official?[launch,by('conta'),document.body,by('nrRepReceber')]:[launch,by('perfil'),by('painelReserva'),by('corrida')];
+ watched.filter(Boolean).forEach(el=>guard.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
+ db.auth.onAuthStateChange((event,s)=>{if(!panel.hidden&&(event==='SIGNED_OUT'||(uid&&s?.user?.id!==uid)))close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close(true);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&!loading&&!saving&&!blocked()&&by('nrGForm').hidden)load();});
+})();
