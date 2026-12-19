@@ -1,4 +1,4 @@
-/* Nerocar — ganhos e despesas diários do próprio motorista (oficial ou reserva).
+/* Nerocar — ganhos, despesas e metas diários do próprio motorista (oficial ou reserva).
    O servidor determina a titularidade, a data local e os valores das corridas automáticas. */
 (()=>{
  'use strict';
@@ -39,6 +39,25 @@
  #nrGanhosPainel .nr-g-section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:15px}
  #nrGanhosPainel .nr-g-section-title small{color:#aeb3be;font-size:12px}
  #nrGanhosPainel .nr-g-item-description{white-space:normal;overflow-wrap:anywhere}
+ #nrGanhosPainel .nr-g-goal{border:1px solid #454238;background:#1c1e23;border-radius:16px;padding:15px;margin:0 0 12px}
+ #nrGanhosPainel .nr-g-goal[data-reached="true"]{border-color:#437c57;background:linear-gradient(135deg,#193127,#1b2323)}
+ #nrGanhosPainel .nr-g-goal-head{display:flex;align-items:center;gap:9px;justify-content:space-between;margin-bottom:10px}
+ #nrGanhosPainel .nr-g-goal-head h2{font-size:15px}
+ #nrGanhosPainel #nrGEditarMeta{color:#ffd000;min-height:38px;font-size:12px;border-color:#64582c}
+ #nrGanhosPainel .nr-g-goal-summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+ #nrGanhosPainel .nr-g-goal-summary strong{color:#ffd000;font-size:20px;overflow-wrap:anywhere}
+ #nrGanhosPainel .nr-g-goal-summary span{font-size:13px;color:#d6d8df;font-weight:750}
+ #nrGanhosPainel #nrGMetaBarra{display:block;width:100%;height:10px;border:0;border-radius:99px;overflow:hidden;appearance:none;-webkit-appearance:none;background:#3b3d43;accent-color:#ffd000;margin:6px 0 9px}
+ #nrGanhosPainel #nrGMetaBarra::-webkit-progress-bar{background:#3b3d43;border-radius:99px}
+ #nrGanhosPainel #nrGMetaBarra::-webkit-progress-value{background:#ffd000;border-radius:99px}
+ #nrGanhosPainel #nrGMetaBarra::-moz-progress-bar{background:#ffd000;border-radius:99px}
+ #nrGanhosPainel .nr-g-goal[data-reached="true"] #nrGMetaBarra::-webkit-progress-value{background:#8ce9a6}
+ #nrGanhosPainel .nr-g-goal[data-reached="true"] #nrGMetaBarra::-moz-progress-bar{background:#8ce9a6}
+ #nrGanhosPainel .nr-g-goal[data-reached="true"] .nr-g-goal-summary strong{color:#8ce9a6}
+ #nrGanhosPainel .nr-g-goal-caption{font-size:12px;color:#bfc3cc;line-height:1.4}
+ #nrGanhosPainel .nr-g-goal-success{color:#b1f4c3!important;font-size:13px;line-height:1.5;font-weight:700;margin-top:10px!important;padding:10px;background:#20422f;border-radius:10px}
+ #nrGanhosPainel .nr-g-goal .nr-g-form{margin:10px 0 0}
+ #nrGanhosPainel #nrGDesativarMeta{color:#ffb5b7;border-color:#694043;width:100%;margin-top:8px}
  #nrGanhosPainel .nr-g-sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
  #nrGanhosPainel .nr-g-source{border:1px solid #363b44;background:#20232a;border-radius:13px;padding:11px 8px;min-width:0}
  #nrGanhosPainel .nr-g-source small{font-size:11px;font-weight:750;color:#c4c7cf;display:block;line-height:1.35;overflow-wrap:anywhere}
@@ -81,6 +100,20 @@
   <div class="nr-g-hero"><small>SALDO DO DIA</small><strong class="nr-g-total" id="nrGSaldo">—</strong>
     <div class="nr-g-balance-detail"><div><span>Ganhos brutos</span><strong id="nrGTotal">—</strong></div><div><span>Despesas registradas</span><strong id="nrGDespesas">—</strong></div></div>
     <p id="nrGQuantidade">Consultando corridas…</p></div>
+  <section class="nr-g-goal" id="nrGMetaBox" aria-label="Meta diária de saldo">
+    <div class="nr-g-goal-head"><h2>🎯 Meta diária</h2><button type="button" id="nrGEditarMeta" hidden>Definir meta</button></div>
+    <div id="nrGMetaResumo" hidden><div class="nr-g-goal-summary"><strong id="nrGMetaValor">—</strong><span id="nrGMetaPercent"></span></div>
+    <progress id="nrGMetaBarra" max="100" value="0" aria-label="Progresso da meta diária"></progress></div>
+    <p class="nr-g-goal-caption" id="nrGMetaTexto">Consultando meta…</p>
+    <p class="nr-g-goal-success" id="nrGMetaParabens" role="status" aria-live="polite" hidden></p>
+    <form class="nr-g-form" id="nrGMetaForm" hidden>
+      <label for="nrGMetaInput">Meta de saldo líquido (R$)</label><input id="nrGMetaInput" type="text" inputmode="decimal" autocomplete="off" maxlength="14" placeholder="Ex.: 200,00" required>
+      <p>Esta meta vale a partir de hoje e se repete nos próximos dias até você alterar.</p>
+      <div class="nr-g-actions"><button type="submit" id="nrGSalvarMeta" class="nr-g-save">Salvar meta</button><button type="button" id="nrGCancelarMeta">Cancelar</button></div>
+      <button type="button" id="nrGDesativarMeta" hidden>Desativar meta</button>
+      <p class="nr-g-status" id="nrGMetaStatus" role="status" aria-live="polite"></p>
+    </form>
+  </section>
   <div class="nr-g-sources">
    <div class="nr-g-source"><small>Aplicativo</small><strong id="nrGNormal">—</strong><span id="nrGQtdNormal"></span></div>
    <div class="nr-g-source"><small>Repasses</small><strong id="nrGRepasse">—</strong><span id="nrGQtdRepasse"></span></div>
@@ -121,7 +154,7 @@
  const dateBR=s=>String(s||'').split('-').reverse().join('/');
  const text=(id,s)=>{by(id).textContent=String(s);};
  const categorias=Object.freeze({combustivel:'Combustível',troca_oleo:'Troca de óleo',pneus:'Pneus',manutencao:'Manutenção',seguro:'Seguro',ipva:'IPVA',outros:'Outros'});
- let uid=null,epoch=0,day=hojeLocal(),today=day,offset=0,expenseOffset=0,loading=false,saving=false,hasMore=false,editable=false,editing=null,formKind='particular',retryId=null,confirmRemove=null,seen=new Set(),expenseSeen=new Set();
+ let uid=null,epoch=0,day=hojeLocal(),today=day,offset=0,expenseOffset=0,loading=false,saving=false,hasMore=false,editable=false,editing=null,formKind='particular',retryId=null,confirmRemove=null,seen=new Set(),expenseSeen=new Set(),goal=null,confirmDisableGoal=false;
  function blocked(){
   if(launch.hidden)return true;
   if(official){const c=by('conta'),incoming=by('nrRepReceber');return c.classList.contains('hidden')||document.body.classList.contains('modo-corrida')||(incoming&&!incoming.classList.contains('hidden'));}
@@ -133,6 +166,7 @@
   const busy=loading||saving;
   for(const k of ['nrGAtualizar','nrGAnterior','nrGDia','nrGHoje','nrGOntem','nrGAnotar','nrGAnotarDespesa','nrGSalvar','nrGCancelar','nrGMais'])by(k).disabled=busy||((k==='nrGAnotar'||k==='nrGAnotarDespesa'||k==='nrGSalvar')&&!editable);
   for(const k of ['nrGCategoria','nrGDescricao','nrGValor'])by(k).disabled=busy;
+  for(const k of ['nrGEditarMeta','nrGMetaInput','nrGSalvarMeta','nrGCancelarMeta','nrGDesativarMeta'])by(k).disabled=busy||!editable||day!==today;
   by('nrGProximo').disabled=busy||day>=today;
   by('nrGAnterior').disabled=busy||day<='2000-01-01';
   by('nrGMais').hidden=!hasMore;
@@ -142,9 +176,48 @@
  function resetTotals(){
   for(const k of ['nrGSaldo','nrGTotal','nrGDespesas','nrGNormal','nrGRepasse','nrGParticular'])text(k,'—');
   for(const k of ['nrGQtdNormal','nrGQtdRepasse','nrGQtdParticular'])text(k,'');
-  by('nrGSaldo').dataset.negative='false';text('nrGQtdDespesas','');
+  by('nrGSaldo').dataset.negative='false';text('nrGQtdDespesas','');resetGoal();
   text('nrGQuantidade','Consultando corridas…');
   for(const k of ['nrGPendenteBox','nrGDivergenciaBox','nrGLegado'])by(k).hidden=true;
+ }
+ function resetGoal(){
+  goal=null;by('nrGMetaBox').dataset.reached='false';by('nrGMetaResumo').hidden=true;by('nrGEditarMeta').hidden=true;by('nrGMetaParabens').hidden=true;by('nrGMetaBarra').value=0;
+  text('nrGMetaParabens','');text('nrGMetaValor','—');text('nrGMetaPercent','');text('nrGMetaTexto','Consultando meta…');
+ }
+ function goalStatus(message,error=false){text('nrGMetaStatus',message);by('nrGMetaStatus').dataset.error=String(error);}
+ function hideGoalForm(){goalStatus('');by('nrGMetaForm').hidden=true;by('nrGMetaInput').value='';confirmDisableGoal=false;text('nrGDesativarMeta','Desativar meta');}
+ function renderGoal(meta,saldo){
+  goal=meta?.valor==null?null:Number(meta.valor);
+  const hasGoal=Number.isFinite(goal)&&goal>0,isToday=day===today,reached=hasGoal&&meta.atingida===true;
+  by('nrGEditarMeta').hidden=!isToday;by('nrGMetaResumo').hidden=!hasGoal;by('nrGMetaBox').dataset.reached=String(reached);
+  text('nrGEditarMeta',hasGoal?'Alterar meta':'Definir meta');
+  if(!hasGoal){text('nrGMetaTexto',isToday?'Defina um valor de saldo líquido que deseja alcançar por dia.':'Nenhuma meta estava definida nesta data.');by('nrGMetaParabens').hidden=true;text('nrGMetaParabens','');return;}
+  const progress=Math.max(0,Number(meta.progresso)||0);text('nrGMetaValor',brl(goal));
+  text('nrGMetaPercent',progress>999?'999%+':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(progress)+'%');
+  by('nrGMetaBarra').value=Math.min(progress,100);
+  text('nrGMetaTexto',reached?(Number(meta.excedente)>0?brl(meta.excedente)+' acima da meta.':'Meta alcançada!'):'Saldo: '+brl(saldo)+' · Faltam '+brl(meta.faltante));
+  by('nrGMetaParabens').hidden=!reached;
+  const praise=reached?(isToday?'🏆 Parabéns! Você atingiu sua meta diária. Seu esforço valeu a pena!':'🏆 Meta alcançada neste dia. Parabéns pelo resultado!'):'';
+  if(by('nrGMetaParabens').textContent!==praise)text('nrGMetaParabens',praise);
+ }
+ function openGoalForm(){
+  if(panel.hidden||blocked()||loading||saving||!editable||day!==today)return;
+  hideForm();confirmRemove=null;hideGoalForm();by('nrGMetaForm').hidden=false;by('nrGDesativarMeta').hidden=goal===null;
+  by('nrGMetaInput').value=goal===null?'':goal.toFixed(2).replace('.',',');
+  by('nrGMetaForm').scrollIntoView({block:'nearest'});by('nrGMetaInput').focus();if(goal!==null)by('nrGMetaInput').select();
+ }
+ async function saveGoal(value){
+  if(panel.hidden||blocked()||loading||saving||!uid||!editable||day!==today)return;
+  const v=epoch,id=uid,date=day;saving=true;controls();goalStatus('Salvando meta…');let ok=false;
+  try{
+   if(await session()!==id||!valid(v,id))return;
+   const result=await api('nerocar_definir_meta_diaria',{p_valor:value});
+   if(await session()!==id||!valid(v,id))return;
+   if(result.vigencia!==date){today=result.vigencia;day=today;}
+   ok=true;hideGoalForm();
+  }catch(e){if(valid(v,id))goalStatus('Não foi possível salvar a meta. Tente novamente.',true);}
+  finally{if(valid(v,id)){saving=false;controls();}}
+  if(ok&&valid(v,id))load(true,value===null?'Meta diária desativada.':'Meta diária salva!');
  }
  function emptyList(t,id='nrGLista'){const p=document.createElement('p');p.className='nr-g-empty';p.textContent=t;by(id).replaceChildren(p);}
  function syncCategory(){const other=formKind==='despesa'&&by('nrGCategoria').value==='outros';by('nrGDescricaoArea').hidden=!other;by('nrGDescricao').required=other;}
@@ -152,7 +225,7 @@
  function close(restore=false){
   if(panel.hidden)return;
   panel.hidden=true;epoch++;uid=null;loading=false;saving=false;editable=false;hasMore=false;offset=0;expenseOffset=0;seen.clear();expenseSeen.clear();confirmRemove=null;
-  hideForm();resetTotals();emptyList('');emptyList('','nrGListaDespesas');status('');document.body.classList.remove('nr-ganhos-aberto');
+  hideForm();hideGoalForm();resetTotals();emptyList('');emptyList('','nrGListaDespesas');status('');document.body.classList.remove('nr-ganhos-aberto');
   launch.setAttribute('aria-expanded','false');if(restore&&!blocked())launch.focus();
  }
  async function session(){
@@ -175,7 +248,7 @@
  }
  function openForm(item=null,kind='particular'){
   if(panel.hidden||blocked()||loading||saving||!editable)return;
-  editing=item;formKind=kind;retryId=null;confirmRemove=null;
+  hideGoalForm();editing=item;formKind=kind;retryId=null;confirmRemove=null;
   const expense=kind==='despesa';
   text('nrGFormTitulo',expense?(item?'Editar despesa':'Adicionar despesa'):(item?'Editar corrida particular':'Anotar corrida particular'));
   text('nrGFormData','Data: '+dateBR(day));text('nrGFormInfo',expense?'Informe a categoria e o valor pago.':'Táxi ou cliente próprio, fora do aplicativo.');
@@ -216,11 +289,11 @@
   controls();
   try{
    if(await session()!==id||!valid(v,id))return;
-   const result=await api('nerocar_meus_ganhos_com_despesas',{p_dia:date,p_offset:offset,p_offset_despesas:expenseOffset});
+   const result=await api('nerocar_meus_ganhos_com_metas',{p_dia:date,p_offset:offset,p_offset_despesas:expenseOffset});
    if(await session()!==id||!valid(v,id))return;
    if(result.dia!==date)throw new Error('Data inválida na resposta');
-   if(!result.despesas||!Number.isFinite(Number(result.saldo)))throw new Error('Despesas indisponíveis');
-   today=result.hoje||today;renderTotals(result.totais||{},result.despesas,result.saldo);
+   if(!result.despesas||!result.meta||!Number.isFinite(Number(result.saldo)))throw new Error('Despesas indisponíveis');
+   today=result.hoje||today;renderTotals(result.totais||{},result.despesas,result.saldo);renderGoal(result.meta,result.saldo);
    const records=Array.isArray(result.itens)?result.itens:[];
    const expenses=Array.isArray(result.despesas.itens)?result.despesas.itens:[];
    if(reset){by('nrGLista').replaceChildren();by('nrGListaDespesas').replaceChildren();}
@@ -233,7 +306,7 @@
    if(!expenseSeen.size)emptyList('Nenhuma despesa registrada nesta data.','nrGListaDespesas');
    status(message);
   }catch(e){
-   if(valid(v,id)){if(reset){text('nrGQuantidade','Dados indisponíveis');emptyList('Não foi possível carregar os ganhos.');emptyList('Não foi possível carregar as despesas.','nrGListaDespesas');}status('Não foi possível consultar os ganhos. Toque em Atualizar.',true);}
+   if(valid(v,id)){if(reset){text('nrGQuantidade','Dados indisponíveis');text('nrGMetaTexto','Não foi possível consultar a meta.');emptyList('Não foi possível carregar os ganhos.');emptyList('Não foi possível carregar as despesas.','nrGListaDespesas');}status('Não foi possível consultar os ganhos. Toque em Atualizar.',true);}
   }finally{if(valid(v,id)){loading=false;dateControls();}}
  }
  function parseAmount(raw){
@@ -270,7 +343,7 @@
  }
  function choose(d){
   if(panel.hidden||blocked()||loading||saving||!uid||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today||d<'2000-01-01'){dateControls();return;}
-  day=d;hideForm();dateControls();load();
+  day=d;hideForm();hideGoalForm();dateControls();load();
  }
  async function open(){
   if(!panel.hidden||blocked())return;
@@ -283,6 +356,10 @@
  launch.addEventListener('click',open);
  by('nrGVoltar').onclick=()=>close(true);by('nrGAtualizar').onclick=()=>load();by('nrGAnterior').onclick=()=>choose(shift(day,-1));by('nrGProximo').onclick=()=>choose(shift(day,1));
  by('nrGHoje').onclick=()=>choose(today);by('nrGOntem').onclick=()=>choose(shift(today,-1));by('nrGDia').onchange=e=>choose(e.target.value);
+ by('nrGEditarMeta').onclick=openGoalForm;
+ by('nrGCancelarMeta').onclick=hideGoalForm;
+ by('nrGMetaForm').addEventListener('submit',e=>{e.preventDefault();const value=parseAmount(by('nrGMetaInput').value);if(value===null){goalStatus('Informe uma meta maior que zero.',true);by('nrGMetaInput').focus();return;}saveGoal(value);});
+ by('nrGDesativarMeta').onclick=()=>{if(loading||saving||goal===null||day!==today)return;if(!confirmDisableGoal){confirmDisableGoal=true;text('nrGDesativarMeta','Confirmar desativação');return;}saveGoal(null);};
  by('nrGAnotar').onclick=()=>openForm();by('nrGAnotarDespesa').onclick=()=>openForm(null,'despesa');by('nrGCategoria').onchange=syncCategory;by('nrGCancelar').onclick=hideForm;by('nrGMais').onclick=()=>load(false);
  by('nrGForm').addEventListener('submit',e=>{e.preventDefault();const value=parseAmount(by('nrGValor').value);if(value===null){status('Informe um valor maior que zero, por exemplo 20,00.',true);by('nrGValor').focus();return;}let category=null,description=null;if(formKind==='despesa'){category=by('nrGCategoria').value;if(!Object.prototype.hasOwnProperty.call(categorias,category)){status('Selecione a categoria da despesa.',true);by('nrGCategoria').focus();return;}if(category==='outros'){description=by('nrGDescricao').value.trim();if(!description||description.length>160){status('Descreva a despesa (até 160 caracteres).',true);by('nrGDescricao').focus();return;}}}mutate(editing,value,false,formKind,category,description);});
  const guard=new MutationObserver(()=>{if(!panel.hidden&&blocked())close();});
@@ -290,5 +367,5 @@
  watched.filter(Boolean).forEach(el=>guard.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
  db.auth.onAuthStateChange((event,s)=>{if(!panel.hidden&&(event==='SIGNED_OUT'||(uid&&s?.user?.id!==uid)))close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close(true);});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&!loading&&!saving&&!blocked()&&by('nrGForm').hidden)load();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!panel.hidden&&!loading&&!saving&&!blocked()&&by('nrGForm').hidden&&by('nrGMetaForm').hidden)load();});
 })();
