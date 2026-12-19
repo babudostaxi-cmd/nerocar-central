@@ -548,6 +548,11 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 <div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
+<section id="nrMovimento" class="queue-card" hidden aria-label="Movimento e histórico da Nerocar">
+  <div class="nr-mov-heading"><div><h2>Movimento Nerocar</h2><p id="nrMovResumo">Consultando movimento…</p></div><span class="nr-mov-status" id="nrMovStatus" data-state="loading">Atualizando</span></div>
+  <div class="nr-mov-track" id="nrMovTrack" tabindex="0" aria-label="Deslize para ver a fila e as corridas recentes"></div>
+  <div class="nr-mov-footer"><span>Deslize para acompanhar</span><div class="nr-mov-controls"><button type="button" id="nrMovAnterior" aria-label="Cartão anterior" disabled>‹</button><span id="nrMovContador">—</span><button type="button" id="nrMovProximo" aria-label="Próximo cartão" disabled>›</button></div></div>
+</section>
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
 <div id="nrAvisoAdm" class="hidden" role="alert" style="background:#332b0b;border:1px solid #ffd000;border-radius:14px;padding:14px;margin:12px 0;color:#fff"><strong style="color:#ffd000">🔔 AVISO DA ADMINISTRAÇÃO</strong><p id="nrAvisoAdmTexto"></p><button type="button" class="primary" id="nrAvisoAdmVer">VER PENDÊNCIAS</button><button type="button" class="secondary" id="nrAvisoAdmLer">ENTENDI</button></div>
@@ -1178,6 +1183,7 @@ async function entrar(){
 ========================================= */
 
 function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
+  document.getElementById("nrMovimento").hidden=!(data.approved===true&&data.active===true&&data.rejected!==true);
   document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=!(data.approved===true&&data.rejected!==true);
   document.getElementById("nrAtalhoGanhos").hidden=!(data.approved===true && data.active===true && data.rejected!==true);
   document.getElementById("nrRepasseArea").classList.toggle("hidden", !(data.vehicle_type==="carro" && data.approved===true && data.active===true && data.rejected===false));
@@ -1189,6 +1195,7 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
 }
 
 async function carregarConta(user){
+  document.getElementById("nrMovimento").hidden=true;
   document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=true;
   document.getElementById("nrAtalhoGanhos").hidden=true;
   document.getElementById("nrRepasseArea").classList.add("hidden");
@@ -3404,5 +3411,52 @@ body.nr-fin-aberto{overflow:hidden}
 <div id="nrFinIndicar" hidden><div class="nr-fin-card"><h2>Convide outro motorista</h2><p class="small">Compartilhe o link ou código. Depois da aprovação do indicado, a administração poderá conceder uma semana grátis na taxa.</p><div class="nr-fin-code" id="nrFinCodigo">—</div><input id="nrFinLink" type="text" readonly aria-label="Link da indicação"><div class="nr-fin-buttons"><button type="button" class="nr-fin-primary" id="nrFinCompartilhar">Compartilhar</button><button type="button" id="nrFinCopiar">Copiar link</button></div></div><div class="nr-fin-card"><h2>Minhas indicações</h2><p id="nrFinIndicacoes">—</p></div></div>
 <p class="small" id="nrFinMsg" role="status" aria-live="polite"></p></div></section>
 <script src="motorista-financeiro.js?v=1"></script>
+<style id="nr-movimento-style">
+#nrMovimento[hidden]{display:none!important}
+#nrMovimento{position:relative;overflow:hidden;min-width:0;padding:13px 12px 9px!important;margin:13px 0 0!important;background:#16181d;border:1px solid #333842;border-radius:19px;color:#f5f6fa}
+#nrMovimento *{box-sizing:border-box}
+#nrMovimento .nr-mov-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:11px}
+#nrMovimento .nr-mov-heading h2{font-size:15px;line-height:1.2;font-weight:850;margin:0;color:#f5f6fa;letter-spacing:-.1px}
+#nrMovimento #nrMovResumo{margin:4px 0 0;font-size:11px;line-height:1.4;color:#adb3be}
+#nrMovimento .nr-mov-status{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;color:#aeb3bc;font-size:10px;white-space:nowrap;line-height:1.5}
+#nrMovimento .nr-mov-status::before{content:"";width:6px;height:6px;border-radius:50%;background:#8d95a1;display:inline-block}
+#nrMovimento .nr-mov-status[data-state="ok"]{color:#a1deb3}
+#nrMovimento .nr-mov-status[data-state="ok"]::before{background:#71df97}
+#nrMovimento .nr-mov-status[data-state="error"]{color:#ffb2b3}
+#nrMovimento .nr-mov-status[data-state="error"]::before{background:#ff9297}
+#nrMovimento .nr-mov-track{position:relative;display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:3px;min-width:0}
+#nrMovimento .nr-mov-track::-webkit-scrollbar{display:none}
+#nrMovimento .nr-mov-card{flex:0 0 84%;min-width:0;max-width:330px;min-height:112px;background:linear-gradient(140deg,#262a31,#1e2127);border:1px solid #3b424b;border-radius:15px;padding:12px;scroll-snap-align:start;display:flex;flex-direction:column;gap:11px;text-align:left}
+#nrMovimento .nr-mov-card[data-kind="em_corrida"]{background:linear-gradient(130deg,#19342b,#20282a);border-color:#417758}
+#nrMovimento .nr-mov-card[data-kind="proximo"]{background:linear-gradient(130deg,#392f12,#25241f);border-color:#79622b}
+#nrMovimento .nr-mov-card[data-kind="chamada"]{background:linear-gradient(130deg,#302b19,#262630);border-color:#6b5c34}
+#nrMovimento .nr-mov-card[data-kind="finalizada"]{background:linear-gradient(130deg,#202d3d,#20242c);border-color:#425771}
+#nrMovimento .nr-mov-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#nrMovimento .nr-mov-badge{font-size:10px;display:flex;align-items:center;gap:6px;line-height:1.3;text-transform:uppercase;letter-spacing:.35px;font-weight:850;color:#c5cad2}
+#nrMovimento .nr-mov-dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:0 0 7px}
+#nrMovimento .nr-mov-card[data-kind="em_corrida"] .nr-mov-badge{color:#a0edbb}
+#nrMovimento .nr-mov-card[data-kind="proximo"] .nr-mov-badge,#nrMovimento .nr-mov-card[data-kind="chamada"] .nr-mov-badge{color:#f4ce67}
+#nrMovimento .nr-mov-card[data-kind="finalizada"] .nr-mov-badge{color:#a8caff}
+#nrMovimento .nr-mov-you{font-size:10px;background:#353846;color:#fff;padding:3px 6px;border-radius:6px;white-space:nowrap}
+#nrMovimento .nr-mov-body{display:flex;align-items:center;gap:10px;min-width:0}
+#nrMovimento .nr-mov-emblem{width:40px;height:40px;flex:0 0 40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#343b45;color:#e0e4ed;font-size:18px;font-weight:850;line-height:1}
+#nrMovimento .nr-mov-card[data-kind="em_corrida"] .nr-mov-emblem{background:#28543d;color:#a3f0b8}
+#nrMovimento .nr-mov-card[data-kind="proximo"] .nr-mov-emblem{background:#ffd000;color:#161300}
+#nrMovimento .nr-mov-card[data-kind="finalizada"] .nr-mov-emblem{background:#304763;color:#b4d5ff}
+#nrMovimento .nr-mov-text{min-width:0;flex:1}
+#nrMovimento .nr-mov-name{font-size:16px;font-weight:850;color:#fff;line-height:1.18;margin:0;overflow-wrap:anywhere;text-align:left}
+#nrMovimento .nr-mov-detail,#nrMovimento .nr-mov-time{font-size:11px;color:#bac1cc;line-height:1.3;margin:4px 0 0;overflow-wrap:anywhere}
+#nrMovimento .nr-mov-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:7px}
+#nrMovimento .nr-mov-footer>span{font-size:10px;color:#aab1bc}
+#nrMovimento .nr-mov-controls{display:flex;align-items:center;gap:7px}
+#nrMovimento .nr-mov-controls button{display:flex;align-items:center;justify-content:center;color:#ffd000;background:#262930;border:1px solid #414751;border-radius:9px;padding:0;margin:0;width:34px;min-width:34px;min-height:34px;height:34px;line-height:1;font-size:23px;font-weight:700;box-shadow:none}
+#nrMovimento .nr-mov-controls button:disabled{opacity:.36}
+#nrMovimento #nrMovContador{font-size:11px;font-variant-numeric:tabular-nums;color:#bac1cc;min-width:30px;text-align:center}
+#nrMovimento .nr-mov-empty{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:0 0 100%;min-height:94px;padding:14px;border:1px dashed #434956;border-radius:13px;color:#b7bdc8;font-size:12px}
+#nrMovimento .nr-mov-empty strong{font-size:14px;color:#f5f6fa}
+@media(min-width:560px){#nrMovimento .nr-mov-card{flex-basis:64%}}
+@media(max-width:350px){#nrMovimento .nr-mov-card{padding:10px;flex-basis:90%}#nrMovimento .nr-mov-name{font-size:15px}#nrMovimento .nr-mov-status{font-size:9px}}
+</style>
+<script src="motorista-movimento.js?v=1"></script>
 </body>
 </html>
