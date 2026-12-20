@@ -31,7 +31,7 @@
  rankHeader.append(rankTitle,rankClose);
  const rankBody=el("div","ng-body ng-rank-popup-body");rankPanel.append(rankHeader,rankBody);rankLayer.append(rankPanel);
  overlay.append(pane,rankLayer);document.body.append(overlay);
- let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null;
+ let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function portrait(p,size=""){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return v;}
@@ -48,7 +48,7 @@
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
-  const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;
+  const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
   if(wasJoined)Promise.resolve(db.rpc("nerocar_games",{p_action:"leave"})).catch(()=>{});
@@ -85,8 +85,11 @@
     showMessage(r?.message||"Não foi possível concluir.",true);return;
    }
    const m=r.match;
+   const justSuspended=data?.match?.status==="playing"&&r.pending_matches?.some(p=>p.id===data.match.id);
    if(m&&["invited","playing"].includes(m.status)&&(m.id!==currentMatch||(data?.match?.status==="invited"&&m.status==="playing"))){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
-   if(m?.status==="finished"&&data?.match?.status==="playing"){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(m?.status==="finished"&&!justSuspended&&(data?.match?.status==="playing"||action==="resign_suspended")){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(justSuspended){view="room";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(action==="resume"||action==="resign_suspended")pendingResignId=null;
    if(m?.id!==currentMatch)resignConfirm=false;
    currentMatch=m?.id||"";
    data=r;
@@ -98,6 +101,7 @@
     if(!r.weekly&&!pending)pending={action:"ranking",params:{}};
    }
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
+   if(justSuspended)showMessage("Partida suspensa. O tabuleiro foi salvo e nenhum ponto foi alterado.");
   }catch(e){
    if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);}
   }finally{
@@ -123,14 +127,14 @@
   const grid=el("div","ng-roster");
   if(!list.length)grid.append(el("div","ng-empty","Nenhum motorista online na sala."));
   for(const p of list){
-   const busy=p.status==="playing",invited=p.status==="invited";
-   const card=el("div","ng-roster-card"+(busy||invited?" ng-roster-busy":""));
+   const busy=p.status==="playing",invited=p.status==="invited",suspended=p.status==="suspended";
+   const card=el("div","ng-roster-card"+(busy||invited||suspended?" ng-roster-busy":""));
    card.append(portrait(p,"ng-small"));
    const info=el("div","ng-player-copy");
    const name=el("strong","",p.name+(p.id===data.me.id?" (você)":""));name.title=p.name;
-   info.append(name,el("span","ng-roster-status "+(busy?"ng-roster-playing":invited?"ng-roster-invited":"ng-roster-available"),busy?"● Jogando • indisponível":invited?"● Em desafio":"● Disponível"));
+   info.append(name,el("span","ng-roster-status "+(busy?"ng-roster-playing":invited?"ng-roster-invited":suspended?"ng-roster-suspended":"ng-roster-available"),busy?"● Jogando • indisponível":invited?"● Em desafio":suspended?"● Partida pendente":"● Disponível"));
    if(p.table_id!=null)info.append(el("span","ng-seat-meta","Mesa "+String(p.table_id).padStart(2,"0")));
-   else if(!busy&&!invited)info.append(el("span","ng-seat-meta","Na sala"));
+   else if(!busy&&!invited&&!suspended)info.append(el("span","ng-seat-meta","Na sala"));
    if(p.role==="reserve")info.append(el("span","ng-seat-meta","Conecta Drives"));
    card.append(info);grid.append(card);
   }
@@ -139,8 +143,8 @@
  function renderTables(){
   const desks=Array.isArray(data.tables)?data.tables:[],me=data.me.id;
   const mine=desks.find(d=>d.seats.some(s=>s.player?.id===me));
-  const myMatch=data.match&&["invited","playing"].includes(data.match.status);
-  body.append(heading("Escolha uma mesa",desks.length+" mesas"),el("p","ng-muted","Sente em uma cadeira. Com os dois lugares ocupados, vocês podem se desafiar."));
+  const myMatch=data.match&&["invited","playing"].includes(data.match.status),blocked=!!data.must_resume;
+  body.append(heading("Escolha uma mesa",desks.length+" mesas"),el("p","ng-muted",blocked?"As mesas ficam bloqueadas para você até resolver sua partida pendente.":"Sente em uma cadeira. Com os dois lugares ocupados, vocês podem se desafiar."));
   if(myMatch){const resume=button("Voltar à partida","ng-primary ng-resume",()=>setView("match"));body.append(resume);}
   const grid=el("div","ng-table-grid");
   for(const d of [...desks].sort((a,b)=>Number(b.id===mine?.id)-Number(a.id===mine?.id)||a.id-b.id)){
@@ -165,7 +169,7 @@
     }else{
      spot.append(el("span","ng-chair-status","Vaga"));
      const chair=el("div","ng-chair ng-chair-empty");chair.setAttribute("aria-hidden","true");chair.append(el("i","ng-chair-back"),el("i","ng-chair-cushion"));spot.append(chair);
-     if(locked||myMatch){spot.append(el("span","ng-seat-empty",locked?"Reservada":"Indisponível"));}
+     if(locked||myMatch||blocked){spot.append(el("span","ng-seat-empty",locked?"Reservada":blocked?"Partida pendente":"Indisponível"));}
      else{
       const sit=button("Sentar","ng-seat-button",()=>request("sit",{p_cell:s.id}));
       sit.setAttribute("aria-label","Sentar na mesa "+d.id+", cadeira "+(i+1));spot.append(sit);
@@ -177,7 +181,7 @@
    card.append(seats);
    if(playing)card.append(el("p","ng-table-status",paused?"Partida pausada. Os lugares estão reservados.":"Os dois estão jogando e não podem aceitar outro desafio."));
    else if(inviting)card.append(el("p","ng-table-status","Aguardando o aceite do desafio."));
-   else if(self&&!myMatch){
+   else if(self&&!myMatch&&!blocked){
     const actions=el("div","ng-actions");
     if(tableReady&&other)actions.append(button("⚔ Desafiar","ng-primary",()=>request("invite",{p_target:other.player.id})));
     actions.append(button("Levantar","ng-secondary",()=>request("stand")));card.append(actions);
@@ -188,9 +192,37 @@
   }
   body.append(grid);
  }
- function renderLobby(){renderOnline();renderTables();}
+ function renderPending(){
+  const pending=Array.isArray(data.pending_matches)?data.pending_matches:[];
+  if(!pending.length)return false;
+  const section=el("section","ng-pending-section"+(data.must_resume?" ng-pending-locked":""));
+  section.append(heading("⏸ Partidas pendentes",pending.length+""));
+  section.append(el("p","ng-muted",data.must_resume?"Você saiu de uma partida. Resolva-a antes de iniciar outro desafio. Não há prazo e as corridas têm prioridade.":"O adversário saiu da partida. Você pode jogar em outra mesa enquanto aguarda."));
+  for(const p of pending){
+   const rival=p.x?.id===data.me.id?p.o:p.x;
+   const card=el("div","ng-pending-card");
+   const top=el("div","ng-pending-top");top.append(portrait(rival,"ng-small"));
+   const info=el("div","ng-player-copy");info.append(el("strong","",rival?.name||"Motorista"),el("span","ng-muted",p.locked?"Sua partida obrigatória":"Aguardando o adversário"));top.append(info);
+   const mini=el("div","ng-pending-board");mini.setAttribute("aria-label","Tabuleiro salvo");
+   for(const mark of (p.board||"---------"))mini.append(el("span",mark==="X"?"ng-x":mark==="O"?"ng-o":"",mark==="-"?"·":mark));top.append(mini);card.append(top);
+   card.append(el("p","ng-muted",p.can_resume?"Os dois estão disponíveis. Retome de onde pararam.":"Aguarde os dois ficarem disponíveis. O tabuleiro e a vez estão salvos."));
+   const actions=el("div","ng-actions");
+   if(pendingResignId===p.id){
+    actions.append(button("Confirmar derrota","ng-danger",()=>{pendingResignId=null;void request("resign_suspended",{p_target:p.id});}),button("Cancelar","ng-secondary",()=>{pendingResignId=null;draw(true);}));
+    card.append(el("p","ng-muted","Ao desistir, a partida será concluída como derrota e contará para o histórico."));
+   }else{
+    const resume=button("▶ Retomar","ng-primary",()=>request("resume",{p_target:p.id}));resume.disabled=!p.can_resume;
+    const resign=button("Desistir","ng-secondary",()=>{pendingResignId=p.id;draw(true);});resign.disabled=!p.can_resign;
+    actions.append(resume,resign);
+   }
+   card.append(actions);section.append(card);
+  }
+  body.append(section);return true;
+ }
+ function renderLobby(){renderPending();renderOnline();renderTables();}
  function renderMatch(){
   const m=data.match, me=data.me;
+  if((!m||m.status==="finished")&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
   if(m&&["invited","playing","finished"].includes(m.status)){
    const match=el("section","ng-match");
    const x=playerTile(m.x,"X",m.status==="playing"&&m.turn==="X"),o=playerTile(m.o,"O",m.status==="playing"&&m.turn==="O");
@@ -226,7 +258,7 @@
       const rival=m.x.id===me.id?m.o.id:m.x.id;
       const same=data.tables.some(d=>d.seats.every(s=>s.status==="free"&&s.player&&s.ready!==false)&&d.seats.some(s=>s.player?.id===me.id)&&d.seats.some(s=>s.player?.id===rival));
       const actions=el("div","ng-actions ng-end-actions");const again=button("↻ Desafiar novamente","ng-primary",()=>request("rematch",{p_target:m.id}));
-      again.disabled=!same;if(!same)again.setAttribute("aria-describedby","ng-rematch-hint");
+      again.disabled=!same||!!data.must_resume;if(!same||data.must_resume)again.setAttribute("aria-describedby","ng-rematch-hint");
       actions.append(again,button("Voltar à sala","ng-secondary",()=>setView("room")));match.append(actions);
       if(!same){const hint=el("p","ng-muted","Para repetir, os dois precisam estar livres e na mesma mesa.");hint.id="ng-rematch-hint";match.append(hint);}
      }
@@ -382,7 +414,7 @@
  function draw(force=false){
   if(!opened)return;
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
-  const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible]);
+  const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible,pendingResignId]);
   if(!force&&key===lastDraw)return;lastDraw=key;
   const scroll=body.scrollTop;body.replaceChildren();
   if(!joined){
