@@ -200,3 +200,16 @@
 .ng-royal .ng-avatar{border:2px solid #ffe081;box-shadow:0 0 12px #d4a639a0}
 @keyframes ngRoyalGlow{from{box-shadow:0 0 4px #d4a63940}to{box-shadow:0 0 17px #d4a63999}}
 @media(prefers-reduced-motion:reduce){.ng-royal{animation:none}}
+
+/* Ranking flutuante, separado da sala e com rolagem independente. */
+.ng-rank-layer[hidden]{display:none!important}
+.ng-rank-layer{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:20px;background:rgba(0,0,0,.73);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overscroll-behavior:contain}
+.ng-rank-layer .ng-rank-popup{width:min(100%,480px);max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);margin:0;padding:0;border:1px solid #b1894c;border-radius:24px;box-shadow:0 22px 80px #000d;background:radial-gradient(ellipse at top,#3a2c18,#19191d 35%,#121317 80%);animation:ngRankAppear .18s ease-out}
+.ng-rank-popup-header{border-bottom:1px solid #544330;padding:17px 18px 14px}
+.ng-rank-popup-header h2{font-size:24px}
+.ng-rank-popup-body{padding:4px 15px 16px;overflow-y:auto;overscroll-behavior:contain;min-height:0;color:#f8f6f1}
+.ng-rank-popup-body .ng-rank-mode{position:sticky;top:0;z-index:1;margin:8px 0;background:#171619}
+.ng-rank-popup-body .ng-progress-card{margin-top:14px}
+@keyframes ngRankAppear{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:360px){.ng-rank-layer{padding:12px}.ng-rank-popup-body{padding:4px 11px 13px}.ng-rank-popup-header{padding:13px 13px 11px}}
+@media(prefers-reduced-motion:reduce){.ng-rank-layer .ng-rank-popup{animation:none}}
