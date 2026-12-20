@@ -2194,7 +2194,7 @@ async function carregarViagensCompartilhadasCliente(){
   const hoje=new Date();
   const dataHoje=[hoje.getFullYear(),String(hoje.getMonth()+1).padStart(2,"0"),String(hoje.getDate()).padStart(2,"0")].join("-");
   const {data,error}=await db.from("shared_trips")
-   .select("id,driver_name,driver_phone,destination,departure_date,departure_time")
+   .select("id,driver_name,driver_phone,origin,destination,departure_date,departure_time")
    .eq("status","available")
    .gte("departure_date",dataHoje)
    .order("departure_date",{ascending:true})
@@ -2207,14 +2207,15 @@ async function carregarViagensCompartilhadasCliente(){
   }
   viagensFuturas.forEach(v=>{
    const card=document.createElement("article");card.style.cssText="background:#242424;border:1px solid #555;border-left:4px solid #e9b82e;border-radius:12px;padding:14px;margin:10px 0";
-   const destino=document.createElement("h3");destino.style.cssText="color:#f5c542;margin:0 0 8px";destino.textContent="Destino: "+v.destination;
+   const origem=v.origin||"Nerópolis";
+   const destino=document.createElement("h3");destino.style.cssText="color:#f5c542;margin:0 0 8px;overflow-wrap:anywhere";destino.textContent=origem+" → "+v.destination;
    const [ano,mes,dia]=String(v.departure_date).split("-");
    const dataHora=document.createElement("p");dataHora.style.cssText="color:#fff;margin:5px 0";dataHora.textContent="Saída: "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
    const motorista=document.createElement("p");motorista.style.cssText="color:#ccc;margin:5px 0 12px";motorista.textContent="Motorista: "+(v.driver_name||"Motorista Nerocar");
    card.append(destino,dataHora,motorista);
    const telefone=String(v.driver_phone||"").replace(/\D/g,"");
    if(telefone.length>=10&&telefone.length<=13){
-    const mensagem="Olá! Vi sua viagem compartilhada para "+v.destination+", no dia "+dia+"/"+mes+" às "+String(v.departure_time).slice(0,5)+" no Nerocar. Tenho interesse. Podemos combinar?";
+    const mensagem="Olá! Vi sua viagem compartilhada de "+origem+" para "+v.destination+", no dia "+dia+"/"+mes+" às "+String(v.departure_time).slice(0,5)+" no Nerocar. Tenho interesse. Podemos combinar?";
     const link=document.createElement("a");link.href="https://wa.me/55"+telefone.replace(/^55/,"")+"?text="+encodeURIComponent(mensagem);link.target="_blank";link.rel="noopener noreferrer";link.textContent="TENHO INTERESSE • WHATSAPP";link.style.cssText="display:block;text-align:center;text-decoration:none;background:#20a65a;color:#fff;font-weight:800;padding:12px;border-radius:9px";card.appendChild(link);
    }else{
     const sem=document.createElement("p");sem.style.color="#ffcf70";sem.textContent="WhatsApp do motorista indisponível.";card.appendChild(sem);
