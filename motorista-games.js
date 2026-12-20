@@ -23,7 +23,7 @@
  header.append(brand,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
  const body=el("div","ng-body");pane.append(header,notice,body);overlay.append(pane);document.body.append(overlay);
- let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="play",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false;
+ let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="play",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null;
  const allowed=()=>enabled&&["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false);
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function portrait(p,size=""){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return v;}
@@ -31,7 +31,7 @@
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
  function stop(reason=""){
   if(!opened&&!joined)return;
-  const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="play";
+  const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="play";nicknameDraft=null;
   clearInterval(timer);timer=null;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
   if(wasJoined)Promise.resolve(db.rpc("nerocar_games",{p_action:"leave"})).catch(()=>{});
@@ -58,7 +58,7 @@
   if(inFlight){if(!silent)pending={action,params};return;}
   inFlight=true;waiting=!silent;const token=epoch;if(waiting)draw();
   try{
-   const response=await db.rpc("nerocar_games",{p_action:action,...params});
+   const response=action==="nickname"?await db.rpc("nerocar_games_set_nickname",{p_nickname:params.p_nickname}):await db.rpc("nerocar_games",{p_action:action,...params});
    if(token!==epoch||!joined){if(!joined)void db.rpc("nerocar_games",{p_action:"leave"});return;}
    if(response.error)throw new Error(response.error.message||"Falha de conexão");
    const r=response.data;
@@ -72,8 +72,9 @@
    if(m?.id!==currentMatch)resignConfirm=false;
    currentMatch=m?.id||"";
    data=r;
+   if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
    if(r.weekly){ranking={weekly:r.weekly,overall:r.overall,history:r.history||[]};lastRankAt=Date.now();}
-   if(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…")showMessage("");
+   if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
   }catch(e){
    if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);}
   }finally{
@@ -133,7 +134,28 @@
    const names=el("div","ng-player-copy");names.append(el("strong","",p.name),el("span","ng-online","● Disponível"));row.append(names,button("Desafiar","ng-invite",()=>request("invite",{p_target:p.id})));body.append(row);
   }
  }
+ function renderNickname(first){
+  const form=el("form","ng-intro");
+  const label=el("label","","Seu apelido no jogo");label.htmlFor="ngNickname";
+  const input=el("input","");input.id="ngNickname";input.type="text";input.required=true;input.maxLength=20;
+  input.autocomplete="off";input.placeholder="Ex.: Rei da Velha";input.setAttribute("aria-describedby","ngNicknameHint");
+  input.value=nicknameDraft??data.me.nickname??"";
+  input.disabled=waiting;
+  input.addEventListener("input",()=>{nicknameDraft=input.value;input.setCustomValidity("");});
+  const hint=el("p","ng-muted","2 a 20 caracteres. Aparece nas partidas e no ranking. Não altera seu cadastro nem seus pontos.");hint.id="ngNicknameHint";
+  const save=button(first?"Salvar e entrar no jogo":"Salvar apelido","ng-primary",()=>{});save.type="submit";
+  form.addEventListener("submit",e=>{
+   e.preventDefault();if(waiting)return;
+   const value=input.value.normalize("NFC").trim().replace(/ +/g," ");
+   if(!/^[\p{L}\p{N} _-]{2,20}$/u.test(value)||!/[\p{L}\p{N}]/u.test(value)){
+    input.setCustomValidity("Use de 2 a 20 caracteres: letras, números, espaços, hífen ou sublinhado.");input.reportValidity();return;
+   }
+   nicknameDraft=value;void request("nickname",{p_nickname:value});
+  });
+  form.append(label,input,hint,save);body.append(form);
+ }
  function renderAvatar(){
+  if("nickname" in data.me)renderNickname(false);
   body.append(heading("Seu personagem","Escolha um avatar"));
   const grid=el("div","ng-avatars");
   avatars.forEach((a,i)=>{
@@ -174,7 +196,8 @@
  }
  function draw(force=false){
   if(!opened)return;
-  const key=JSON.stringify([joined,waiting,data,ranking,view,rankMode,resignConfirm]);
+  const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
+  const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm]);
   if(!force&&key===lastDraw)return;lastDraw=key;
   const scroll=body.scrollTop;body.replaceChildren();
   if(!joined){
@@ -185,6 +208,7 @@
    intro.append(safety,button("Estou estacionado • Entrar no jogo","ng-primary",start));body.append(intro);return;
   }
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
+  if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
   const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);body.append(self);
   const tabs=el("div","ng-tabs");
