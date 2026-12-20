@@ -81,3 +81,28 @@
 .ng-history .ng-history-win{color:#82dca0}.ng-history .ng-history-loss{color:#ff929e}.ng-history .ng-history-draw{color:#ffd17c}
 .ng-history b{font-size:11px;white-space:nowrap}
 @media(max-width:350px){.ng-header{padding:15px 12px 9px}.ng-body{padding:0 11px 12px}.ng-cell{border-radius:11px}.ng-avatar{width:44px;height:44px}.ng-tab{font-size:10px}.ng-match{padding:8px}}
+
+/* Sala e lados do tabuleiro */
+.ng-panel .ng-x{color:#4ff2db!important}.ng-panel .ng-o{color:#ff8df0!important}
+.ng-panel .ng-side-x{--side:#4ff2db;--shade:#102c30}
+.ng-panel .ng-side-o{--side:#ff8df0;--shade:#342044}
+.ng-panel .ng-player{background:var(--shade);border-color:var(--side)}
+.ng-panel .ng-player-active{box-shadow:inset 0 0 18px #ffffff16,0 0 12px #ffffff17;outline:1px solid var(--side)}
+.ng-panel .ng-cell.ng-x{background:#0c292d;border-color:#318b80}
+.ng-panel .ng-cell.ng-o{background:#2d183a;border-color:#a05a99}
+.ng-panel .ng-cell.ng-win{box-shadow:0 0 0 2px currentColor,inset 0 0 18px #ffffff28}
+.ng-table-grid{display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,214px),1fr))}
+.ng-table{min-width:0;background:linear-gradient(145deg,#222432,#171922);border:1px solid #45495e;border-radius:18px;padding:11px}
+.ng-table-mine{border-color:#debb67;grid-column:1/-1}
+.ng-table-busy{border-color:#855988}
+.ng-table-cap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ng-table-cap h3{font-size:15px;margin:0;color:#fff}
+.ng-chip{border-radius:999px;padding:4px 7px;background:#32384c;color:#dce8ff;font-size:10px;font-weight:800}
+.ng-chip-busy{background:#422845;color:#ffd1f8}
+.ng-table-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ng-table-seat{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:98px;text-align:center;padding:6px;background:var(--shade);border:1px solid var(--side);border-radius:12px}
+.ng-table-seat strong{color:#fff;font-size:12px;overflow-wrap:anywhere}
+.ng-table-seat>span:not(.ng-avatar){color:var(--side);font-size:10px}
+.ng-panel button.ng-seat-button{min-height:39px;border-radius:9px;background:var(--side);color:#131427;padding:5px!important;font-weight:850;font-size:11px;border:0}
+.ng-table-status{color:#fbbcea;font-size:11px;margin:8px 0 1px;line-height:1.35}
+.ng-panel #ngNickname{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;background:#161821;color:#fff;border:1px solid #6b657c;border-radius:12px;font-size:16px}

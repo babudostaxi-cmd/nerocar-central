@@ -83,10 +83,49 @@
  }
  function setView(v){view=v;resignConfirm=false;showMessage("");draw(true);if(v==="rank")void request("ranking");}
  function playerTile(p,mark,active){
-  const n=el("div","ng-player"+(active?" ng-player-active":""));n.append(portrait(p));
+  const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
   const b=el("div","ng-player-copy");b.append(el("strong","",p?.name||"Motorista"),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));n.append(b);return n;
  }
  function heading(txt,extra){const h=el("div","ng-heading");h.append(el("h3","",txt));if(extra)h.append(el("span","ng-muted",extra));return h;}
+ function renderTables(){
+  const desks=data.tables, me=data.me.id;
+  const mine=desks.find(d=>d.seats.some(s=>s.player?.id===me));
+  body.append(heading("Sala de mesas",desks.length+" mesas"),el("p","ng-muted","Sente em um lugar livre. Quando os dois estiverem na mesma mesa, aparece o botão Desafiar."));
+  const grid=el("div","ng-table-grid");
+  for(const d of [...desks].sort((a,b)=>Number(b.id===mine?.id)-Number(a.id===mine?.id)||a.id-b.id)){
+   const self=d.seats.find(s=>s.player?.id===me), other=d.seats.find(s=>s.player&&s.player.id!==me);
+   const playing=d.seats.some(s=>s.status==="playing"), inviting=d.seats.some(s=>s.status==="invited"), occupied=d.seats.filter(s=>s.player).length;
+   const locked=playing||inviting;
+   const card=el("section","ng-table"+(self?" ng-table-mine":"")+(locked?" ng-table-busy":""));
+   const cap=el("div","ng-table-cap");
+   cap.append(el("h3","","Mesa "+String(d.id).padStart(2,"0")),el("span","ng-chip"+(locked?" ng-chip-busy":""),playing?"Jogando":inviting?"Convite em andamento":occupied+"/2 lugares"));
+   card.append(cap);
+   const seats=el("div","ng-table-seats");
+   d.seats.forEach((s,i)=>{
+    const side=i===0?"ng-side-x":"ng-side-o",spot=el("div","ng-table-seat "+side);
+    if(s.player){
+     spot.append(portrait(s.player,"ng-small"),el("strong","",s.player.name),el("span","",s.player.id===me?"Você":s.status==="playing"?"Indisponível":s.status==="invited"?"Em convite":"Na mesa"));
+    }else if(locked){spot.append(el("span","ng-seat-empty","Lugar reservado"));}
+    else{
+     const sit=button(mine?"Trocar para cá":"Sentar","ng-seat-button",()=>request("sit",{p_cell:s.id}));
+     sit.setAttribute("aria-label",(mine?"Trocar para":"Sentar na")+" mesa "+d.id+", lugar "+(i+1));spot.append(el("span","ng-seat-empty","Lugar livre"),sit);
+    }
+    seats.append(spot);
+   });
+   card.append(seats);
+   if(playing)card.append(el("p","ng-table-status",occupied===2?"Os dois estão jogando e não podem aceitar outro desafio.":"Partida em andamento. Mesa indisponível."));
+   else if(inviting)card.append(el("p","ng-table-status","O desafio está aguardando aceite."));
+   else if(self){
+    const actions=el("div","ng-actions");
+    if(other)actions.append(button("Desafiar","ng-primary",()=>request("invite",{p_target:other.player.id})));
+    actions.append(button("Sair da mesa","ng-secondary",()=>request("stand")));card.append(actions);
+    if(!other)card.append(el("p","ng-muted","Aguardando outro motorista sentar."));
+   }
+   else if(occupied===2)card.append(el("p","ng-muted","Mesa cheia. Os dois já podem se desafiar."));
+   grid.append(card);
+  }
+  body.append(grid);
+ }
  function renderPlay(){
   const m=data.match, me=data.me;
   if(m&&["invited","playing","finished"].includes(m.status)){
@@ -116,7 +155,18 @@
      board.append(tile);
     }
     match.append(board);
-    if(finished){match.append(el("p","ng-score-note",m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":" +1 ponto no ranking"));if(m.reason==="resigned")match.append(el("p","ng-muted","Partida encerrada por desistência."));}
+    if(finished){
+     match.append(el("p","ng-score-note",m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":" +1 ponto no ranking"));
+     if(m.reason==="resigned")match.append(el("p","ng-muted","Partida encerrada por desistência."));
+     if(Array.isArray(data.tables)){
+      const rival=m.x.id===me.id?m.o.id:m.x.id;
+      const same=data.tables.some(d=>d.seats.every(s=>s.status==="free")&&d.seats.some(s=>s.player?.id===me.id)&&d.seats.some(s=>s.player?.id===rival));
+      const actions=el("div","ng-actions");const again=button("↻ Repetir partida","ng-primary",()=>request("rematch",{p_target:m.id}));
+      if(!same)again.setAttribute("aria-describedby","ng-rematch-hint");
+      actions.append(again);match.append(actions);
+      if(!same){const hint=el("p","ng-muted","Para repetir, os dois precisam estar livres e na mesma mesa.");hint.id="ng-rematch-hint";match.append(hint);}
+     }
+    }
     else {
      const actions=el("div","ng-actions");
      if(resignConfirm){actions.append(button("Confirmar desistência","ng-danger",()=>{resignConfirm=false;void request("resign",{p_target:m.id});}),button("Continuar","ng-secondary",()=>{resignConfirm=false;draw(true);}));}
@@ -127,6 +177,7 @@
    body.append(match);
    if(m.status!=="finished")return;
   }
+  if(Array.isArray(data.tables)){renderTables();return;}
   body.append(heading("Motoristas disponíveis",String(data.lobby?.length||0)+" online"));
   if(!data.lobby?.length)body.append(el("div","ng-empty","Nenhum adversário na sala agora. Peça a outro motorista para abrir o Nerocar Games."));
   else for(const p of data.lobby){
