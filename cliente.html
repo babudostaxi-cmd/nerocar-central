@@ -2819,15 +2819,19 @@ const NR_GRUPO_CLIENTES_WHATSAPP="https://chat.whatsapp.com/KIwV3KcvsytBGZOCKAJs
 function nrAbrirGrupoClientes(){
  const ua=navigator.userAgent||"";
  const webviewAndroid=/Android/i.test(ua)&&(/\bwv\b/i.test(ua)||/Version\/4\.0.*Chrome\//i.test(ua));
- const apk=Boolean(window.AppInventor||window.Kodular||webviewAndroid);
- if(apk){
-  // CustomWebView com DeepLinks: o Android abre o convite em um aplicativo externo.
-  // Sem pacote fixo: permite WhatsApp, WhatsApp Business ou navegador externo.
-  const intent=NR_GRUPO_CLIENTES_WHATSAPP.replace(/^https:\/\//,"intent://")+"#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
-  window.location.href=intent;
+ const ponte=[window.AppInventor,window.Kodular].find(p=>p&&typeof p.setWebViewString==="function");
+ if(window.nrGrupoClientesNativo===true&&ponte){
+  // Versão nativa: Android abre o convite original, fora da tela do Nerocar.
+  ponte.setWebViewString("NEROCAR_ABRIR_GRUPO_CLIENTES_V1");
   return;
  }
- // Navegadores comuns: nova aba, sem substituir a tela atual.
+ if(window.AppInventor||window.Kodular||webviewAndroid){
+  // Compatibilidade com o APK existente: use a rota direta do convite no WhatsApp.
+  // Não usar intent: no CustomWebView, pois seu fallback pode abrir a Play Store.
+  const codigo=NR_GRUPO_CLIENTES_WHATSAPP.match(/^https:\/\/chat\.whatsapp\.com\/([A-Za-z0-9]+)(?:[/?#]|$)/i)?.[1];
+  if(codigo)window.location.href="whatsapp://chat?code="+encodeURIComponent(codigo);
+  return;
+ }
  window.open(NR_GRUPO_CLIENTES_WHATSAPP,"_blank","noopener,noreferrer");
 }
 function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
