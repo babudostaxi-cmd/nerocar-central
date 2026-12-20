@@ -172,3 +172,31 @@
 .ng-medal-earned .ng-medal-icon{filter:none;opacity:1;text-shadow:0 0 12px #eebd5066}
 .ng-medal-earned .ng-medal-state{color:#f5d68d}
 @media(max-width:345px){.ng-medals{gap:4px}.ng-medal{padding:9px 3px}.ng-medal strong{font-size:11px}}
+
+.ng-level-beginner{--level:#a6a6b0;--level-bg:#282a32}
+.ng-level-junior{--level:#ff9098;--level-bg:#461e28}
+.ng-level-competitor{--level:#91bbff;--level-bg:#172f58}
+.ng-level-professional{--level:#d3a4ff;--level-bg:#3c2559}
+.ng-level-king{--level:#f7c969;--level-bg:#48331a}
+.ng-level-supreme{--level:#78e6cd;--level-bg:#16433e}
+.ng-level-nerocar{--level:#ffe28b;--level-bg:#241e10}
+.ng-level-badge,.ng-ovr-chip{display:inline-flex;align-items:center;align-self:flex-start;max-width:100%;gap:4px;padding:4px 7px;border-radius:8px;border:1px solid var(--level,#9b9ba6);color:var(--level,#d3d3d9);background:var(--level-bg,#282a32);font-size:10px;font-weight:900;line-height:1.2;white-space:nowrap}
+.ng-progress-card{padding:12px;background:linear-gradient(145deg,#272329,#18191e);border:1px solid #595043;border-radius:17px;margin:12px 0;display:grid;gap:10px}
+.ng-progress-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ng-progress-head>strong{font-size:15px;color:#f8e0aa}
+.ng-ovr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ng-ovr-box{display:grid;gap:4px;padding:12px 6px;text-align:center;border-radius:14px;border:1px solid var(--level);color:var(--level);background:var(--level-bg)}
+.ng-ovr-box>span{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.7px}
+.ng-ovr-box>strong{font-size:34px;font-weight:950;font-variant-numeric:tabular-nums;line-height:1}
+.ng-ovr-box>b{font-size:13px}.ng-ovr-box>small{font-size:10px;line-height:1.3;color:#eee}
+.ng-next-level{display:grid;gap:3px;padding:9px 2px}.ng-next-level>strong{font-size:13px;color:#f3d58d}
+.ng-progress-track{height:8px;background:#3a383f;border-radius:99px;overflow:hidden;margin:3px 0}
+.ng-progress-fill{height:100%;background:var(--level,#aaa);border-radius:99px;transition:width .2s}
+.ng-qualifier,.ng-unlocked-note{font-size:12px;line-height:1.45;padding:10px;border:1px solid #685638;border-radius:11px;background:#32291c;color:#ffda91}
+.ng-unlocked-note{border-color:#39674c;background:#193126;color:#9ef0bd}
+.ng-ovr-small{display:flex;flex-wrap:wrap;gap:3px}.ng-ovr-chip{font-size:9px;padding:3px 4px;border-radius:6px}
+.ng-rank-medals{max-height:53px;overflow:auto}
+.ng-royal{border-color:#ffda74!important;box-shadow:0 0 13px #d4a63970!important;animation:ngRoyalGlow 2.8s ease-in-out infinite alternate}
+.ng-royal .ng-avatar{border:2px solid #ffe081;box-shadow:0 0 12px #d4a639a0}
+@keyframes ngRoyalGlow{from{box-shadow:0 0 4px #d4a63940}to{box-shadow:0 0 17px #d4a63999}}
+@media(prefers-reduced-motion:reduce){.ng-royal{animation:none}}
