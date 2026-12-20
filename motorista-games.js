@@ -22,17 +22,34 @@
  const close=button("×","ng-close",()=>stop());close.setAttribute("aria-label","Fechar jogos");
  header.append(brand,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
- const body=el("div","ng-body");pane.append(header,notice,body);overlay.append(pane);document.body.append(overlay);
- let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null;
+ const body=el("div","ng-body");pane.append(header,notice,body);
+ const rankLayer=el("div","ng-rank-layer");rankLayer.hidden=true;
+ const rankPanel=el("section","ng-panel ng-rank-popup");rankPanel.setAttribute("role","dialog");rankPanel.setAttribute("aria-modal","true");rankPanel.setAttribute("aria-label","Ranking Nerocar Games");
+ const rankHeader=el("header","ng-header ng-rank-popup-header");
+ const rankTitle=el("div","ng-brand");rankTitle.append(el("span","ng-brand-small","NEROCAR GAMES"),el("h2","","🏆 Ranking"));
+ const rankClose=button("×","ng-close ng-rank-close",()=>closeRanking());rankClose.setAttribute("aria-label","Fechar ranking");
+ rankHeader.append(rankTitle,rankClose);
+ const rankBody=el("div","ng-body ng-rank-popup-body");rankPanel.append(rankHeader,rankBody);rankLayer.append(rankPanel);
+ overlay.append(pane,rankLayer);document.body.append(overlay);
+ let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null;
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function portrait(p,size=""){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return v;}
  function status(){shortcut.disabled=!allowed();if(!allowed()&&opened)stop("Partida pausada para priorizar a corrida.");}
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
+ function displayRanking(visible){
+  rankVisible=!!visible;rankLayer.hidden=!rankVisible;
+  if(rankVisible)rankClose.focus();
+  pane.inert=rankVisible;pane.setAttribute("aria-hidden",String(rankVisible));
+ }
+ function closeRanking(){
+  if(!rankVisible)return;
+  displayRanking(false);draw(true);rankTab?.focus();
+ }
  function stop(reason=""){
   if(!opened&&!joined)return;
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;
-  clearInterval(timer);timer=null;overlay.hidden=true;body.replaceChildren();showMessage("");
+  clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
   if(wasJoined)Promise.resolve(db.rpc("nerocar_games",{p_action:"leave"})).catch(()=>{});
  }
@@ -41,17 +58,18 @@
  window.nrGamesStop=stop;
  function open(){
   if(!allowed())return;
-  opened=true;joined=false;data=null;ranking=null;resignConfirm=false;view="room";lastDraw="";
+  opened=true;joined=false;data=null;ranking=null;resignConfirm=false;view="room";lastDraw="";rankOffered=false;rankTab=null;displayRanking(false);rankBody.scrollTop=0;
   overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage("");draw(true);close.focus();
  }
  shortcut.addEventListener("click",open);
  overlay.addEventListener("click",e=>{if(e.target===overlay)stop();});
- document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();stop();shortcut.focus();}});
+ rankLayer.addEventListener("click",e=>{if(e.target===rankLayer)closeRanking();});
+ document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();if(rankVisible)closeRanking();else{stop();shortcut.focus();}}});
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&opened)stop();});
  function start(){
   if(!allowed())return;
   joined=true;showMessage("Conectando à sala…");draw(true);void request("state");
-  timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(view==="rank"&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
+  timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
  }
  async function request(action,params={},silent=false){
   if(!joined||!allowed())return;
@@ -67,13 +85,18 @@
     showMessage(r?.message||"Não foi possível concluir.",true);return;
    }
    const m=r.match;
-   if(m&&["invited","playing"].includes(m.status)&&(m.id!==currentMatch||(data?.match?.status==="invited"&&m.status==="playing"))){view="match";resignConfirm=false;}
-   if(m?.status==="finished"&&data?.match?.status==="playing"){view="match";resignConfirm=false;}
+   if(m&&["invited","playing"].includes(m.status)&&(m.id!==currentMatch||(data?.match?.status==="invited"&&m.status==="playing"))){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(m?.status==="finished"&&data?.match?.status==="playing"){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
    if(m?.id!==currentMatch)resignConfirm=false;
    currentMatch=m?.id||"";
    data=r;
    if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
    if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[]};lastRankAt=Date.now();}
+   // Offer the ranking once after entering the actual room, not during identification or a match.
+   if(!rankOffered&&view==="room"&&data.me&&(!("nickname" in data.me)||data.me.nickname)){
+    rankOffered=true;rankBody.scrollTop=0;displayRanking(true);
+    if(!r.weekly&&!pending)pending={action:"ranking",params:{}};
+   }
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
   }catch(e){
    if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);}
@@ -81,7 +104,11 @@
    if(token===epoch&&joined){inFlight=false;waiting=false;draw();if(pending){const next=pending;pending=null;void request(next.action,next.params);}}
   }
  }
- function setView(v){view=v;resignConfirm=false;showMessage("");draw(true);if(v==="rank")void request("ranking");}
+ function setView(v){
+  if(v==="rank"){rankOffered=true;rankBody.scrollTop=0;displayRanking(true);draw(true);void request("ranking");return;}
+  if(rankVisible)displayRanking(false);
+  view=v;resignConfirm=false;showMessage("");draw(true);
+ }
  function playerTile(p,mark,active){
   const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
   const b=el("div","ng-player-copy");b.append(el("strong","",p?.name||"Motorista"),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));n.append(b);return n;
@@ -313,49 +340,49 @@
   for(const [key,label] of [["weekly","Semanal"],["monthly","Mensal"],["overall","Geral"]]){
    const b=button(label,rankMode===key?"ng-tab ng-active":"ng-tab",()=>{rankMode=key;draw(true);});mode.append(b);
   }
-  body.append(mode,el("p","ng-muted","Vitória 3 pts · Empate 1 pt · Derrota 0 pt"));
-  if(!ranking){body.append(el("div","ng-empty",waiting?"Carregando ranking…":"Ranking indisponível."));body.append(button("Atualizar","ng-secondary",()=>request("ranking")));return;}
+  rankBody.append(mode,el("p","ng-muted","Vitória 3 pts · Empate 1 pt · Derrota 0 pt"));
+  if(!ranking){rankBody.append(el("div","ng-empty",(waiting||inFlight||pending?.action==="ranking")?"Carregando ranking…":"Ranking indisponível."));rankBody.append(button("Atualizar","ng-secondary",()=>request("ranking")));return;}
   const all=ranking.overall.find(p=>p.id===data.me.id);
   const book={...(ranking.my_medals||all?.medals||{}),...(data.my_progress||{})};
-  body.append(renderProgress(book));
   const rows=ranking[rankMode]||[];
   const mine=rows.find(p=>p.id===data.me.id);
-  if(mine){const stats=el("div","ng-stats");for(const [n,t] of [[mine.wins,"Vitórias"],[mine.draws,"Empates"],[mine.losses,"Derrotas"]]){const s=el("div","");s.append(el("strong","",String(n)),el("span","",t));stats.append(s);}body.append(stats);}
-  body.append(heading(rankMode==="weekly"?"Ranking desta semana":rankMode==="monthly"?"Ranking do mês "+ranking.month_label:"Ranking geral",""));
-  if(!rows.length)body.append(el("div","ng-empty","Nenhuma partida pontuada neste período. O ranking começa na 31ª partida de cada jogador."));
+  if(mine){const stats=el("div","ng-stats");for(const [n,t] of [[mine.wins,"Vitórias"],[mine.draws,"Empates"],[mine.losses,"Derrotas"]]){const s=el("div","");s.append(el("strong","",String(n)),el("span","",t));stats.append(s);}rankBody.append(stats);}
+  rankBody.append(heading(rankMode==="weekly"?"Ranking desta semana":rankMode==="monthly"?"Ranking do mês "+ranking.month_label:"Ranking geral",""));
+  if(!rows.length)rankBody.append(el("div","ng-empty","Nenhuma partida pontuada neste período. O ranking começa na 31ª partida de cada jogador."));
   for(const p of rows){
    const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":"")+(p.medals?.level==="nerocar"?" ng-royal":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
-   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);body.append(r);
+   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);rankBody.append(r);
   }
+  rankBody.append(renderProgress(book));
   const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
-  body.append(heading("Minhas medalhas",""));
+  rankBody.append(heading("Minhas medalhas",""));
   const streak=el("div","ng-streak");
   for(const [value,label] of [[current,"Invicto agora"],[best,"Recorde invicto"],[titles,"Títulos mensais"]]){
    const stat=el("div");stat.append(el("strong","",String(value)),el("span","",label));streak.append(stat);
-  }body.append(streak);
+  }rankBody.append(streak);
   const medals=el("div","ng-medals");
   for(const [icon,label,done,detail] of medalItems(book)){
    const medal=el("div","ng-medal"+(done?" ng-medal-earned":""));
    medal.append(el("span","ng-medal-icon",icon),el("strong","",label),el("small","",detail),el("span","ng-medal-state",done?"Conquistada":"A conquistar"));medals.append(medal);
   }
-  body.append(medals,el("p","ng-muted","Vitórias e empates mantêm sua sequência. Uma derrota reinicia a sequência atual, mas você mantém as medalhas conquistadas."),el("p","ng-muted","Campeão mensal: mais pontos, depois mais vitórias e menos derrotas. Empate nesses critérios divide o título. Medalha concedida ao fim do mês (horário de Brasília)."));
-  body.append(heading("Conquistas",""));
+  rankBody.append(medals,el("p","ng-muted","Vitórias e empates mantêm sua sequência. Uma derrota reinicia a sequência atual, mas você mantém as medalhas conquistadas."),el("p","ng-muted","Campeão mensal: mais pontos, depois mais vitórias e menos derrotas. Empate nesses critérios divide o título. Medalha concedida ao fim do mês (horário de Brasília)."));
+  rankBody.append(heading("Conquistas",""));
   const trophies=el("div","ng-achievements");
   for(const [icon,label,done] of [["🏅","1 vitória",int(book.wins)>=1],["🏆","5 vitórias",int(book.wins)>=5],["👑","10 vitórias",int(book.wins)>=10]]){
    const badge=el("div","ng-achievement"+(done?" ng-unlocked":""));badge.append(el("span","",icon),el("strong","",label),el("small","",done?"Conquistada":"Bloqueada"));trophies.append(badge);
-  }body.append(trophies);
-  body.append(el("p","ng-muted","OVR mensal e geral: pontos de desempenho (3/1/0), divididos pela pontuação máxima das partidas, de 0 a 100. O mínimo de 10 partidas é usado no cálculo. As 30 primeiras não contam para o ranking."));
-  body.append(heading("Últimas partidas",""));
-  if(!ranking.history.length)body.append(el("p","ng-muted","Sem partidas concluídas."));
+  }rankBody.append(trophies);
+  rankBody.append(el("p","ng-muted","OVR mensal e geral: pontos de desempenho (3/1/0), divididos pela pontuação máxima das partidas, de 0 a 100. O mínimo de 10 partidas é usado no cálculo. As 30 primeiras não contam para o ranking."));
+  rankBody.append(heading("Últimas partidas",""));
+  if(!ranking.history.length)rankBody.append(el("p","ng-muted","Sem partidas concluídas."));
   for(const h of ranking.history){
-   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(el("strong","",h.other?.name||"Motorista"),el("span","ng-muted",new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));body.append(r);
+   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(el("strong","",h.other?.name||"Motorista"),el("span","ng-muted",new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));rankBody.append(r);
   }
-  body.append(button("Atualizar ranking","ng-secondary",()=>request("ranking")));
+  rankBody.append(button("Atualizar ranking","ng-secondary",()=>request("ranking")));
  }
  function draw(force=false){
   if(!opened)return;
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
-  const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm]);
+  const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible]);
   if(!force&&key===lastDraw)return;lastDraw=key;
   const scroll=body.scrollTop;body.replaceChildren();
   if(!joined){
@@ -371,12 +398,20 @@
   const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs");
   for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"]]){
-   const b=button(label,"ng-tab"+(view===key?" ng-active":""),()=>setView(key));b.setAttribute("aria-pressed",String(view===key));tabs.append(b);
+   const active=rankVisible?key==="rank":view===key;
+   const b=button(label,"ng-tab"+(active?" ng-active":""),()=>setView(key));b.setAttribute("aria-pressed",String(active));
+   if(key==="rank"){rankTab=b;b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-expanded",String(rankVisible));}
+   tabs.append(b);
   }
   body.append(tabs);
-  if(view==="room")renderLobby();else if(view==="match")renderMatch();else if(view==="avatar")renderAvatar();else renderRank();
+  if(view==="room")renderLobby();else if(view==="match")renderMatch();else if(view==="avatar")renderAvatar();
   if(waiting)for(const b of body.querySelectorAll("button:not(.ng-tab)"))b.disabled=true;
   body.scrollTop=scroll;
+  if(rankVisible){
+   const rankScroll=rankBody.scrollTop;rankBody.replaceChildren();renderRank();
+   if(waiting)for(const b of rankBody.querySelectorAll("button:not(.ng-tab)"))b.disabled=true;
+   rankBody.scrollTop=rankScroll;
+  }
  }
  // Compatível com sessão restaurada antes do carregamento deste arquivo.
  configure(window.nrGamesEligible===true);
