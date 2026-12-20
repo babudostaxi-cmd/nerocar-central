@@ -657,7 +657,11 @@ body.nr-cadastro-aberto{overflow:hidden}
 </details>
 <details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
-  <p class="small">Vai viajar para outra cidade? Publique seu destino, a data e o horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
+  <p class="small">Vai viajar para outra cidade? Publique sua origem, destino, data e horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
+  <label for="origemCompartilha" class="small">Origem da viagem</label>
+  <select id="origemCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px" aria-label="Origem da viagem">
+    <option>Abadia de Goiás</option><option>Aragoiânia</option><option>Aparecida de Goiânia</option><option>Bela Vista de Goiás</option><option>Bonfinópolis</option><option>Brazabrantes</option><option>Caldazinha</option><option>Caturaí</option><option>Goianápolis</option><option>Goianira</option><option>Goiânia</option><option>Guapó</option><option>Hidrolândia</option><option>Inhumas</option><option selected>Nerópolis</option><option>Nova Veneza</option><option>Santa Bárbara de Goiás</option><option>Santo Antônio de Goiás</option><option>Senador Canedo</option><option>Terezópolis de Goiás</option><option>Trindade</option>
+  </select>
   <label for="destinoCompartilha" class="small">Destino da viagem</label>
   <select id="destinoCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px">
     <option value="">Selecione o município</option>
@@ -1351,12 +1355,13 @@ async function carregarConta(user){
 async function publicarViagemCompartilhada(){
   const aviso=document.getElementById("mensagemCompartilhaMotorista");
   const botao=document.getElementById("btnPublicarCompartilha");
+  const origemEl=document.getElementById("origemCompartilha");
   const destinoEl=document.getElementById("destinoCompartilha");
   const dataEl=document.getElementById("dataCompartilha");
   const horaEl=document.getElementById("horaCompartilha");
 
   // Deixa qualquer retorno visível dentro do painel e também em aviso flutuante.
-  if(!aviso || !botao || !destinoEl || !dataEl || !horaEl){
+  if(!aviso || !botao || !origemEl || !destinoEl || !dataEl || !horaEl){
     console.error("NEROCAR COMPARTILHA: campo da publicação não encontrado.");
     mostrarNotificacao("ERRO NO COMPARTILHA","Não foi possível localizar os campos da publicação.","erro");
     return;
@@ -1365,6 +1370,7 @@ async function publicarViagemCompartilhada(){
     aviso.textContent=texto;
     mostrarNotificacao(titulo,texto,tipo);
   };
+  const origem=origemEl.value;
   const destino=destinoEl.value;
   const dataSaida=dataEl.value;
   const horaSaida=horaEl.value;
@@ -1372,7 +1378,7 @@ async function publicarViagemCompartilhada(){
   if(!motoristaCompartilha){informar("CADASTRO NÃO IDENTIFICADO","Saia da conta e entre novamente para carregar seus dados.");return;}
   if(motoristaCompartilha.approved!==true){informar("CADASTRO PENDENTE","Seu cadastro precisa estar aprovado pela administração para publicar viagens.");return;}
   if(!motoristaCompartilha.phone){informar("WHATSAPP NÃO CADASTRADO","Cadastre um WhatsApp válido para receber o contato dos clientes.");return;}
-  if(!destino||!dataSaida||!horaSaida){informar("DADOS INCOMPLETOS","Selecione o destino, a data e o horário.");return;}
+  if(!origem||!destino||!dataSaida||!horaSaida){informar("DADOS INCOMPLETOS","Selecione a origem, o destino, a data e o horário.");return;}
   if(!nrCompartilhaFutura({departure_date:dataSaida,departure_time:horaSaida})){
     informar("DATA OU HORÁRIO INVÁLIDO","Escolha uma data e horário futuros.");return;
   }
@@ -1385,6 +1391,7 @@ async function publicarViagemCompartilhada(){
       driver_user_id:motoristaCompartilha.user_id,
       driver_name:motoristaCompartilha.name,
       driver_phone:motoristaCompartilha.phone.replace(/\D/g,""),
+      origin:origem,
       destination:destino,
       departure_date:dataSaida,
       departure_time:horaSaida,
@@ -1395,6 +1402,7 @@ async function publicarViagemCompartilhada(){
       throw new Error([error.message,error.details,error.hint].filter(Boolean).join(" | "));
     }
     informar("VIAGEM PUBLICADA","Sua viagem foi publicada e já pode aparecer no mural dos clientes.","sucesso");
+    origemEl.value="Nerópolis";
     destinoEl.value="";
     dataEl.value="";
     horaEl.value="";
@@ -1423,7 +1431,7 @@ function nrCompartilhaFutura(v,agora=nrCompartilhaAgora()){
 }
 function nrCompartilhaDescricao(v){
   const [ano,mes,dia]=String(v.departure_date||"").split("-");
-  return v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
+  return (v.origin||"Nerópolis")+" → "+v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
 }
 let nrCompartilhaRows=null,nrCompartilhaOwner=null,nrCompartilhaLoadSeq=0;
 function nrRenderCompartilha(){
@@ -1456,7 +1464,7 @@ async function carregarMinhasViagensCompartilha(){
   try{
     // Evita buscar o histórico antigo; a hora é conferida também no cliente.
     const {data,error}=await db.from("shared_trips")
-      .select("id,destination,departure_date,departure_time,status")
+      .select("id,origin,destination,departure_date,departure_time,status")
       .eq("driver_user_id",uid).gte("departure_date",agora.data)
       .order("departure_date",{ascending:true}).order("departure_time",{ascending:true});
     if(seq!==nrCompartilhaLoadSeq||motoristaCompartilha?.user_id!==uid)return;
