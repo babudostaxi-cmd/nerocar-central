@@ -3974,24 +3974,24 @@ function atualizarPlanejamento(){
 }
 let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
-let escolhaSeq=0, bloqueados=[];
+let escolhaSeq=0, bloqueados=[], stopMapPick=null;
 function fecharEscolha(){
- escolhaSeq++;pick=null;escolhaFundo.hidden=true;escolhaAviso.hidden=true;escolhaPainel.classList.remove('nr-escolhendo');escolhaFundo.style.display='none';escolhaAviso.style.display='none';
+ escolhaSeq++;pick=null;stopMapPick=null;escolhaFundo.hidden=true;escolhaAviso.hidden=true;escolhaPainel.classList.remove('nr-escolhendo');escolhaFundo.style.display='none';escolhaAviso.style.display='none';
  for(const el of bloqueados)el.inert=false;bloqueados=[];
 }
 function abrirEscolha(i){
- $('nrEscolhaMapaTitulo').textContent=i?'MARCAR DESTINO':'MARCAR ORIGEM';
- $('nrEscolhaMapaTexto').textContent=i?'Toque no mapa para selecionar seu destino.':'Toque no mapa para selecionar seu local de embarque.';
+ $('nrEscolhaMapaTitulo').textContent=i==='stop'?'MARCAR PARADA':i?'MARCAR DESTINO':'MARCAR ORIGEM';
+ $('nrEscolhaMapaTexto').textContent=i==='stop'?'Toque no mapa para selecionar o local da parada.':i?'Toque no mapa para selecionar seu destino.':'Toque no mapa para selecionar seu local de embarque.';
  escolhaAviso.hidden=false;escolhaFundo.hidden=false;escolhaPainel.classList.add('nr-escolhendo');escolhaFundo.style.removeProperty('display');escolhaAviso.style.removeProperty('display');
  for(let el=escolhaPainel;el&&el!==document.body;el=el.parentElement){for(const sibling of el.parentElement.children){if(sibling!==el&&sibling!==escolhaFundo&&!sibling.inert&&!['SCRIPT','STYLE','LINK'].includes(sibling.tagName)){sibling.inert=true;bloqueados.push(sibling);}}}
  escolhaPainel.scrollIntoView({block:'center',behavior:'instant'});
 }
-$('nrEscolhaMapaCancelar').onclick=()=>{fecharEscolha();info('Seleção cancelada.');};
+$('nrEscolhaMapaCancelar').onclick=()=>{const parada=pick==='stop';fecharEscolha();if(!parada)info('Seleção cancelada.');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!escolhaFundo.hidden)fecharEscolha();});
 const escolhaObserver=new MutationObserver(()=>{if(!escolhaFundo.hidden&&!escolhaPainel.getClientRects().length)fecharEscolha();});
 for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])escolhaObserver.observe($(id),{attributes:true,attributeFilter:['hidden','class','style']});
 
-async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',async e=>{if(pick===null||!e.latLng)return;const i=pick;const lat=e.latLng.lat(),lon=e.latLng.lng();fecharEscolha();const seq=escolhaSeq, busca=++searches[i], uid=usuarioAtual?.id;invalidate();let address=lat.toFixed(6)+', '+lon.toFixed(6);info('Identificando endereço...');try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço do mapa:',e);}if(seq!==escolhaSeq||busca!==searches[i]||uid!==usuarioAtual?.id||$('conteudoSolicitacao').hidden)return;select(i,{lat,lon,address});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
+async function initMap(){if(map)return map;if(!mapPromise)mapPromise=nrMapCreate('rotaMapa',[-16.406,-49.222],13).then(m=>{map=m;map.addListener('click',async e=>{if(pick===null||!e.latLng)return;const i=pick;const lat=e.latLng.lat(),lon=e.latLng.lng();if(i==='stop'){await escolherParadaMapa(lat,lon);return;}fecharEscolha();const seq=escolhaSeq, busca=++searches[i], uid=usuarioAtual?.id;invalidate();let address=lat.toFixed(6)+', '+lon.toFixed(6);info('Identificando endereço...');try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço do mapa:',e);}if(seq!==escolhaSeq||busca!==searches[i]||uid!==usuarioAtual?.id||$('conteudoSolicitacao').hidden)return;select(i,{lat,lon,address});});return map;}).catch(e=>{mapPromise=null;info(e.message);return null;});return mapPromise;}
 function select(i,p){
  searches[i]++;clearTimeout(timers[i]);invalidate();fields[i].value=p.address;points[i]={...p,address:fields[i].value};lists[i].style.display='none';
  if(pick===i)fecharEscolha();
@@ -4043,13 +4043,45 @@ let sessions=[null,null];
 window.nrMarcar=async i=>{fecharEscolha();if(i===0)window.nrCancelarGPS();document.activeElement?.blur();searches[i]++;clearTimeout(timers[i]);lists[i].style.display='none';pick=i;const seq=escolhaSeq;abrirEscolha(i);const m=await initMap();if(seq!==escolhaSeq)return;if(!m){fecharEscolha();return;}info('Toque no mapa para marcar '+(i?'o destino':'a origem')+'.');};
 const stopDialog=document.createElement('dialog');
 stopDialog.id='nrParadaDialog';stopDialog.setAttribute('aria-labelledby','nrParadaTitulo');
-stopDialog.style.cssText='width:min(92vw,440px);max-height:82vh;overflow:auto;background:#171717;color:#f5f2eb;border:1px solid #665337;border-radius:18px;padding:18px';
-stopDialog.innerHTML='<div class="nr-dest-head"><h2 id="nrParadaTitulo">Adicionar parada</h2><button type="button" id="nrParadaFechar" aria-label="Fechar">✕</button></div><input id="nrParadaBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o endereço da parada"><p id="nrParadaStatus" role="status"></p><div id="nrParadaResultados"></div>';
+
+stopDialog.innerHTML='<div class="nr-dest-head"><h2 id="nrParadaTitulo">Adicionar parada</h2><button type="button" id="nrParadaFechar" aria-label="Fechar">✕</button></div><input id="nrParadaBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o endereço da parada"><div class="nr-stop-actions"><button type="button" id="nrParadaMapa">📍 Selecionar no mapa</button><button type="button" id="nrParadaFavoritos" aria-expanded="false" aria-controls="nrParadaFavLista">★ Favoritos</button></div><div id="nrParadaFavLista" hidden></div><p id="nrParadaStatus" role="status"></p><div id="nrParadaResultados"></div>';
 document.body.append(stopDialog);
 let stopSeq=0, stopTimer=null, stopSession=null, editStop=-1;
-function closeStop(){stopSeq++;clearTimeout(stopTimer);stopSession=null;if(stopDialog.open)stopDialog.close();}
+function limparParadaFavoritos(){$('nrParadaFavLista').hidden=true;$('nrParadaFavLista').replaceChildren();$('nrParadaFavoritos').setAttribute('aria-expanded','false');}
+function closeStop(){stopSeq++;clearTimeout(stopTimer);stopSession=null;limparParadaFavoritos();$('nrParadaBusca').blur();if(stopDialog.open)stopDialog.close();}
+function paradaVisivel(){return !!usuarioAtual?.id&&!!points[1]&&points[1].address===fields[1].value&&!$('conteudoSolicitacao').hidden&&!!$('nrAddParada').getClientRects().length;}
+function salvarParada(p,i){
+ if(!paradaVisivel()||!p?.address||!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)return false;
+ const stop={address:p.address,lat:p.lat,lon:p.lon};
+ if(i>=0){if(i>=stops.length)return false;stops[i]=stop;}
+ else{if(stops.length>=3)return false;stops.push(stop);}
+ closeStop();changedStops();return true;
+}
+async function abrirParadaMapa(){
+ if(!stopDialog.open||!paradaVisivel())return;
+ const i=editStop;
+ if(i>=stops.length||(i<0&&stops.length>=3))return;
+ closeStop();fecharEscolha();
+ const ctx={i,uid:usuarioAtual.id,destino:points[1],original:i>=0?stops[i]:null,seq:stopSeq,busy:false};
+ stopMapPick=ctx;pick='stop';abrirEscolha('stop');
+ const m=await initMap();
+ if(stopMapPick!==ctx)return;
+ if(!m){fecharEscolha();openStop(i);$('nrParadaStatus').textContent='Não foi possível abrir o mapa. Tente novamente.';return;}
+ if(ctx.original){m.setCenter(nrLL([ctx.original.lat,ctx.original.lon]));m.setZoom(16);}
+}
+async function escolherParadaMapa(lat,lon){
+ const ctx=stopMapPick;
+ if(!ctx||ctx.busy)return;
+ ctx.busy=true;$('nrEscolhaMapaTexto').textContent='Identificando o endereço da parada…';
+ let address=lat.toFixed(6)+', '+lon.toFixed(6);
+ try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){console.warn('Endereço da parada:',e);}
+ if(stopMapPick!==ctx)return;
+ const valido=paradaVisivel()&&ctx.uid===usuarioAtual?.id&&ctx.destino===points[1]&&ctx.seq===stopSeq&&(ctx.i<0?stops.length<3:stops[ctx.i]===ctx.original);
+ fecharEscolha();
+ if(valido)salvarParada({address,lat,lon},ctx.i);
+}
 function refreshStopMarkers(){for(const m of stopMarkers)m.setMap(null);stopMarkers=[];if(!map)return;stops.forEach((p,i)=>stopMarkers.push(nrMarker(map,[p.lat,p.lon],String(i+1))));}
-function changedStops(){invalidate();renderStops();refreshStopMarkers();if(ready())window.nrCalcular();}
+function changedStops(){stopSeq++;invalidate();renderStops();refreshStopMarkers();if(ready())window.nrCalcular();}
 function renderStops(){
  const list=$('nrParadasLista');list.replaceChildren();
  stops.forEach((p,i)=>{const item=document.createElement('div');item.style.cssText='padding:8px 0;border-bottom:1px solid #363636;font-size:13px';
@@ -4062,13 +4094,13 @@ function renderStops(){
   addBtn('Remover',()=>{stops.splice(i,1);changedStops();});item.append(buttons);list.append(item);
  });$('nrAddParada').disabled=stops.length>=3;
 }
-function openStop(i=-1){if(!points[1]||points[1].address!==fields[1].value||$('conteudoSolicitacao').hidden)return;if(i<0&&stops.length>=3)return;editStop=i;$('nrParadaBusca').value=i<0?'':stops[i].address;$('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';stopDialog.showModal();$('nrParadaBusca').focus();}
-$('nrAddParada').onclick=()=>openStop();$('nrParadaFechar').onclick=closeStop;stopDialog.addEventListener('cancel',e=>{e.preventDefault();closeStop();});
-$('nrParadaBusca').addEventListener('input',()=>{clearTimeout(stopTimer);const seq=++stopSeq,q=$('nrParadaBusca').value.trim(),msg=$('nrParadaStatus'),list=$('nrParadaResultados');list.replaceChildren();if(q.length<3){msg.textContent='Digite pelo menos 3 caracteres.';return;}msg.textContent='Buscando…';stopTimer=setTimeout(async()=>{try{
+function openStop(i=-1){if(stopDialog.open||!paradaVisivel()||i>=stops.length||(i<0&&stops.length>=3))return;stopSeq++;editStop=i;limparParadaFavoritos();$('nrParadaTitulo').textContent=i<0?'Adicionar parada':'Editar parada';$('nrParadaBusca').value=i<0?'':stops[i].address;$('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';stopDialog.showModal();$('nrParadaBusca').focus();}
+$('nrAddParada').onclick=()=>openStop();$('nrParadaFechar').onclick=closeStop;$('nrParadaMapa').onclick=abrirParadaMapa;stopDialog.addEventListener('cancel',e=>{e.preventDefault();closeStop();});
+$('nrParadaBusca').addEventListener('input',()=>{limparParadaFavoritos();clearTimeout(stopTimer);const seq=++stopSeq,q=$('nrParadaBusca').value.trim(),msg=$('nrParadaStatus'),list=$('nrParadaResultados');list.replaceChildren();if(q.length<3){msg.textContent='Digite pelo menos 3 caracteres.';return;}msg.textContent='Buscando…';stopTimer=setTimeout(async()=>{try{
  await nrGoogle();const {AutocompleteSuggestion,AutocompleteSessionToken}=await google.maps.importLibrary('places');if(seq!==stopSeq)return;stopSession??=new AutocompleteSessionToken();const bias=points[0]?{lat:points[0].lat,lng:points[0].lon}:{lat:-16.406,lng:-49.222};
  const {suggestions}=await AutocompleteSuggestion.fetchAutocompleteSuggestions({input:q,includedRegionCodes:['br'],language:'pt-BR',region:'br',locationBias:{center:bias,radius:30000},sessionToken:stopSession});
  if(seq!==stopSeq)return;
- for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const b=document.createElement('button');b.type='button';b.textContent=pred.text.toString();b.style.cssText='padding:10px;margin:5px 0;background:#292929;color:#fff;text-align:left;font-size:13px';b.onclick=async()=>{const choose=++stopSeq;list.replaceChildren();try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(choose!==stopSeq||!stopDialog.open||!place.location)return;const stop={address:pred.text.toString(),lat:place.location.lat(),lon:place.location.lng()};if(editStop>=0)stops[editStop]=stop;else if(stops.length<3)stops.push(stop);closeStop();changedStops();}catch(e){if(choose===stopSeq)msg.textContent='Não foi possível localizar o endereço.';}};list.append(b);}
+ for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const b=document.createElement('button');b.type='button';b.textContent=pred.text.toString();b.style.cssText='padding:10px;margin:5px 0;background:#292929;color:#fff;text-align:left;font-size:13px';b.onclick=async()=>{const choose=++stopSeq;list.replaceChildren();try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(choose!==stopSeq||!stopDialog.open||!place.location)return;salvarParada({address:pred.text.toString(),lat:place.location.lat(),lon:place.location.lng()},editStop);}catch(e){if(choose===stopSeq)msg.textContent='Não foi possível localizar o endereço.';}};list.append(b);}
  msg.textContent=list.childElementCount?'Selecione o endereço • Google Maps':'Nenhum endereço encontrado.';
  }catch(e){if(seq===stopSeq)msg.textContent='Não foi possível buscar endereços.';}},450);});
 window.nrCalcular=async()=>{if(!ready()){info('Escolha o destino e confirme seu local de embarque.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');if(stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
@@ -4155,6 +4187,25 @@ favDialog.addEventListener('close',()=>{favPending=null;$('nrFavNome').value='';
 $('nrFavAbrir').onclick=()=>{if(!favAtivo())return;favUid=usuarioAtual.id;favRender();if(!favDialog.open)favDialog.showModal();};
 $('nrFavFechar').onclick=()=>favDialog.close();
 $('nrFavSalvar').onclick=favSave;
+// Favoritos da parada: reutiliza os endereços da conta, sem mudar origem ou destino.
+$('nrParadaFavoritos').onclick=()=>{
+ if(!stopDialog.open||!paradaVisivel()||!favAtivo())return;
+ const list=$('nrParadaFavLista');
+ if(!list.hidden){limparParadaFavoritos();const busca=$('nrParadaBusca');if(busca.value.trim().length>=3)busca.dispatchEvent(new Event('input'));else $('nrParadaStatus').textContent='Digite pelo menos 3 caracteres.';return;}
+ stopSeq++;clearTimeout(stopTimer);stopSession=null;
+ $('nrParadaResultados').replaceChildren();$('nrParadaStatus').textContent='';
+ $('nrParadaBusca').blur();list.replaceChildren();list.hidden=false;
+ $('nrParadaFavoritos').setAttribute('aria-expanded','true');
+ const uid=usuarioAtual.id,seq=stopSeq,saved=favRead();
+ if(!saved.length){const p=document.createElement('p');p.textContent='Nenhum endereço favorito salvo neste aparelho.';list.append(p);return;}
+ saved.forEach(x=>{
+  const b=document.createElement('button');b.type='button';b.className='nr-fav-use';
+  const name=document.createElement('strong');name.textContent=x.nome;
+  const address=document.createElement('small');address.textContent=x.address;b.append(name,address);
+  b.onclick=()=>{if(stopDialog.open&&favAtivo()&&usuarioAtual.id===uid&&seq===stopSeq)salvarParada(x,editStop);};
+  list.append(b);
+ });
+};
 // Seleção de favoritos diretamente nas duas janelas de endereço.
 [origemDialog,destinoDialog].forEach((dialog,i)=>{
  const prefix=i?'nrDestino':'nrOrigem', list=$(prefix+'FavLista');
@@ -4398,6 +4449,20 @@ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=t
 #telaSolicitacao #mensagemInicial{padding:5px 0;font-size:11px;margin:4px 0}
 </style>
 <style>
+#nrParadaDialog{box-sizing:border-box;width:min(92vw,440px);max-height:82vh;max-height:82dvh;overflow:auto;background:#171717;color:#f5f2eb;border:1px solid #665337;border-radius:20px;padding:18px;font-family:inherit;color-scheme:dark}
+#nrParadaDialog::backdrop{background:#000b}
+#nrParadaDialog .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+#nrParadaDialog h2{font-size:21px;margin:0}
+#nrParadaDialog #nrParadaFechar{flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:8px;background:#232323;color:#ddb457;border:1px solid #665337;border-radius:12px}
+#nrParadaDialog #nrParadaBusca{box-sizing:border-box;width:100%;min-height:48px;margin:0;padding:12px;background:#232323;color:#f5f2eb;border:1px solid #665337}
+#nrParadaDialog .nr-stop-actions{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;margin:12px 0}
+#nrParadaDialog .nr-stop-actions button{min-height:44px;margin:0;padding:9px 6px;line-height:1.25;font-size:13px;font-weight:700;white-space:normal;background:#232323;color:#ddb457;border:1px solid #665337;border-radius:12px}
+#nrParadaDialog #nrParadaFavoritos[aria-expanded="true"]{background:#30281b;border-color:#ddb457}
+#nrParadaDialog [hidden]{display:none!important}
+#nrParadaDialog #nrParadaFavLista{max-height:35vh;overflow:auto}
+#nrParadaDialog .nr-fav-use{display:block;width:100%;text-align:left;margin:5px 0;padding:12px;white-space:normal;background:#292929;color:#ddb457;border:1px solid #41403a;border-radius:12px}
+#nrParadaDialog #nrParadaStatus,#nrParadaDialog #nrParadaFavLista p{font-size:13px;color:#bdb9b0;margin:10px 0}
+#nrParadaDialog #nrParadaStatus:empty{display:none}
 #nrDestinoFlutuante{box-sizing:border-box;position:fixed;inset:0 0 auto;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:90dvh;overflow:auto;background:#101010;color:#f5f2eb;border:1px solid #41403a;border-radius:0 0 22px 22px;padding:16px;font-family:inherit;color-scheme:dark}
 #nrDestinoFlutuante::backdrop{background:#000b}
 #nrDestinoFlutuante .nr-dest-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
