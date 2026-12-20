@@ -618,6 +618,7 @@ body.nr-cadastro-aberto{overflow:hidden}
   </button>
   <button type="button" id="nrAtalhoTaxa" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true" style="font-size:18px">R$</span><span class="nr-atalho-nome">Taxa semanal</span></button>
   <button type="button" id="nrAtalhoIndicar" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true">🎁</span><span class="nr-atalho-nome">Indicar</span></button>
+  <button type="button" id="nrGamesAtalho" class="secondary nr-atalho" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true">🎮</span><span class="nr-atalho-nome">Games</span></button>
 </div>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -1299,6 +1300,8 @@ async function entrar(){
 ========================================= */
 
 function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
+  window.nrGamesEligible=data.approved===true&&data.active===true&&data.rejected===false;
+  window.nrGamesConfigure?.(window.nrGamesEligible);
   document.getElementById("nrMovimento").hidden=!(data.approved===true&&data.active===true&&data.rejected!==true);
   document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=!(data.approved===true&&data.rejected!==true);
   document.getElementById("nrAtalhoGanhos").hidden=!(data.approved===true && data.active===true && data.rejected!==true);
@@ -1311,6 +1314,8 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
 }
 
 async function carregarConta(user){
+  window.nrGamesEligible=false;
+  window.nrGamesConfigure?.(false);
   document.getElementById("nrMovimento").hidden=true;
   document.getElementById("nrAtalhoTaxa").hidden=document.getElementById("nrAtalhoIndicar").hidden=true;
   document.getElementById("nrAtalhoGanhos").hidden=true;
@@ -1574,10 +1579,12 @@ async function atualizarStatus(){
   if(consulta!==nrConsultaStatus)return;
   if(error){
     console.warn("Consulta de situação:",error);
+    window.nrGamesStop?.();
     exp.textContent="Não foi possível atualizar agora. Verifique sua conexão e tente novamente.";
     return;
   }
   nrEstadoFila=data;
+  window.nrGamesStatus?.();
   entrar.classList.add("hidden");
   sair.classList.add("hidden");
   status.className="status yellow";
@@ -1820,6 +1827,7 @@ function nrRenderParadasBonus(c){
 }
 
 function mostrarCorrida(c){
+  window.nrGamesStop?.();
   // O servidor envia também uma descrição compatível com APKs que ainda usam
   // a página antiga. Na página atual, o destino fica separado das paradas.
   if(Array.isArray(c.paradas)&&c.paradas.length&&c.destination_final_address!=null)c={...c,destination_address:c.destination_final_address};
@@ -2797,6 +2805,8 @@ function iniciarVerificacao(){
 ========================================= */
 
 async function sairConta(){
+  window.nrGamesEligible=false;
+  window.nrGamesConfigure?.(false);
   if(verificacaoTimer)clearInterval(verificacaoTimer);
   if(chatTimer)clearInterval(chatTimer);
   if(filaTimer)clearInterval(filaTimer);
@@ -3121,7 +3131,7 @@ function nrPrepararGrupo(a,status){if(!a)return;a.target='_self';a.addEventListe
 nrPrepararGrupo(el('nrRepGrupo'),t=>el('nrRepAcaoEstado').textContent=t);nrPrepararGrupo(el('nrConectaGrupo'),t=>result.textContent=t);
 function groupUrl(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='chat.whatsapp.com'?u.href:'';}catch(e){return '';}}
 el('nrRepGrupo').addEventListener('click',e=>{if(!incoming||incoming.status!=='accepted'||!groupUrl(incoming.whatsapp_url)){e.preventDefault();el('nrRepAcaoEstado').textContent='Link do grupo indisponível.';}});
-function showIncoming(r,server){const old=incoming?.id+':'+incoming?.status;incoming=r||null;incomingOwner=owner;clockBase=Date.parse(server);clockAt=performance.now();if(!r){nrRepStopMedia();panel.classList.add('hidden');return;}const accepted=r.status==='accepted';if(accepted)nrRepStopMedia();const changed=old!==r.id+':'+r.status;el('nrRepTitulo').textContent=accepted?(r.deu_certo_em?'CORRIDA CONFIRMADA':'REPASSE ACEITO'):'NOVA CORRIDA DE REPASSE';el('nrRepDados').textContent='Remetente: '+r.remetente_nome+'\nEndereço: '+(r.tipo_endereco==='manual'?[r.setor,r.rua,r.referencia].filter(Boolean).join(' - '):'Aguardando endereço via WhatsApp')+'\nValor: R$ '+Number(r.valor_original).toFixed(2).replace('.',',');for(const id of ['nrRepRecusar','nrRepRelogio'])el(id).classList.toggle('hidden',accepted);el('nrRepWhats').classList.toggle('hidden',!accepted);el('nrRepFinalBox').classList.toggle('hidden',!accepted);if(accepted&&changed)el('nrRepFinalValor').value=Number(r.valor_original).toFixed(2).replace('.',',');if(accepted){el('nrRepGrupo').href=groupUrl(r.whatsapp_url)||'#';if(changed)el('nrRepMensagem').value='🚘 NEROCAR - REPASSE ACEITO\n'+el('nrRepDados').textContent+'\nMotorista: '+r.motorista_nome+'\nSolicito confirmação e detalhes do embarque.\nCódigo: '+r.id;}if(changed){lastSound=-5000;el('nrRepAcaoEstado').textContent='';if(!accepted)mostrarNotificacao('NOVO REPASSE','Confira os dados e responda dentro do prazo.');}tickIncoming();}
+function showIncoming(r,server){if(r)window.nrGamesStop?.();const old=incoming?.id+':'+incoming?.status;incoming=r||null;incomingOwner=owner;clockBase=Date.parse(server);clockAt=performance.now();if(!r){nrRepStopMedia();panel.classList.add('hidden');return;}const accepted=r.status==='accepted';if(accepted)nrRepStopMedia();const changed=old!==r.id+':'+r.status;el('nrRepTitulo').textContent=accepted?(r.deu_certo_em?'CORRIDA CONFIRMADA':'REPASSE ACEITO'):'NOVA CORRIDA DE REPASSE';el('nrRepDados').textContent='Remetente: '+r.remetente_nome+'\nEndereço: '+(r.tipo_endereco==='manual'?[r.setor,r.rua,r.referencia].filter(Boolean).join(' - '):'Aguardando endereço via WhatsApp')+'\nValor: R$ '+Number(r.valor_original).toFixed(2).replace('.',',');for(const id of ['nrRepRecusar','nrRepRelogio'])el(id).classList.toggle('hidden',accepted);el('nrRepWhats').classList.toggle('hidden',!accepted);el('nrRepFinalBox').classList.toggle('hidden',!accepted);if(accepted&&changed)el('nrRepFinalValor').value=Number(r.valor_original).toFixed(2).replace('.',',');if(accepted){el('nrRepGrupo').href=groupUrl(r.whatsapp_url)||'#';if(changed)el('nrRepMensagem').value='🚘 NEROCAR - REPASSE ACEITO\n'+el('nrRepDados').textContent+'\nMotorista: '+r.motorista_nome+'\nSolicito confirmação e detalhes do embarque.\nCódigo: '+r.id;}if(changed){lastSound=-5000;el('nrRepAcaoEstado').textContent='';if(!accepted)mostrarNotificacao('NOVO REPASSE','Confira os dados e responda dentro do prazo.');}tickIncoming();}
 function tickIncoming(){if(!incoming||incomingOwner!==owner||el('conta').classList.contains('hidden')||el('nrRepasseArea').classList.contains('hidden')||(document.body.classList.contains('modo-corrida')&&corridaAtual&&['pending','accepted'].includes(corridaAtual.status))){nrRepStopMedia();panel.classList.add('hidden');return;}panel.classList.remove('hidden');const n=remaining();el('nrRepSegundos').textContent='00:'+String(n).padStart(2,'0');const pendingRide=incoming.status==='pending';el('nrRepAceitar').textContent=pendingRide?'ACEITAR REPASSE':'FINALIZAR REPASSE';el('nrRepAceitar').disabled=actionBusy||(pendingRide?n<=0:incoming.status!=='accepted');el('nrRepRecusar').disabled=actionBusy||!pendingRide||n<=0;el('nrRepFinalValor').disabled=actionBusy;const confirmed=!!incoming.deu_certo_em;el('nrRepDeuCerto').classList.toggle('hidden',pendingRide||confirmed);el('nrRepDeuCerto').disabled=actionBusy;el('nrRepConfirmada').classList.toggle('hidden',pendingRide||!confirmed);el('nrRepCancelarRecebido').classList.toggle('hidden',pendingRide);el('nrRepCancelarRecebido').disabled=actionBusy||cancelBusy;if(pendingRide&&n<=0)el('nrRepAcaoEstado').textContent='Prazo encerrado. Aguardando atualização do servidor.';if(!pendingRide||n<=0||actionBusy)nrRepStopMedia();if(pendingRide&&n>0&&!actionBusy&&performance.now()-lastSound>=5000){lastSound=performance.now();void nrRepSound();}}
 async function respond(accept){if(actionBusy||!incoming||incoming.status!=='pending'||remaining()<=0)return;const id=incoming.id;actionBusy=true;tickIncoming();try{const {data:a}=await db.auth.getSession();if(a?.session?.user?.id!==owner)throw Error('Sessão alterada');const {data,error}=await db.rpc(accept?'nerocar_aceitar_repasse':'nerocar_recusar_repasse',{p_repasse_id:id});if(error)throw error;if(data?.status==='cancelled'||!accept&&data?.success){showIncoming(null,new Date().toISOString());mostrarNotificacao('REPASSE',data.message||'Repasse encerrado.','sucesso');}else if(accept&&data?.success&&data.status==='accepted'){showIncoming({...incoming,status:'accepted',whatsapp_url:data.whatsapp_url},new Date().toISOString());el('nrRepMensagem').value=data.whatsapp_mensagem||el('nrRepMensagem').value;}else throw Error(data?.message||'Resposta não confirmada');await atualizarStatus();}catch(e){el('nrRepAcaoEstado').textContent=e.message||'Falha de conexão. Aguarde atualização.';}finally{actionBusy=false;tickIncoming();poll();}}
 el('nrRepDeuCerto').onclick=async()=>{if(actionBusy||!incoming||incoming.status!=='accepted'||incoming.deu_certo_em)return;const id=incoming.id,user=owner;actionBusy=true;tickIncoming();try{await sameSession(user);const {data,error}=await db.rpc('nerocar_repasse_deu_certo',{p_repasse_id:id});if(error||!data?.success||!data.deu_certo_em)throw Error(error?.message||'Confirmação não recebida');if(owner===user&&incoming?.id===id){incoming={...incoming,deu_certo_em:data.deu_certo_em};el('nrRepTitulo').textContent='CORRIDA CONFIRMADA';el('nrRepAcaoEstado').textContent='Corrida confirmada! Finalize quando concluir.';mostrarNotificacao('CORRIDA CONFIRMADA','Deu certo! Finalize quando concluir.','sucesso');nrAvisoConfirmacaoUnico(user+':'+id+':executor:deu_certo');}}catch(e){el('nrRepAcaoEstado').textContent=e.message||'Não foi possível confirmar.';}finally{actionBusy=false;tickIncoming();poll();}};
@@ -3704,5 +3714,7 @@ body.nr-fin-aberto{overflow:hidden}
 @media(max-width:350px){#nrMovimento .nr-mov-card{padding:10px;flex-basis:90%}#nrMovimento .nr-mov-name{font-size:15px}#nrMovimento .nr-mov-status{font-size:9px}}
 </style>
 <script src="motorista-movimento.js?v=1"></script>
+<link rel="stylesheet" href="motorista-games.css?v=1">
+<script src="motorista-games.js?v=1"></script>
 </body>
 </html>
