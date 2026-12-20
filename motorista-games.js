@@ -24,7 +24,7 @@
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
  const body=el("div","ng-body");pane.append(header,notice,body);overlay.append(pane);document.body.append(overlay);
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null;
- const allowed=()=>enabled&&["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false);
+ const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function portrait(p,size=""){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return v;}
  function status(){shortcut.disabled=!allowed();if(!allowed()&&opened)stop("Partida pausada para priorizar a corrida.");}
@@ -73,7 +73,7 @@
    currentMatch=m?.id||"";
    data=r;
    if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
-   if(r.weekly){ranking={weekly:r.weekly,overall:r.overall,history:r.history||[]};lastRankAt=Date.now();}
+   if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[]};lastRankAt=Date.now();}
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
   }catch(e){
    if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);}
@@ -104,6 +104,7 @@
    info.append(name,el("span","ng-roster-status "+(busy?"ng-roster-playing":invited?"ng-roster-invited":"ng-roster-available"),busy?"● Jogando • indisponível":invited?"● Em desafio":"● Disponível"));
    if(p.table_id!=null)info.append(el("span","ng-seat-meta","Mesa "+String(p.table_id).padStart(2,"0")));
    else if(!busy&&!invited)info.append(el("span","ng-seat-meta","Na sala"));
+   if(p.role==="reserve")info.append(el("span","ng-seat-meta","Conecta Drives"));
    card.append(info);grid.append(card);
   }
   online.append(grid);body.append(online);
@@ -245,23 +246,46 @@
   });
   body.append(grid);
  }
+ function medalIcons(m={}){
+  const wrap=el("div","ng-rank-medals");
+  const labels=[["🥉","3 partidas invicto",Number(m?.best_streak)>=3],["🥇","10 partidas invicto",Number(m?.best_streak)>=10],["🏆","Campeão do mês",Number(m?.monthly_titles)>0]];
+  for(const [icon,label,earned] of labels)if(earned){const badge=el("span","",icon);badge.title=label;badge.setAttribute("aria-label",label);badge.setAttribute("role","img");wrap.append(badge);}
+  return wrap;
+ }
  function renderRank(){
   const mode=el("div","ng-rank-mode");
-  for(const [key,label] of [["weekly","Semanal"],["overall","Geral"]]){
+  for(const [key,label] of [["weekly","Semanal"],["monthly","Mensal"],["overall","Geral"]]){
    const b=button(label,rankMode===key?"ng-tab ng-active":"ng-tab",()=>{rankMode=key;draw(true);});mode.append(b);
   }
   body.append(mode,el("p","ng-muted","Vitória 3 pts · Empate 1 pt · Derrota 0 pt"));
   if(!ranking){body.append(el("div","ng-empty",waiting?"Carregando ranking…":"Ranking indisponível."));body.append(button("Atualizar","ng-secondary",()=>request("ranking")));return;}
-  const rows=ranking[rankMode];
+  const rows=ranking[rankMode]||[];
   const mine=rows.find(p=>p.id===data.me.id);
   if(mine){const stats=el("div","ng-stats");for(const [n,t] of [[mine.wins,"Vitórias"],[mine.draws,"Empates"],[mine.losses,"Derrotas"]]){const s=el("div","");s.append(el("strong","",String(n)),el("span","",t));stats.append(s);}body.append(stats);}
-  body.append(heading(rankMode==="weekly"?"Ranking desta semana":"Ranking geral",""));
+  body.append(heading(rankMode==="weekly"?"Ranking desta semana":rankMode==="monthly"?"Ranking do mês "+ranking.month_label:"Ranking geral",""));
   if(!rows.length)body.append(el("div","ng-empty","O ranking começa na primeira partida concluída."));
   for(const p of rows){
    const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
-   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);body.append(r);
+   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);body.append(r);
   }
   const all=ranking.overall.find(p=>p.id===data.me.id);
+  const book=ranking.my_medals||all?.medals||{};
+  const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
+  body.append(heading("Minhas medalhas",""));
+  const streak=el("div","ng-streak");
+  for(const [value,label] of [[current,"Invicto agora"],[best,"Recorde invicto"],[titles,"Títulos mensais"]]){
+   const stat=el("div");stat.append(el("strong","",String(value)),el("span","",label));streak.append(stat);
+  }body.append(streak);
+  const medals=el("div","ng-medals");
+  for(const [icon,label,done,detail] of [
+   ["🥉","Invencível",best>=3,Math.min(best,3)+"/3 partidas sem perder"],
+   ["🥇","Lenda invicta",best>=10,Math.min(best,10)+"/10 partidas sem perder"],
+   ["🏆","Campeão do mês",titles>0,titles?titles+(titles===1?" título mensal":" títulos mensais")+(book.last_title?" · "+book.last_title:""):"1º lugar no ranking de um mês encerrado"]
+  ]){
+   const medal=el("div","ng-medal"+(done?" ng-medal-earned":""));
+   medal.append(el("span","ng-medal-icon",icon),el("strong","",label),el("small","",detail),el("span","ng-medal-state",done?"Conquistada":"A conquistar"));medals.append(medal);
+  }
+  body.append(medals,el("p","ng-muted","Vitórias e empates mantêm sua sequência. Uma derrota reinicia a sequência atual, mas você mantém as medalhas conquistadas."),el("p","ng-muted","Campeão mensal: mais pontos, depois mais vitórias e menos derrotas. Empate nesses critérios divide o título. Medalha concedida ao fim do mês (horário de Brasília)."));
   body.append(heading("Conquistas",""));
   const trophies=el("div","ng-achievements");
   for(const [icon,label,done] of [["🏅","1 vitória",(all?.wins||0)>=1],["🏆","5 vitórias",(all?.wins||0)>=5],["👑","10 vitórias",(all?.wins||0)>=10]]){
