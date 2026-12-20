@@ -1631,6 +1631,14 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 #nrSaidaDialog #nrSaidaConfirmar{background:#ddb457;color:#171717;border:1px solid #ddb457}
 #nrSaidaDialog #nrSaidaConfirmar:disabled{opacity:.55}
 </style>
+<style>
+#areaPassageiro .nr2-nav #nrGrupoClientesAtalho .nr-whats-atalho{display:flex;align-items:center;justify-content:center;height:29px;color:#68d99a!important}
+#nrGrupoClientesAtalho .nr-whats-atalho svg{display:block}
+#notificacao #nrToastGrupoClientes[hidden]{display:none!important}
+#notificacao.sem-motorista-toast #nrToastGrupoClientes{grid-column:1/-1;grid-row:2}
+#notificacao #nrToastGrupoClientes,#telaSolicitacao #mensagemInicial .nr-grupo-clientes-cta{width:100%;display:block;background:#25d366;color:#102318;font-weight:800;border:1px solid #25d366;box-shadow:none;border-radius:12px;min-height:46px;font-size:13px;padding:12px 10px;text-align:center;line-height:1.25;margin:0}
+#telaSolicitacao #mensagemInicial .nr-grupo-clientes-cta{margin-top:10px}
+</style>
 </head>
 
 <body>
@@ -1650,6 +1658,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
  <span class="nr-toast-rosto" aria-hidden="true"><span class="nr-toast-sobrancelha esq"></span><span class="nr-toast-sobrancelha dir"></span><span class="nr-toast-olho esq"></span><span class="nr-toast-olho dir"></span><span class="nr-toast-boca"></span><span class="nr-toast-lagrima"></span></span>
  <div class="nr-toast-copy"><span class="toast-titulo" id="toastTitulo">Nerocar</span>
  <span id="toastTexto"></span></div>
+ <button type="button" id="nrToastGrupoClientes" class="nr-grupo-clientes-cta" onclick="nrAbrirGrupoClientes()" hidden>Solicitar corrida no WhatsApp</button>
 </div>
 
 <dialog id="nrSaidaDialog" aria-labelledby="nrSaidaTitulo" aria-describedby="nrSaidaTexto">
@@ -1921,7 +1930,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
     </div>
   </section>
 
-<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" onclick="document.getElementById('btnToggleSolicitacao').click()"><span>＋</span>Corrida</button><button type="button" id="nrFavAbrir"><span>☆</span>Favoritos</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
+<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" id="nrGrupoClientesAtalho" onclick="nrAbrirGrupoClientes()" aria-label="Abrir grupo de clientes no WhatsApp"><span class="nr-whats-atalho" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.45L3 20.5l1.55-4.7A8.5 8.5 0 1 1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 7.8c-.3-.44-.6-.42-.9-.2-.5.35-.8.9-.8 1.5 0 1.8 2.1 4.2 4.5 5.4 1.1.55 2.2.7 3 .17.5-.34.86-.85.82-1.27l-2.1-1.1c-.3-.14-.48-.04-.65.22l-.55.72c-1.36-.6-2.4-1.67-3.05-3l.57-.63c.16-.2.18-.4.04-.68L9 7.8Z" fill="currentColor"/></svg></span>Grupo WhatsApp</button><button type="button" id="nrFavAbrir"><span>☆</span>Favoritos</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
  <section id="telaCorrida" class="escondido">
 
   <div class="nerocar-acompanhar">
@@ -2805,6 +2814,12 @@ function tocarAviso(tipo="normal"){
  });
 }
 
+// Convite oficial do grupo de clientes; usado nos dois atalhos.
+const NR_GRUPO_CLIENTES_WHATSAPP="https://chat.whatsapp.com/KIwV3KcvsytBGZOCKAJsUy?s=cl&p=a&iam=2";
+function nrAbrirGrupoClientes(){
+ // Navegação direta por toque: não depende de pop-ups no WebView do APK.
+ window.location.assign(NR_GRUPO_CLIENTES_WHATSAPP);
+}
 function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
  // O dialog nativo fica acima dos toasts; apresente o retorno do cadastro no próprio formulário.
  if(document.getElementById("formCadastro")?.open){
@@ -2820,12 +2835,13 @@ function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
 
  document.getElementById("toastTitulo").textContent=titulo;
  document.getElementById("toastTexto").textContent=texto;
+ document.getElementById("nrToastGrupoClientes").hidden=!semMotorista;
 
  caixa.className="visivel"+(tipo==="sucesso"?" sucesso-toast":tipo==="erro"?" erro-toast":"")+(semMotorista?" sem-motorista-toast":"");
 
  if(toastTimer)clearTimeout(toastTimer);
 
- toastTimer=setTimeout(fecharNotificacao,semMotorista?8500:6500);
+ toastTimer=setTimeout(fecharNotificacao,semMotorista?15000:6500);
 
  if(som)tocarAviso(tipo);
 }
@@ -3137,12 +3153,21 @@ async function solicitarCorrida(){
  }catch(error){
   console.error("Erro ao solicitar corrida:",error);
 
-  document.getElementById("mensagemInicial").innerHTML=
-   '<span class="erro">Não foi possível solicitar: '+escaparHTML(error.message||"Erro desconhecido")+'</span>';
-
   const avisoMotorista=String(error.message||"Tente novamente.");
   const semMotorista=/\bnenhum motorista\b.*\bdisponivel\b/.test(normalizarEndereco(avisoMotorista));
-  notificar("Não foi possível solicitar",avisoMotorista,"erro",false,semMotorista);
+  const avisoInicial=document.getElementById("mensagemInicial");
+  const mensagem=document.createElement("span");
+  mensagem.className="erro";
+  if(semMotorista){
+   mensagem.textContent="Nenhum motorista desta modalidade disponível no momento. Solicite sua corrida no grupo de clientes.";
+   const grupo=document.createElement("button");grupo.type="button";grupo.className="nr-grupo-clientes-cta";grupo.textContent="Solicitar corrida no WhatsApp";grupo.onclick=nrAbrirGrupoClientes;
+   avisoInicial.replaceChildren(mensagem,grupo);
+   notificar("Nenhum motorista disponível","No momento, não há motorista desta modalidade disponível. Você também pode solicitar sua corrida no grupo de clientes.","erro",false,true);
+  }else{
+   mensagem.textContent="Não foi possível solicitar: "+avisoMotorista;
+   avisoInicial.replaceChildren(mensagem);
+   notificar("Não foi possível solicitar",avisoMotorista,"erro",false);
+  }
 
  }finally{
   btnSolicitar.disabled=false;
