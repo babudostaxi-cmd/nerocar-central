@@ -192,7 +192,8 @@
     }
     match.append(board);
     if(finished){
-     match.append(el("p","ng-score-note",m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":" +1 ponto no ranking"));
+     const total=int(data.my_progress?.games);
+     match.append(el("p","ng-score-note",data.my_progress&&total<=30?(total===30?"🎉 Júnior desbloqueado! Próxima partida vale pontos.":"Classificatória · "+total+"/30 partidas · Sem pontos no ranking"):(m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":"+1 ponto no ranking")));
      if(m.reason==="resigned")match.append(el("p","ng-muted","Partida encerrada por desistência."));
      if(Array.isArray(data.tables)){
       const rival=m.x.id===me.id?m.o.id:m.x.id;
@@ -246,9 +247,64 @@
   });
   body.append(grid);
  }
+ const levels=[
+  ["beginner","Iniciante",0,0,"•"],["junior","Júnior",30,0,"I"],
+  ["competitor","Competidor",60,26,"II"],["professional","Profissional",150,51,"III"],
+  ["king","Rei",200,80,"👑"],["supreme","Rei Supremo",350,91,"💎"],["nerocar","Rei Nerocar",500,100,"🏆"]
+ ];
+ const levelInfo=k=>levels.find(l=>l[0]===k)||levels[0];
+ const int=v=>Math.max(0,Math.trunc(Number(v)||0));
+ function levelBadge(k){const l=levelInfo(k);return el("span","ng-level-badge ng-level-"+l[0],l[4]+" · "+l[1]);}
+ function ovrSmall(m){
+  const row=el("div","ng-ovr-small");
+  for(const [name,value,k] of [["Mês",m?.monthly_ovr,m?.monthly_level],["Geral",m?.ovr,m?.level]]){
+   const l=levelInfo(k),cell=el("span","ng-ovr-chip ng-level-"+l[0],name+" "+int(value));cell.title="OVR "+name+" · "+l[1];row.append(cell);
+  }return row;
+ }
+ function renderProgress(m){
+  const games=int(m.games),l=levelInfo(m.level),index=levels.indexOf(l);
+  const profile=el("div","ng-progress-card "+(l[0]==="nerocar"?"ng-royal":""));
+  const top=el("div","ng-progress-head");top.append(el("strong","","Minha carreira"),levelBadge(l[0]));profile.append(top);
+  const boxes=el("div","ng-ovr-grid");
+  for(const [name,value,k,detail] of [["OVR mensal",m.monthly_ovr,m.monthly_level,int(m.month_games)+" partidas no mês"],["OVR geral",m.ovr,m.level,games+" partidas na carreira"]]){
+   const level=levelInfo(k),score=el("div","ng-ovr-box ng-level-"+level[0]);
+   score.append(el("span","",name),el("strong","",String(int(value)).padStart(2,"0")),el("b","",level[1]),el("small","",detail));boxes.append(score);
+  }profile.append(boxes);
+  const next=levels[index+1];
+  if(next){
+   const remaining=Math.max(0,next[2]-games),needed=Math.max(0,next[3]-int(m.ovr));
+   const goal=el("div","ng-next-level");goal.append(el("strong","","Próximo nível · "+next[1]),el("span","ng-muted",Math.min(games,next[2])+"/"+next[2]+" partidas"+(next[3]?" · OVR "+int(m.ovr)+"/"+next[3]:"")));
+   const bar=el("div","ng-progress-track"),fill=el("div","ng-progress-fill ng-level-"+next[0]);fill.style.width=(Math.min(100,100*games/next[2]))+"%";bar.append(fill);goal.append(bar);
+   goal.append(el("small","ng-muted",remaining?remaining+" partida(s) para desbloquear"+(needed?" e atingir OVR "+next[3]:""):needed?"Aumente seu OVR geral para "+next[3]:"Requisitos cumpridos."));profile.append(goal);
+  }else profile.append(el("div","ng-unlocked-note","👑 Nível máximo da Nerocar"));
+  if(games<30)profile.append(el("div","ng-qualifier","🔒 Fase classificatória · "+games+"/30. As partidas contam para o OVR e as medalhas, mas não pontuam no ranking."));
+  else if(games===30)profile.append(el("div","ng-unlocked-note","✓ Júnior desbloqueado! A próxima partida já vale pontos."));
+  else profile.append(el("div","ng-unlocked-note","✓ Ranking liberado · "+(games-30)+" partidas pontuáveis"));
+  return profile;
+ }
+ function medalItems(m={}){
+  const n=k=>int(m[k]),g=n("games"),w=n("wins"),s=n("best_streak"),ws=n("best_win_streak"),r=n("rivals"),t=n("monthly_titles");
+  const goal=(v,max,unit)=>Math.min(v,max)+"/"+max+" "+unit;
+  return [
+   ["🥉","Invencível",s>=3,goal(s,3,"partidas invicto")],
+   ["🥇","Lenda invicta",s>=10,goal(s,10,"partidas invicto")],
+   ["🔥","Imparável",ws>=5,goal(ws,5,"vitórias seguidas")],
+   ["⚡","Dominador",ws>=10,goal(ws,10,"vitórias seguidas")],
+   ["⚔️","Desafiante",r>=10,goal(r,10,"adversários diferentes")],
+   ["🛡️","Guerreiro",w>=25,goal(w,25,"vitórias")],
+   ["🎖️","Veterano",g>=50,goal(g,50,"partidas")],
+   ["💎","Centenário",g>=100,goal(g,100,"partidas")],
+   ["🥉","Terceiro do mês",n("monthly_thirds")>=1,"3º lugar no mês encerrado"],
+   ["🥈","Vice-campeão",n("monthly_seconds")>=1,"2º lugar no mês encerrado"],
+   ["🏆","Campeão do mês",t>0,t?t+" título(s)"+(m.last_title?" · "+m.last_title:""):"1º lugar no mês encerrado"],
+   ["👑","Bicampeão",t>=2,goal(t,2,"títulos mensais")],
+   ["🌟","Tricampeão",t>=3,goal(t,3,"títulos mensais")],
+   ["🐉","Lenda Nerocar",m.nerocar_achieved===true,"500 partidas e OVR geral 100"]
+  ];
+ }
  function medalIcons(m={}){
   const wrap=el("div","ng-rank-medals");
-  const labels=[["🥉","3 partidas invicto",Number(m?.best_streak)>=3],["🥇","10 partidas invicto",Number(m?.best_streak)>=10],["🏆","Campeão do mês",Number(m?.monthly_titles)>0]];
+  const labels=medalItems(m||{});
   for(const [icon,label,earned] of labels)if(earned){const badge=el("span","",icon);badge.title=label;badge.setAttribute("aria-label",label);badge.setAttribute("role","img");wrap.append(badge);}
   return wrap;
  }
@@ -259,17 +315,18 @@
   }
   body.append(mode,el("p","ng-muted","Vitória 3 pts · Empate 1 pt · Derrota 0 pt"));
   if(!ranking){body.append(el("div","ng-empty",waiting?"Carregando ranking…":"Ranking indisponível."));body.append(button("Atualizar","ng-secondary",()=>request("ranking")));return;}
+  const all=ranking.overall.find(p=>p.id===data.me.id);
+  const book={...(ranking.my_medals||all?.medals||{}),...(data.my_progress||{})};
+  body.append(renderProgress(book));
   const rows=ranking[rankMode]||[];
   const mine=rows.find(p=>p.id===data.me.id);
   if(mine){const stats=el("div","ng-stats");for(const [n,t] of [[mine.wins,"Vitórias"],[mine.draws,"Empates"],[mine.losses,"Derrotas"]]){const s=el("div","");s.append(el("strong","",String(n)),el("span","",t));stats.append(s);}body.append(stats);}
   body.append(heading(rankMode==="weekly"?"Ranking desta semana":rankMode==="monthly"?"Ranking do mês "+ranking.month_label:"Ranking geral",""));
-  if(!rows.length)body.append(el("div","ng-empty","O ranking começa na primeira partida concluída."));
+  if(!rows.length)body.append(el("div","ng-empty","Nenhuma partida pontuada neste período. O ranking começa na 31ª partida de cada jogador."));
   for(const p of rows){
-   const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
-   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);body.append(r);
+   const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":"")+(p.medals?.level==="nerocar"?" ng-royal":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
+   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);body.append(r);
   }
-  const all=ranking.overall.find(p=>p.id===data.me.id);
-  const book=ranking.my_medals||all?.medals||{};
   const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
   body.append(heading("Minhas medalhas",""));
   const streak=el("div","ng-streak");
@@ -277,20 +334,17 @@
    const stat=el("div");stat.append(el("strong","",String(value)),el("span","",label));streak.append(stat);
   }body.append(streak);
   const medals=el("div","ng-medals");
-  for(const [icon,label,done,detail] of [
-   ["🥉","Invencível",best>=3,Math.min(best,3)+"/3 partidas sem perder"],
-   ["🥇","Lenda invicta",best>=10,Math.min(best,10)+"/10 partidas sem perder"],
-   ["🏆","Campeão do mês",titles>0,titles?titles+(titles===1?" título mensal":" títulos mensais")+(book.last_title?" · "+book.last_title:""):"1º lugar no ranking de um mês encerrado"]
-  ]){
+  for(const [icon,label,done,detail] of medalItems(book)){
    const medal=el("div","ng-medal"+(done?" ng-medal-earned":""));
    medal.append(el("span","ng-medal-icon",icon),el("strong","",label),el("small","",detail),el("span","ng-medal-state",done?"Conquistada":"A conquistar"));medals.append(medal);
   }
   body.append(medals,el("p","ng-muted","Vitórias e empates mantêm sua sequência. Uma derrota reinicia a sequência atual, mas você mantém as medalhas conquistadas."),el("p","ng-muted","Campeão mensal: mais pontos, depois mais vitórias e menos derrotas. Empate nesses critérios divide o título. Medalha concedida ao fim do mês (horário de Brasília)."));
   body.append(heading("Conquistas",""));
   const trophies=el("div","ng-achievements");
-  for(const [icon,label,done] of [["🏅","1 vitória",(all?.wins||0)>=1],["🏆","5 vitórias",(all?.wins||0)>=5],["👑","10 vitórias",(all?.wins||0)>=10]]){
+  for(const [icon,label,done] of [["🏅","1 vitória",int(book.wins)>=1],["🏆","5 vitórias",int(book.wins)>=5],["👑","10 vitórias",int(book.wins)>=10]]){
    const badge=el("div","ng-achievement"+(done?" ng-unlocked":""));badge.append(el("span","",icon),el("strong","",label),el("small","",done?"Conquistada":"Bloqueada"));trophies.append(badge);
   }body.append(trophies);
+  body.append(el("p","ng-muted","OVR mensal e geral: pontos de desempenho (3/1/0), divididos pela pontuação máxima das partidas, de 0 a 100. O mínimo de 10 partidas é usado no cálculo. As 30 primeiras não contam para o ranking."));
   body.append(heading("Últimas partidas",""));
   if(!ranking.history.length)body.append(el("p","ng-muted","Sem partidas concluídas."));
   for(const h of ranking.history){
@@ -314,7 +368,7 @@
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
-  const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);body.append(self);
+  const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs");
   for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"]]){
    const b=button(label,"ng-tab"+(view===key?" ng-active":""),()=>setView(key));b.setAttribute("aria-pressed",String(view===key));tabs.append(b);
