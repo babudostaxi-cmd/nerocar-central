@@ -532,7 +532,7 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 </form></details>
 <details class="nr-conta-item" id="nrSenhaPainel"><summary>🔒 Alterar senha</summary>
 <form id="nrSenhaForm"><label for="nrSenhaAtual">Senha atual</label><input id="nrSenhaAtual" type="password" autocomplete="current-password" required><label for="nrSenhaNova">Nova senha</label><input id="nrSenhaNova" type="password" autocomplete="new-password" minlength="6" required><label for="nrSenhaConf">Confirmar nova senha</label><input id="nrSenhaConf" type="password" autocomplete="new-password" minlength="6" required><button class="primary" id="nrSenhaSalvar" type="submit">SALVAR NOVA SENHA</button><p class="small" id="nrSenhaMsg" role="status"></p></form></details>
-<details class="nr-conta-item" id="nrHistoricoPainel"><summary>🕘 Histórico de corridas</summary><p class="small">Corridas normais finalizadas. Horário da solicitação.</p><button type="button" class="secondary" id="nrHistoricoAtualizar">Atualizar histórico</button><p class="small" id="nrHistoricoMsg" role="status"></p><div id="nrHistoricoLista"></div><button type="button" class="secondary" id="nrHistoricoMais" hidden>Carregar mais</button></details>
+<div class="nr-conta-item nr-hist-entry"><button type="button" id="nrHistoricoAbrir" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrHistoricoPainel"><span>🕘 Histórico de corridas</span><span class="nr-hist-chevron" aria-hidden="true">›</span></button></div>
 </details>
 
 <div class="queue-card nr-home-queue">
@@ -683,6 +683,43 @@ body.modo-corrida #painelCorrida{padding-bottom:112px!important}
 </div>
 </section>
 </div>
+
+<style id="nr-historico-flutuante-style">
+#conta .nr-hist-entry{padding:0;margin:10px 12px 12px}
+#conta #nrHistoricoAbrir{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:38px;background:transparent;border:0;border-radius:8px;padding:8px 0;margin:0;box-shadow:none;text-align:left;color:#ffd000;font-size:13px;font-weight:750}
+#conta #nrHistoricoAbrir:focus-visible{outline:2px solid #ffd000;outline-offset:3px}
+#conta .nr-hist-chevron{font-size:24px;line-height:1}
+body.nr-hist-aberto{overflow:hidden}
+#nrHistoricoPainel[hidden],#nrHistoricoPainel [hidden]{display:none!important}
+#nrHistoricoPainel{position:fixed;inset:0;z-index:9994;display:flex;flex-direction:column;background:#101114;color:#f4f5f8;overflow:hidden;font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;padding:0;box-sizing:border-box}
+#nrHistoricoPainel *{box-sizing:border-box}
+#nrHistoricoPainel .nr-hist-head{flex:0 0 auto;background:#17191e;border-bottom:1px solid #30343c;padding:12px 14px;box-shadow:0 8px 20px #0002}
+#nrHistoricoPainel .nr-hist-head-inner{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px;min-height:45px}
+#nrHistoricoPainel .nr-hist-back{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;border:1px solid #3d414a;border-radius:12px;background:#25282e;color:#ffd000;box-shadow:none;font-size:24px;line-height:1}
+#nrHistoricoPainel h1{font-size:20px;line-height:1.2;color:#f4f5f8;margin:0;font-weight:850;letter-spacing:-.3px}
+#nrHistoricoPainel .nr-hist-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:14px 14px calc(25px + env(safe-area-inset-bottom,0px))}
+#nrHistoricoPainel .nr-hist-content{max-width:520px;margin:0 auto}
+#nrHistoricoPainel .nr-hist-intro{margin:0 0 12px;color:#b2b8c3;font-size:13px;line-height:1.45}
+#nrHistoricoPainel #nrHistoricoAtualizar,#nrHistoricoPainel #nrHistoricoMais{width:100%;min-height:46px;border:1px solid #40444d;border-radius:12px;background:#25282f;color:#f5f6fa;margin:0 0 12px;padding:11px 14px;box-shadow:none;font:750 14px system-ui,sans-serif}
+#nrHistoricoPainel button:disabled{opacity:.48}
+#nrHistoricoPainel #nrHistoricoMsg{font-size:12px;color:#b2b8c3;margin:6px 0 10px}
+#nrHistoricoPainel #nrHistoricoMsg:empty{display:none}
+#nrHistoricoPainel .nr-hist-card{border-radius:15px;margin:0 0 10px;padding:14px;gap:6px}
+#nrHistoricoPainel .nr-hist-card strong{font-size:15px}
+#nrHistoricoPainel .nr-hist-card small{font-size:13px;line-height:1.4}
+#nrHistoricoPainel .nr-hist-card b{font-size:19px;margin-top:4px}
+#nrHistoricoPainel button:focus-visible{outline:2px solid #ffd000;outline-offset:2px}
+</style>
+<section id="nrHistoricoPainel" hidden role="dialog" aria-modal="true" aria-labelledby="nrHistoricoTitulo">
+ <div class="nr-hist-head"><div class="nr-hist-head-inner"><button type="button" id="nrHistoricoVoltar" class="nr-hist-back" aria-label="Voltar ao painel do motorista">←</button><h1 id="nrHistoricoTitulo">Histórico de corridas</h1></div></div>
+ <div id="nrHistoricoScroll" class="nr-hist-scroll"><div class="nr-hist-content">
+  <p class="nr-hist-intro">Corridas normais finalizadas. Horário da solicitação.</p>
+  <button type="button" class="secondary" id="nrHistoricoAtualizar">Atualizar histórico</button>
+  <p class="small" id="nrHistoricoMsg" role="status" aria-live="polite"></p>
+  <div id="nrHistoricoLista"></div>
+  <button type="button" class="secondary" id="nrHistoricoMais" hidden>Carregar mais</button>
+ </div></div>
+</section>
 
 <script>
 function abrirCadastroMotorista(){
@@ -2948,17 +2985,43 @@ controls();setInterval(poll,2000);document.addEventListener('visibilitychange',(
 })();
 </script><script>
 (()=>{
-const $=id=>document.getElementById(id), perfil=document.querySelector('.nr-profile-compact'), senha=$('nrSenhaPainel'), hist=$('nrHistoricoPainel'), form=$('nrSenhaForm'), lista=$('nrHistoricoLista'), mais=$('nrHistoricoMais'), msg=$('nrHistoricoMsg');
+const $=id=>document.getElementById(id), perfil=document.querySelector('.nr-profile-compact'), senha=$('nrSenhaPainel'), hist=$('nrHistoricoPainel'), abrir=$('nrHistoricoAbrir'), voltar=$('nrHistoricoVoltar'), atualizar=$('nrHistoricoAtualizar'), form=$('nrSenhaForm'), lista=$('nrHistoricoLista'), mais=$('nrHistoricoMais'), msg=$('nrHistoricoMsg'), conta=$('conta'), repasse=$('nrRepReceber');
 let uid=null, versao=0, offset=0, ocupado=false, salvando=false;
 const atual=()=>motoristaCompartilha?.user_id||null;
-function limpar(){versao++;offset=0;ocupado=false;lista.replaceChildren();msg.textContent='';mais.hidden=true;form.reset();$('nrSenhaMsg').textContent='';senha.open=false;hist.open=false;perfil.open=false;}
+const bloqueado=()=>conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida')||!repasse.classList.contains('hidden');
+function fecharHistorico(foco=false){const aberto=!hist.hidden;hist.hidden=true;versao++;offset=0;ocupado=false;lista.replaceChildren();msg.textContent='';mais.hidden=true;mais.disabled=false;atualizar.disabled=false;abrir.setAttribute('aria-expanded','false');document.body.classList.remove('nr-hist-aberto');if(aberto&&foco&&perfil.open&&!bloqueado())abrir.focus();}
+function limpar(){fecharHistorico();form.reset();$('nrSenhaMsg').textContent='';senha.open=false;perfil.open=false;}
+function abrirHistorico(){if(!conferir()||!perfil.open||bloqueado()||!hist.hidden)return;hist.hidden=false;abrir.setAttribute('aria-expanded','true');document.body.classList.add('nr-hist-aberto');$('nrHistoricoScroll').scrollTop=0;voltar.focus();carregar(true);}
+
 function conferir(){if(uid!==atual()){uid=atual();limpar();}return uid;}
 setInterval(conferir,300);
-perfil.addEventListener('toggle',()=>{if(!perfil.open){form.reset();$('nrSenhaMsg').textContent='';senha.open=false;hist.open=false;versao++;ocupado=false;lista.replaceChildren();offset=0;mais.hidden=true;}});
+perfil.addEventListener('toggle',()=>{if(!perfil.open){form.reset();$('nrSenhaMsg').textContent='';senha.open=false;fecharHistorico();}});
 senha.addEventListener('toggle',()=>{if(!senha.open){form.reset();$('nrSenhaMsg').textContent='';}});
 form.addEventListener('submit',async e=>{e.preventDefault();const id=conferir();if(!id||salvando)return;const a=$('nrSenhaAtual').value,n=$('nrSenhaNova').value,c=$('nrSenhaConf').value,m=$('nrSenhaMsg'),b=$('nrSenhaSalvar');if(n.length<6||n!==c||a===n){m.textContent='Use uma nova senha de pelo menos 6 caracteres, diferente da atual, e confirme corretamente.';return;}salvando=true;b.disabled=true;m.textContent='Verificando senha atual...';try{const {data:u,error:ue}=await db.auth.getUser();if(ue||u.user?.id!==id||!u.user.email||atual()!==id)throw Error('Sessão inválida. Entre novamente.');const {data:v,error:ve}=await db.auth.signInWithPassword({email:u.user.email,password:a});if(ve)throw Error('Não foi possível confirmar a senha atual. Confira a senha e a conexão.');if(v.user?.id!==id||atual()!==id)throw Error('Sessão alterada. Entre novamente.');const {error}=await db.auth.updateUser({password:n});if(error)throw error;if(atual()===id){form.reset();m.textContent='Senha alterada com sucesso!';}}catch(e){if(atual()===id)m.textContent=e.message||'Não foi possível alterar a senha.';}finally{salvando=false;b.disabled=false;}});
-async function carregar(reiniciar){const id=conferir();if(!id||!perfil.open||!hist.open)return;if(ocupado&&!reiniciar)return;if(reiniciar){versao++;offset=0;lista.replaceChildren();}const v=versao;ocupado=true;mais.hidden=true;msg.textContent='Carregando...';try{const {data,error}=await db.rpc('nerocar_historico_motorista',{p_limite:20,p_offset:offset});if(v!==versao||atual()!==id||!hist.open||!perfil.open)return;if(error)throw error;for(const r of data||[]){const card=document.createElement('div');card.className='nr-hist-card';const add=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;card.append(x);};add('small',new Date(r.data_hora).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' • Finalizada');add('strong',r.passageiro||'Passageiro indisponível');add('small','Origem: '+(r.origem||'Não informada'));add('small','Destino: '+(r.destino||'Não informado'));add('small',r.modalidade==='moto'?'Moto':'Carro');add('b',r.valor==null?'Valor indisponível':Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));lista.append(card);}offset+=(data||[]).length;msg.textContent=offset?'':'Nenhuma corrida finalizada.';mais.hidden=(data||[]).length<20;}catch(e){if(v===versao&&atual()===id)msg.textContent='Não foi possível carregar o histórico. Tente atualizar.';}finally{if(v===versao)ocupado=false;}}
-hist.addEventListener('toggle',()=>{if(hist.open)carregar(true);else{versao++;ocupado=false;lista.replaceChildren();offset=0;mais.hidden=true;}});mais.onclick=()=>carregar(false);$('nrHistoricoAtualizar').onclick=()=>carregar(true);conferir();
+async function carregar(reiniciar){
+ const id=conferir();if(!id||!perfil.open||hist.hidden||bloqueado()||ocupado)return;
+ if(reiniciar){versao++;offset=0;lista.replaceChildren();$('nrHistoricoScroll').scrollTop=0;}
+ const v=versao;const anteriorMais=!mais.hidden&&!reiniciar;ocupado=true;mais.hidden=true;mais.disabled=true;atualizar.disabled=true;msg.textContent='Carregando...';
+ const vigente=()=>v===versao&&atual()===id&&!hist.hidden&&perfil.open&&!bloqueado();
+ try{
+  const {data:sessionInfo,error:sessionError}=await db.auth.getSession();
+  if(!vigente())return;if(sessionError||sessionInfo?.session?.user?.id!==id)throw Error('Sessão inválida');
+  const {data,error}=await db.rpc('nerocar_historico_motorista',{p_limite:20,p_offset:offset});
+  if(!vigente())return;if(error)throw error;
+  const {data:confirmada,error:erroSessao}=await db.auth.getSession();
+  if(!vigente())return;if(erroSessao||confirmada?.session?.user?.id!==id)throw Error('Sessão alterada');
+  const rows=Array.isArray(data)?data:[];
+  for(const r of rows){const card=document.createElement('div');card.className='nr-hist-card';const add=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;card.append(x);};add('small',new Date(r.data_hora).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' • Finalizada');add('strong',r.passageiro||'Passageiro indisponível');add('small','Origem: '+(r.origem||'Não informada'));add('small','Destino: '+(r.destino||'Não informado'));add('small',r.modalidade==='moto'?'Moto':'Carro');add('b',r.valor==null?'Valor indisponível':Number(r.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));lista.append(card);}
+  offset+=rows.length;msg.textContent=offset?'':'Nenhuma corrida finalizada.';mais.hidden=rows.length<20;
+ }catch(e){if(vigente()){msg.textContent='Não foi possível carregar o histórico. Tente atualizar.';mais.hidden=!anteriorMais;}}
+ finally{if(v===versao){ocupado=false;mais.disabled=false;atualizar.disabled=false;}}
+}
+abrir.onclick=abrirHistorico;voltar.onclick=()=>fecharHistorico(true);mais.onclick=()=>carregar(false);atualizar.onclick=()=>carregar(true);
+document.addEventListener('keydown',e=>{if(hist.hidden)return;if(e.key==='Escape'){e.preventDefault();fecharHistorico(true);}else if(e.key==='Tab'){const botoes=[voltar,atualizar,mais].filter(b=>!b.hidden&&!b.disabled);if(botoes.length){const primeiro=botoes[0],ultimo=botoes.at(-1);if(e.shiftKey&&document.activeElement===primeiro){e.preventDefault();ultimo.focus();}else if(!e.shiftKey&&document.activeElement===ultimo){e.preventDefault();primeiro.focus();}}}});
+const vigiaHist=new MutationObserver(()=>{if(!hist.hidden&&bloqueado())fecharHistorico();});
+[conta,document.body,repasse].forEach(el=>vigiaHist.observe(el,{attributes:true,attributeFilter:['class']}));
+db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(!hist.hidden&&uid&&s?.user?.id!==uid))fecharHistorico();});
+conferir();
 const sair=document.querySelector('.nr-profile-top button');form.addEventListener('submit',()=>{if(salvando)sair.disabled=true;});const botao=$('nrSenhaSalvar');new MutationObserver(()=>{sair.disabled=botao.disabled;}).observe(botao,{attributes:true,attributeFilter:['disabled']});sair.addEventListener('click',()=>{limpar();uid=null;},{capture:true});
 })();
 </script>
