@@ -1618,6 +1618,19 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 @keyframes nrCadastroPassEntrada{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#telaAuth dialog#formCadastro[open]{animation:none}}
 </style>
+<style>
+#nrSaidaDialog{box-sizing:border-box;width:min(92vw,410px);max-width:calc(100% - 24px);max-height:85vh;overflow:auto;background:#191919;color:#f5f2eb;border:1px solid #665337;border-radius:22px;padding:22px;box-shadow:0 20px 60px #000b;font-family:inherit;color-scheme:dark}
+#nrSaidaDialog:not([open]){display:none}
+#nrSaidaDialog::backdrop{background:#000c}
+#nrSaidaDialog h2{font-size:22px;margin:0 0 12px;color:#ddb457}
+#nrSaidaDialog p{font-size:14px;line-height:1.5;margin:0 0 18px;color:#f5f2eb}
+#nrSaidaDialog p[data-erro="true"]{color:#ff9ba4}
+#nrSaidaDialog .nr-saida-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#nrSaidaDialog button{margin:0;padding:12px 8px;min-height:46px;font-size:13px;border-radius:12px;font-weight:800}
+#nrSaidaDialog #nrSaidaVoltar{background:#292929;color:#f5f2eb;border:1px solid #41403a}
+#nrSaidaDialog #nrSaidaConfirmar{background:#ddb457;color:#171717;border:1px solid #ddb457}
+#nrSaidaDialog #nrSaidaConfirmar:disabled{opacity:.55}
+</style>
 </head>
 
 <body>
@@ -1638,6 +1651,15 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
  <div class="nr-toast-copy"><span class="toast-titulo" id="toastTitulo">Nerocar</span>
  <span id="toastTexto"></span></div>
 </div>
+
+<dialog id="nrSaidaDialog" aria-labelledby="nrSaidaTitulo" aria-describedby="nrSaidaTexto">
+ <h2 id="nrSaidaTitulo">Sair da conta?</h2>
+ <p id="nrSaidaTexto" role="status" aria-live="polite">Deseja realmente sair da sua conta Nerocar?</p>
+ <div class="nr-saida-acoes">
+  <button type="button" id="nrSaidaVoltar" onclick="nrFecharSaida()" autofocus>VOLTAR</button>
+  <button type="button" id="nrSaidaConfirmar" onclick="nrConfirmarSaida()">SAIR DA CONTA</button>
+ </div>
+</dialog>
 
 <div class="container">
 
@@ -1740,7 +1762,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
  
   <header class="passageiro-topbar">
     <div class="nr2-home-brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ddb457"/><path d="M14 33V15h5l15 18V15" fill="none" stroke="#101114" stroke-width="4" stroke-linejoin="round"/></svg><div>NERO<b>CAR</b><small>MOBILIDADE URBANA</small></div></div>
-  <button type="button" class="nerocar-logout" onclick="sairConta()">
+  <button type="button" class="nerocar-logout" aria-haspopup="dialog" aria-controls="nrSaidaDialog" onclick="sairConta()">
       Sair ⇥
     </button>
   </header>
@@ -2480,37 +2502,80 @@ function mensagemErroAuth(error){
  return msg;
 }
 
-async function sairConta(){
- if(!confirm("Deseja realmente sair da sua conta?"))return;
-
+// Confirmação HTML não bloqueante: evita confirm() nativo dentro do APK.
+let nrSaidaEmAndamento=false,nrSaidaDemorada=false,nrSaidaTimer=null;
+function nrAtualizarSaida(texto,erro=false){
+ const mensagem=document.getElementById("nrSaidaTexto");
+ mensagem.textContent=texto;mensagem.dataset.erro=String(erro);
+ const confirmar=document.getElementById("nrSaidaConfirmar");
+ confirmar.disabled=nrSaidaEmAndamento;
+ confirmar.textContent=nrSaidaEmAndamento?"SAINDO...":erro?"TENTAR NOVAMENTE":"SAIR DA CONTA";
+ document.getElementById("nrSaidaVoltar").textContent=nrSaidaEmAndamento?"FECHAR AVISO":"VOLTAR";
+}
+function sairConta(){
+ const dialog=document.getElementById("nrSaidaDialog");
+ if(dialog.open)return;
+ nrAtualizarSaida(nrSaidaEmAndamento?(nrSaidaDemorada?"A conexão está demorando. Você pode fechar este aviso; a tentativa de saída continuará.":"Encerrando sua sessão..."):"Deseja realmente sair da sua conta Nerocar?");
+ dialog.showModal();
+}
+function nrFecharSaida(){
+ const dialog=document.getElementById("nrSaidaDialog");
+ if(dialog?.open)dialog.close();
+}
+document.getElementById("nrSaidaDialog").addEventListener("cancel",e=>{e.preventDefault();nrFecharSaida();});
+function nrLimparAposSaida(nome,fn){
+ try{fn();}catch(e){console.warn("Nerocar: falha ao limpar "+nome,e);}
+}
+function nrConcluirSaida(){
+ // A mudança de tela não depende de limpeza de componentes opcionais.
+ usuarioAtual=null;perfilPassageiro=null;cobrancaPendente=null;pagamentoJaConfirmado=false;
  pararAtualizacoes();
-
  if(intervaloCobranca)clearInterval(intervaloCobranca);
  intervaloCobranca=null;
-
- const {error}=await db.auth.signOut();
-
- if(error){
-  notificar("Erro ao sair",error.message,"erro",false);
-  return;
- }
-
- usuarioAtual=null;
- window.nrLimparRota?.();
- window.nrBonusOcultar?.();
- document.getElementById("nrPerfilPassageiro").open=false;
- document.getElementById("nrHistoricoLista").replaceChildren();
- document.getElementById("nrSenhaForm").reset();
- perfilPassageiro=null;
- cobrancaPendente=null;
- pagamentoJaConfirmado=false;
-
- telaAuth.classList.remove("escondido");
+ if(intervaloAtualizacaoCompartilhaCliente)clearInterval(intervaloAtualizacaoCompartilhaCliente);
+ intervaloAtualizacaoCompartilhaCliente=null;
  areaPassageiro.classList.add("escondido");
-
- mostrarFormularioAuth("login");
-
+ telaAuth.classList.remove("escondido");
+ nrFecharSaida();
+ nrLimparAposSaida("rota",()=>window.nrLimparRota?.());
+ nrLimparAposSaida("bônus",()=>window.nrBonusOcultar?.());
+ nrLimparAposSaida("aviso de chegada",()=>fecharAvisoChegada());
+ nrLimparAposSaida("perfil",()=>{document.getElementById("nrPerfilPassageiro").open=false;});
+ nrLimparAposSaida("histórico",()=>document.getElementById("nrHistoricoLista").replaceChildren());
+ nrLimparAposSaida("senha",()=>document.getElementById("nrSenhaForm").reset());
+ // Nunca deixe uma janela ou camada de mapa anterior bloquear o login.
+ document.querySelectorAll("dialog[open]").forEach(d=>nrLimparAposSaida("janela",()=>d.close()));
+ document.querySelectorAll("[inert]").forEach(el=>{el.inert=false;});
+ document.getElementById("nrEscolhaMapaFundo").hidden=true;
+ document.getElementById("nrEscolhaMapaAviso").hidden=true;
+ document.getElementById("nrEscolhaMapaPainel").classList.remove("nr-escolhendo");
+ document.body.classList.remove("nr-cadastro-pass-aberto");
+ document.getElementById("loginSenha").value="";
+ nrLimparAposSaida("formulário de login",()=>mostrarFormularioAuth("login"));
+ window.scrollTo(0,0);
  notificar("Sessão encerrada","Você saiu da sua conta.","normal",false);
+}
+async function nrConfirmarSaida(){
+ if(nrSaidaEmAndamento)return;
+ nrSaidaEmAndamento=true;nrSaidaDemorada=false;
+ nrAtualizarSaida("Encerrando sua sessão...");
+ nrSaidaTimer=setTimeout(()=>{
+  nrSaidaDemorada=true;
+  nrAtualizarSaida("A conexão está demorando. Você pode fechar este aviso; a tentativa de saída continuará.");
+ },8000);
+ try{
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+  nrConcluirSaida();
+ }catch(e){
+  console.warn("Nerocar: saída não concluída",e);
+  nrSaidaEmAndamento=false;
+  const texto="Não foi possível concluir a saída. Verifique sua conexão e tente novamente.";
+  nrAtualizarSaida(texto,true);
+  if(!document.getElementById("nrSaidaDialog").open)notificar("Não foi possível sair",texto,"erro",false);
+ }finally{
+  clearTimeout(nrSaidaTimer);nrSaidaTimer=null;nrSaidaEmAndamento=false;nrSaidaDemorada=false;
+ }
 }
 
 /* PAGAMENTO E COBRANÇA */
