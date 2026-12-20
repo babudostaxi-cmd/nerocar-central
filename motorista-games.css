@@ -213,3 +213,14 @@
 @keyframes ngRankAppear{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:360px){.ng-rank-layer{padding:12px}.ng-rank-popup-body{padding:4px 11px 13px}.ng-rank-popup-header{padding:13px 13px 11px}}
 @media(prefers-reduced-motion:reduce){.ng-rank-layer .ng-rank-popup{animation:none}}
+
+/* Suspended matches retain the original board and release the tables. */
+.ng-pending-section{margin:10px 0 15px;padding:12px;background:#21231f;border:1px solid #57624a;border-radius:17px;box-shadow:none}
+.ng-pending-section.ng-pending-locked{background:linear-gradient(145deg,#33281b,#211b17);border-color:#b78b4c}
+.ng-pending-section .ng-heading{margin:0 0 6px}.ng-pending-section .ng-heading h3{font-size:16px}
+.ng-pending-card{padding:11px;margin-top:9px;border:1px solid #534c3f;border-radius:13px;background:#19191d}
+.ng-pending-top{display:flex;align-items:center;gap:8px}
+.ng-pending-board{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#36343b;padding:3px;border-radius:7px;width:58px;flex:0 0 58px}
+.ng-pending-board span{display:grid;place-items:center;height:16px;background:#19191f;border-radius:3px;color:#87858e;font-size:11px;font-weight:900}
+.ng-pending-card .ng-actions{display:flex;gap:7px;margin-top:9px}.ng-pending-card .ng-actions button{flex:1}
+.ng-roster-suspended{color:#f2ce86;font-size:11px;font-weight:800}
