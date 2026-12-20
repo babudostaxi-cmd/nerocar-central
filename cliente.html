@@ -171,6 +171,26 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #notificacao.sucesso-toast .toast-titulo{color:#87dda8}
 #notificacao.erro-toast .toast-titulo{color:#ff9ba4}
 #notificacao .toast-fechar{float:right;width:auto;margin:0 0 0 10px;padding:0;background:transparent;color:#bdb9b0;font-size:20px}
+/* Animação exclusiva do aviso de indisponibilidade de motoristas. */
+.nr-toast-rosto{display:none}
+#notificacao.sem-motorista-toast{display:grid;grid-template-columns:58px minmax(0,1fr) 32px;gap:12px;align-items:center;border-color:#b58d47;background:linear-gradient(135deg,#282419,#232323 65%);padding:15px 12px}
+#notificacao.sem-motorista-toast .nr-toast-rosto{display:block;grid-column:1;grid-row:1;position:relative;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 32% 24%,#ffe6a0 0%,#e8b94f 48%,#c68b27 100%);border:1px solid #f2cb70;box-shadow:inset 0 -4px 8px #7a420533,0 5px 15px #0005;transform-origin:center 80%}
+#notificacao.sem-motorista-toast.visivel .nr-toast-rosto{animation:nrRostoTriste 3s ease-in-out infinite}
+.nr-toast-olho{position:absolute;top:22px;width:6px;height:9px;border-radius:50%;background:#44301d}
+.nr-toast-olho.esq{left:15px}.nr-toast-olho.dir{right:15px}
+.nr-toast-sobrancelha{position:absolute;top:15px;width:11px;height:6px;border-top:2px solid #65431e;border-radius:50%}
+.nr-toast-sobrancelha.esq{left:10px;transform:rotate(-24deg)}.nr-toast-sobrancelha.dir{right:10px;transform:rotate(24deg)}
+.nr-toast-boca{position:absolute;top:37px;left:18px;width:18px;height:10px;border:2px solid #65431e;border-bottom:0;border-left-color:transparent;border-right-color:transparent;border-radius:50% 50% 0 0}
+.nr-toast-lagrima{position:absolute;top:31px;right:12px;width:7px;height:10px;background:linear-gradient(135deg,#d3f3ff,#64bbeb);border-radius:75% 15% 65% 65%;transform:rotate(-45deg);box-shadow:0 1px 2px #6c9fbb66}
+#notificacao.sem-motorista-toast.visivel .nr-toast-olho{animation:nrRostoPiscar 3s ease-in-out infinite}
+#notificacao.sem-motorista-toast.visivel .nr-toast-lagrima{animation:nrRostoLagrima 3s ease-in-out infinite}
+#notificacao.sem-motorista-toast .nr-toast-copy{grid-column:2;grid-row:1;min-width:0;font-size:13px;color:#f5f2eb;overflow-wrap:anywhere}
+#notificacao.sem-motorista-toast .toast-titulo{font-size:15px;color:#edc779;line-height:1.3;margin-bottom:5px}
+#notificacao.sem-motorista-toast .toast-fechar{grid-column:3;grid-row:1;align-self:start;float:none;width:32px;min-height:36px;margin:0;padding:0;background:transparent;color:#d2c6b2;box-shadow:none}
+@keyframes nrRostoTriste{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-5deg)}}
+@keyframes nrRostoPiscar{0%,41%,49%,100%{transform:scaleY(1)}45%{transform:scaleY(.12)}}
+@keyframes nrRostoLagrima{0%,18%{opacity:0;transform:translateY(-3px) rotate(-45deg)}38%{opacity:1}70%{opacity:.85}90%,100%{opacity:0;transform:translateY(10px) rotate(-45deg)}}
+@media(prefers-reduced-motion:reduce){#notificacao.sem-motorista-toast.visivel .nr-toast-rosto,#notificacao.sem-motorista-toast.visivel .nr-toast-olho,#notificacao.sem-motorista-toast.visivel .nr-toast-lagrima{animation:none}}
 
 .etapas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
 .etapa{padding:9px 5px;border-radius:8px;background:#232323;color:#bdb9b0;text-align:center;font-size:11px;line-height:1.35;border:1px solid #41403a}
@@ -1593,8 +1613,9 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
 
 <div id="notificacao" role="status" aria-live="polite">
  <button class="toast-fechar" onclick="fecharNotificacao()" aria-label="Fechar">×</button>
- <span class="toast-titulo" id="toastTitulo">Nerocar</span>
- <span id="toastTexto"></span>
+ <span class="nr-toast-rosto" aria-hidden="true"><span class="nr-toast-sobrancelha esq"></span><span class="nr-toast-sobrancelha dir"></span><span class="nr-toast-olho esq"></span><span class="nr-toast-olho dir"></span><span class="nr-toast-boca"></span><span class="nr-toast-lagrima"></span></span>
+ <div class="nr-toast-copy"><span class="toast-titulo" id="toastTitulo">Nerocar</span>
+ <span id="toastTexto"></span></div>
 </div>
 
 <div class="container">
@@ -2653,17 +2674,17 @@ function tocarAviso(tipo="normal"){
  });
 }
 
-function notificar(titulo,texto,tipo="normal",som=true){
+function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
  const caixa=document.getElementById("notificacao");
 
  document.getElementById("toastTitulo").textContent=titulo;
  document.getElementById("toastTexto").textContent=texto;
 
- caixa.className="visivel"+(tipo==="sucesso"?" sucesso-toast":tipo==="erro"?" erro-toast":"");
+ caixa.className="visivel"+(tipo==="sucesso"?" sucesso-toast":tipo==="erro"?" erro-toast":"")+(semMotorista?" sem-motorista-toast":"");
 
  if(toastTimer)clearTimeout(toastTimer);
 
- toastTimer=setTimeout(fecharNotificacao,6500);
+ toastTimer=setTimeout(fecharNotificacao,semMotorista?8500:6500);
 
  if(som)tocarAviso(tipo);
 }
@@ -2978,7 +2999,9 @@ async function solicitarCorrida(){
   document.getElementById("mensagemInicial").innerHTML=
    '<span class="erro">Não foi possível solicitar: '+escaparHTML(error.message||"Erro desconhecido")+'</span>';
 
-  notificar("Não foi possível solicitar",error.message||"Tente novamente.","erro",false);
+  const avisoMotorista=String(error.message||"Tente novamente.");
+  const semMotorista=/\bnenhum motorista\b.*\bdisponivel\b/.test(normalizarEndereco(avisoMotorista));
+  notificar("Não foi possível solicitar",avisoMotorista,"erro",false,semMotorista);
 
  }finally{
   btnSolicitar.disabled=false;
