@@ -2817,8 +2817,18 @@ function tocarAviso(tipo="normal"){
 // Convite oficial do grupo de clientes; usado nos dois atalhos.
 const NR_GRUPO_CLIENTES_WHATSAPP="https://chat.whatsapp.com/KIwV3KcvsytBGZOCKAJsUy?s=cl&p=a&iam=2";
 function nrAbrirGrupoClientes(){
- // Navegação direta por toque: não depende de pop-ups no WebView do APK.
- window.location.assign(NR_GRUPO_CLIENTES_WHATSAPP);
+ const ua=navigator.userAgent||"";
+ const webviewAndroid=/Android/i.test(ua)&&(/\bwv\b/i.test(ua)||/Version\/4\.0.*Chrome\//i.test(ua));
+ const apk=Boolean(window.AppInventor||window.Kodular||webviewAndroid);
+ if(apk){
+  // CustomWebView com DeepLinks: o Android abre o convite em um aplicativo externo.
+  // Sem pacote fixo: permite WhatsApp, WhatsApp Business ou navegador externo.
+  const intent=NR_GRUPO_CLIENTES_WHATSAPP.replace(/^https:\/\//,"intent://")+"#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+  window.location.href=intent;
+  return;
+ }
+ // Navegadores comuns: nova aba, sem substituir a tela atual.
+ window.open(NR_GRUPO_CLIENTES_WHATSAPP,"_blank","noopener,noreferrer");
 }
 function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
  // O dialog nativo fica acima dos toasts; apresente o retorno do cadastro no próprio formulário.
