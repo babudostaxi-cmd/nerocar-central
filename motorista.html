@@ -665,7 +665,7 @@ body.nr-cadastro-aberto{overflow:hidden}
   <label for="destinoCompartilha" class="small">Destino da viagem</label>
   <select id="destinoCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px">
     <option value="">Selecione o município</option>
-    <option>Abadia de Goiás</option><option>Aragoiânia</option><option>Aparecida de Goiânia</option><option>Bela Vista de Goiás</option><option>Bonfinópolis</option><option>Brazabrantes</option><option>Caldazinha</option><option>Caturaí</option><option>Goianápolis</option><option>Goianira</option><option>Goiânia</option><option>Guapó</option><option>Hidrolândia</option><option>Inhumas</option><option>Nerópolis</option><option>Nova Veneza</option><option>Santa Bárbara de Goiás</option><option>Santo Antônio de Goiás</option><option>Senador Canedo</option><option>Terezópolis de Goiás</option><option>Trindade</option>
+    <option>Abadia de Goiás</option><option>Aragoiânia</option><option>Aparecida de Goiânia</option><option>Bela Vista de Goiás</option><option>Bonfinópolis</option><option>Brazabrantes</option><option>Caldazinha</option><option>Caturaí</option><option>Goianápolis</option><option>Goianira</option><option selected>Goiânia</option><option>Guapó</option><option>Hidrolândia</option><option>Inhumas</option><option>Nerópolis</option><option>Nova Veneza</option><option>Santa Bárbara de Goiás</option><option>Santo Antônio de Goiás</option><option>Senador Canedo</option><option>Terezópolis de Goiás</option><option>Trindade</option>
   </select>
   <label for="dataCompartilha" class="small">Data da saída</label>
   <input id="dataCompartilha" type="date" style="width:100%;padding:12px;margin:8px 0 12px">
@@ -1403,7 +1403,7 @@ async function publicarViagemCompartilhada(){
     }
     informar("VIAGEM PUBLICADA","Sua viagem foi publicada e já pode aparecer no mural dos clientes.","sucesso");
     origemEl.value="Nerópolis";
-    destinoEl.value="";
+    destinoEl.value="Goiânia";
     dataEl.value="";
     horaEl.value="";
     await carregarMinhasViagensCompartilha();
