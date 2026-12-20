@@ -1597,6 +1597,27 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
 #telaCorrida #contadorPrazoPassageiro.aceita{background:#193126;border-color:#287447} #telaCorrida #contadorPrazoPassageiro.encerrado{background:#351c20;border-color:#ff9ba4}
 #nrEstrelas button.nrAtiva{color:#ddb457} #nrModalidadeDialog .modalidade-opcao{background:#101010;color:#f5f2eb;border:1px solid #41403a} #nrModalidadeDialog .modalidade-opcao.ativa{background:#30281b;border:2px solid #ddb457}
 </style>
+<style>
+/* Cadastro do passageiro em janela flutuante, com login preservado ao fundo. */
+body.nr-cadastro-pass-aberto{overflow:hidden}
+#telaAuth dialog#formCadastro{box-sizing:border-box;position:fixed;inset:var(--nr-cadastro-pass-topo,0px) 0 auto;margin:10px auto;width:calc(100% - 22px);max-width:460px;height:auto;max-height:calc(100vh - 20px);max-height:min(var(--nr-cadastro-pass-altura,calc(100dvh - 20px)),780px);padding:0;border:1px solid #665337;border-radius:22px;background:#171717;color:#f5f2eb;box-shadow:0 20px 65px #000c;overflow:hidden;font-family:inherit;color-scheme:dark}
+#telaAuth dialog#formCadastro:not([open]){display:none!important}
+#telaAuth dialog#formCadastro[open]{display:flex;flex-direction:column;animation:nrCadastroPassEntrada .22s ease-out}
+#formCadastro::backdrop{background:rgba(0,0,0,.78)}
+#formCadastro .nr-cadastro-pass-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 17px;background:#232323;border-bottom:1px solid #41403a;flex:0 0 auto}
+#telaAuth #formCadastro .nr-cadastro-pass-header h2{font-size:21px;line-height:1.3;margin:0;min-width:0}
+#telaAuth #formCadastro #nrFecharCadastroPassageiro{flex:0 0 44px;width:44px;height:44px;min-height:44px;display:grid;place-items:center;margin:0;padding:0;border:1px solid #665337;border-radius:12px;color:#ddb457;background:#29261f;font-size:22px}
+#formCadastro .nr-cadastro-pass-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:15px 17px 20px}
+#formCadastro #nrCadastroPassVoltar{min-height:48px;background:#292929;color:#f5f2eb;border:1px solid #41403a;border-radius:12px;margin:10px 0 0;padding:12px;font-size:14px;font-weight:700}
+#formCadastro #nrCadastroPassageiroAviso{margin:8px 0 10px;padding:12px;border:1px solid #665337;border-radius:12px;background:#29261f;font-size:13px;color:#f5f2eb;line-height:1.4;overflow-wrap:anywhere}
+#formCadastro #nrCadastroPassageiroAviso strong{display:block;color:#ddb457;margin-bottom:3px}
+#formCadastro #nrCadastroPassageiroAviso[data-tipo="erro"]{border-color:#a65c56}
+#formCadastro #nrCadastroPassageiroAviso[data-tipo="erro"] strong{color:#ff9ba4}
+#formCadastro #nrCadastroPassageiroAviso[data-tipo="sucesso"] strong{color:#87dda8}
+#formCadastro #nrCadastroPassageiroAviso[hidden]{display:none!important}
+@keyframes nrCadastroPassEntrada{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#telaAuth dialog#formCadastro[open]{animation:none}}
+</style>
 </head>
 
 <body>
@@ -1635,6 +1656,10 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
    <button
     type="button"
     class="auth-hit auth-hit-cadastro"
+    id="nrAbrirCadastroPassageiro"
+    aria-haspopup="dialog"
+    aria-controls="formCadastro"
+    aria-expanded="false"
     onclick="mostrarFormularioAuth('cadastro')"
    >CADASTRAR</button>
 
@@ -1669,7 +1694,12 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
 
       </div>
 
-      <div id="formCadastro" class="escondido">
+      <dialog id="formCadastro" aria-labelledby="nrCadastroPassageiroTitulo">
+       <div class="nr-cadastro-pass-header">
+        <h2 id="nrCadastroPassageiroTitulo">Criar <span>minha conta</span></h2>
+        <button type="button" id="nrFecharCadastroPassageiro" aria-label="Fechar cadastro" onclick="mostrarFormularioAuth('login')" autofocus>✕</button>
+       </div>
+       <div id="nrCadastroPassageiroScroll" class="nr-cadastro-pass-scroll">
 
        <label for="cadNome">Nome completo</label>
        <input id="cadNome" type="text" maxlength="100" placeholder="Seu nome completo" autocomplete="name">
@@ -1691,10 +1721,13 @@ input,textarea,select{color:#f5f2eb;caret-color:#f5f2eb} input::placeholder,text
        <label for="cadConfirmarSenha">Confirmar senha</label>
        <input id="cadConfirmarSenha" type="password" minlength="6" placeholder="Digite a senha novamente" autocomplete="new-password">
 
-       <button id="btnCadastro" onclick="cadastrarConta()">CRIAR MINHA CONTA</button>
+       <div id="nrCadastroPassageiroAviso" role="status" aria-live="polite" hidden><strong id="nrCadastroPassageiroAvisoTitulo"></strong><span id="nrCadastroPassageiroAvisoTexto"></span></div>
+       <button type="button" id="btnCadastro" onclick="cadastrarConta()">CRIAR MINHA CONTA</button>
+       <button type="button" id="nrCadastroPassVoltar" onclick="mostrarFormularioAuth('login')">VOLTAR PARA LOGIN</button>
 
        <div class="auth-info">Seus dados serão usados para identificar sua conta e suas solicitações de corrida. O acesso é feito por e-mail e senha. Não utilizamos código por SMS nesta etapa.</div>
-      </div>
+       </div>
+      </dialog>
 
      </div>
     </div>
@@ -2180,27 +2213,59 @@ function escaparHTML(valor){
 
 /* AUTENTICAÇÃO E CADASTRO */
 
+function nrAjustarCadastroPassageiro(){
+ const dialog=document.getElementById("formCadastro"),viewport=window.visualViewport;
+ if(!dialog?.open||!viewport)return;
+ dialog.style.setProperty("--nr-cadastro-pass-altura",Math.max(160,Math.floor(viewport.height-20))+"px");
+ dialog.style.setProperty("--nr-cadastro-pass-topo",Math.max(0,Math.round(viewport.offsetTop))+"px");
+}
+function nrLimparCadastroPassageiro(){
+ const dialog=document.getElementById("formCadastro");
+ if(dialog?.open)return;
+ document.body.classList.remove("nr-cadastro-pass-aberto");
+ document.querySelector(".auth-banner-wrap").classList.remove("modo-cadastro");
+ document.getElementById("nrAbrirCadastroPassageiro").setAttribute("aria-expanded","false");
+ document.getElementById("tabLogin").classList.add("ativo");
+ document.getElementById("tabCadastro").classList.remove("ativo");
+ dialog?.style.removeProperty("--nr-cadastro-pass-altura");
+ dialog?.style.removeProperty("--nr-cadastro-pass-topo");
+}
+function nrFecharCadastroPassageiro(){
+ const dialog=document.getElementById("formCadastro");
+ if(dialog?.open)dialog.close();
+ nrLimparCadastroPassageiro();
+}
 function mostrarFormularioAuth(tipo){
- const cadastro=tipo==="cadastro";
-
- document.querySelector(".auth-banner-wrap").classList.toggle("modo-cadastro",cadastro);
+ const dialog=document.getElementById("formCadastro");
  document.getElementById("authInicio").classList.add("escondido");
  document.getElementById("authFormArea").classList.remove("escondido");
-
- document.getElementById("formLogin").classList.toggle("escondido",cadastro);
- document.getElementById("formCadastro").classList.toggle("escondido",!cadastro);
-
- document.getElementById("tabLogin").classList.toggle("ativo",!cadastro);
- document.getElementById("tabCadastro").classList.toggle("ativo",cadastro);
-
- document.getElementById("tituloAuth").innerHTML=
-  cadastro?"Criar <span>minha conta</span>":"Acesse <span>sua conta</span>";
-
- document.getElementById("authFormArea").scrollTop=0;
- if(cadastro)window.nrConsultarIndicacao?.();
+ document.getElementById("formLogin").classList.remove("escondido");
+ document.getElementById("tituloAuth").innerHTML="Acesse <span>sua conta</span>";
+ if(tipo!=="cadastro"){
+  nrFecharCadastroPassageiro();
+  document.getElementById("authFormArea").scrollTop=0;
+  return;
+ }
+ if(dialog.open||telaAuth.classList.contains("escondido"))return;
+ document.getElementById("nrCadastroPassageiroAviso").hidden=true;
+ dialog.showModal();
+ document.body.classList.add("nr-cadastro-pass-aberto");
+ document.querySelector(".auth-banner-wrap").classList.add("modo-cadastro");
+ document.getElementById("nrAbrirCadastroPassageiro").setAttribute("aria-expanded","true");
+ document.getElementById("tabLogin").classList.remove("ativo");
+ document.getElementById("tabCadastro").classList.add("ativo");
+ document.getElementById("nrCadastroPassageiroScroll").scrollTop=0;
+ document.getElementById("nrFecharCadastroPassageiro").focus({preventScroll:true});
+ nrAjustarCadastroPassageiro();
+ window.nrConsultarIndicacao?.();
 }
+document.getElementById("formCadastro").addEventListener("cancel",e=>{e.preventDefault();nrFecharCadastroPassageiro();});
+document.getElementById("formCadastro").addEventListener("close",nrLimparCadastroPassageiro);
+window.visualViewport?.addEventListener("resize",nrAjustarCadastroPassageiro);
+window.visualViewport?.addEventListener("scroll",nrAjustarCadastroPassageiro);
 
 function mostrarAreaAutenticada(){
+ nrFecharCadastroPassageiro();
  telaAuth.classList.add("escondido");
  areaPassageiro.classList.remove("escondido");
  document.getElementById("nomeUsuarioBarra").textContent=nomePassageiro;
@@ -2675,6 +2740,16 @@ function tocarAviso(tipo="normal"){
 }
 
 function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
+ // O dialog nativo fica acima dos toasts; apresente o retorno do cadastro no próprio formulário.
+ if(document.getElementById("formCadastro")?.open){
+  const aviso=document.getElementById("nrCadastroPassageiroAviso");
+  document.getElementById("nrCadastroPassageiroAvisoTitulo").textContent=titulo;
+  document.getElementById("nrCadastroPassageiroAvisoTexto").textContent=texto;
+  aviso.dataset.tipo=tipo;aviso.hidden=false;
+  aviso.scrollIntoView({block:"nearest",behavior:"instant"});
+  if(som)tocarAviso(tipo);
+  return;
+ }
  const caixa=document.getElementById("notificacao");
 
  document.getElementById("toastTitulo").textContent=titulo;
