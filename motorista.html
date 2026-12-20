@@ -429,6 +429,17 @@ body.nr-cadastro-aberto{overflow:hidden}
 @keyframes nrCadastroEntrada{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#cadastroMotorista[open]{animation:none}}
 </style>
+<style>
+#nrRetirarCompartilhaDialog{box-sizing:border-box;width:min(92vw,420px);max-width:calc(100% - 24px);max-height:85vh;overflow:auto;padding:22px;background:#181a20;color:#f5f5f6;border:1px solid #665337;border-radius:22px;box-shadow:0 20px 60px #000b;font-family:inherit;color-scheme:dark}
+#nrRetirarCompartilhaDialog:not([open]){display:none}
+#nrRetirarCompartilhaDialog::backdrop{background:#000c}
+#nrRetirarCompartilhaDialog h2{color:#ffd000;font-size:22px;margin:0 0 12px}
+#nrRetirarCompartilhaDialog p{font-size:14px;line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+#nrRetirarCompartilhaViagem{color:#d6c98d}
+#nrRetirarCompartilhaTexto[data-erro="true"]{color:#ffb9bd}
+#nrRetirarCompartilhaDialog .nr-retirar-compartilha-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#nrRetirarCompartilhaDialog button{margin:0;min-height:48px;border-radius:12px;padding:12px 8px;font-size:13px;font-weight:800}
+</style>
 </head>
 
 <body>
@@ -441,6 +452,15 @@ body.nr-cadastro-aberto{overflow:hidden}
 </header>
 
 <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+<dialog id="nrRetirarCompartilhaDialog" aria-labelledby="nrRetirarCompartilhaTitulo" aria-describedby="nrRetirarCompartilhaTexto">
+ <h2 id="nrRetirarCompartilhaTitulo">Retirar publicação?</h2>
+ <p id="nrRetirarCompartilhaViagem" class="small"></p>
+ <p id="nrRetirarCompartilhaTexto" role="status" aria-live="polite">A viagem deixará de aparecer no mural dos passageiros.</p>
+ <div class="nr-retirar-compartilha-acoes">
+  <button type="button" id="nrRetirarCompartilhaVoltar" class="secondary" onclick="nrFecharRetiradaCompartilha()" autofocus>VOLTAR</button>
+  <button type="button" id="nrRetirarCompartilhaConfirmar" class="danger" onclick="nrConfirmarRetiradaCompartilha()">RETIRAR</button>
+ </div>
+</dialog>
 <div id="avisoCancelamentoPassageiro" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="tituloCancelamentoPassageiro">
   <div class="cancelamento-card">
     <div class="cancelamento-icone">⚠️</div>
@@ -1353,8 +1373,7 @@ async function publicarViagemCompartilhada(){
   if(motoristaCompartilha.approved!==true){informar("CADASTRO PENDENTE","Seu cadastro precisa estar aprovado pela administração para publicar viagens.");return;}
   if(!motoristaCompartilha.phone){informar("WHATSAPP NÃO CADASTRADO","Cadastre um WhatsApp válido para receber o contato dos clientes.");return;}
   if(!destino||!dataSaida||!horaSaida){informar("DADOS INCOMPLETOS","Selecione o destino, a data e o horário.");return;}
-  const partida=new Date(dataSaida+"T"+horaSaida);
-  if(Number.isNaN(partida.getTime())||partida.getTime()<=Date.now()){
+  if(!nrCompartilhaFutura({departure_date:dataSaida,departure_time:horaSaida})){
     informar("DATA OU HORÁRIO INVÁLIDO","Escolha uma data e horário futuros.");return;
   }
 
@@ -1390,39 +1409,139 @@ async function publicarViagemCompartilhada(){
 }
 window.publicarViagemCompartilhada=publicarViagemCompartilhada;
 
-async function carregarMinhasViagensCompartilha(){
+// Datas de viagens são horários locais de Goiás (America/Sao_Paulo).
+const nrCompartilhaRelogio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+function nrCompartilhaAgora(){
+  const partes=Object.fromEntries(nrCompartilhaRelogio.formatToParts(new Date()).map(p=>[p.type,p.value]));
+  return {data:partes.year+"-"+partes.month+"-"+partes.day,hora:partes.hour+":"+partes.minute+":"+partes.second};
+}
+function nrCompartilhaFutura(v,agora=nrCompartilhaAgora()){
+  const data=String(v.departure_date||""),horario=String(v.departure_time||"");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data)||!/^\d{2}:\d{2}(?::\d{2})?/.test(horario))return false;
+  const hora=horario.length===5?horario+":00":horario.slice(0,8);
+  return data>agora.data||(data===agora.data&&hora>agora.hora);
+}
+function nrCompartilhaDescricao(v){
+  const [ano,mes,dia]=String(v.departure_date||"").split("-");
+  return v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5);
+}
+let nrCompartilhaRows=null,nrCompartilhaOwner=null,nrCompartilhaLoadSeq=0;
+function nrRenderCompartilha(){
   const area=document.getElementById("minhasViagensCompartilha");
-  if(!area||!motoristaCompartilha)return;
-  area.textContent="Carregando suas publicações...";
-  const {data,error}=await db.from("shared_trips")
-    .select("id,destination,departure_date,departure_time,status")
-    .eq("driver_user_id",motoristaCompartilha.user_id)
-    .order("departure_date",{ascending:true})
-    .order("departure_time",{ascending:true});
-  if(error){area.textContent="Não foi possível carregar suas publicações: "+error.message;return;}
+  if(!area||!nrCompartilhaRows||nrCompartilhaOwner!==motoristaCompartilha?.user_id)return;
+  const agora=nrCompartilhaAgora();
+  nrCompartilhaRows=nrCompartilhaRows.filter(v=>nrCompartilhaFutura(v,agora));
   area.replaceChildren();
   const titulo=document.createElement("h4");titulo.textContent="MINHAS PUBLICAÇÕES";titulo.style.color="#f5c542";area.appendChild(titulo);
-  if(!data||!data.length){const vazio=document.createElement("p");vazio.className="small";vazio.textContent="Você ainda não publicou viagens.";area.appendChild(vazio);return;}
-  data.forEach(v=>{
+  if(!nrCompartilhaRows.length){
+    const vazio=document.createElement("p");vazio.className="small";vazio.textContent="Nenhuma publicação com saída futura.";area.appendChild(vazio);return;
+  }
+  nrCompartilhaRows.forEach(v=>{
     const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;border:1px solid #555;border-radius:10px";
-    const info=document.createElement("p");info.className="small";
-    const [ano,mes,dia]=String(v.departure_date||"").split("-");
-    info.textContent=v.destination+" • "+dia+"/"+mes+"/"+ano+" às "+String(v.departure_time).slice(0,5)+" • "+(v.status==="available"?"Disponível":"Retirada");
+    const info=document.createElement("p");info.className="small";info.textContent=nrCompartilhaDescricao(v)+" • "+(v.status==="available"?"Disponível":"Retirada");
     card.appendChild(info);
     if(v.status==="available"){
-      const b=document.createElement("button");b.className="danger";b.textContent="RETIRAR PUBLICAÇÃO";b.onclick=()=>retirarViagemCompartilhada(v.id);card.appendChild(b);
+      const b=document.createElement("button");b.type="button";b.className="danger";b.textContent="RETIRAR PUBLICAÇÃO";b.onclick=()=>retirarViagemCompartilhada(v.id);card.appendChild(b);
     }
     area.appendChild(card);
   });
 }
+async function carregarMinhasViagensCompartilha(){
+  const area=document.getElementById("minhasViagensCompartilha"),uid=motoristaCompartilha?.user_id;
+  if(!area||!uid)return;
+  if(nrCompartilhaOwner!==uid){nrCompartilhaOwner=uid;nrCompartilhaRows=null;}
+  const seq=++nrCompartilhaLoadSeq;
+  if(!nrCompartilhaRows)area.textContent="Carregando suas publicações...";
+  const agora=nrCompartilhaAgora();
+  try{
+    // Evita buscar o histórico antigo; a hora é conferida também no cliente.
+    const {data,error}=await db.from("shared_trips")
+      .select("id,destination,departure_date,departure_time,status")
+      .eq("driver_user_id",uid).gte("departure_date",agora.data)
+      .order("departure_date",{ascending:true}).order("departure_time",{ascending:true});
+    if(seq!==nrCompartilhaLoadSeq||motoristaCompartilha?.user_id!==uid)return;
+    if(error)throw error;
+    nrCompartilhaRows=Array.isArray(data)?data:[];
+    nrRenderCompartilha();
+  }catch(e){
+    if(seq!==nrCompartilhaLoadSeq||motoristaCompartilha?.user_id!==uid)return;
+    if(nrCompartilhaRows){nrRenderCompartilha();document.getElementById("mensagemCompartilhaMotorista").textContent="Não foi possível atualizar as publicações. Tente novamente.";}
+    else area.textContent="Não foi possível carregar suas publicações. Tente novamente.";
+  }
+}
+function nrOcultarCompartilhaVencidas(){
+  if(!nrCompartilhaRows||nrCompartilhaOwner!==motoristaCompartilha?.user_id)return;
+  const agora=nrCompartilhaAgora();
+  if(nrCompartilhaRows.some(v=>!nrCompartilhaFutura(v,agora)))nrRenderCompartilha();
+}
+setInterval(nrOcultarCompartilhaVencidas,15000);
+document.getElementById("areaCompartilhaMotorista").addEventListener("toggle",e=>{
+  if(!e.target.open)return;
+  document.getElementById("dataCompartilha").min=nrCompartilhaAgora().data;
+  nrOcultarCompartilhaVencidas();
+  carregarMinhasViagensCompartilha();
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)nrOcultarCompartilhaVencidas();});
 
-async function retirarViagemCompartilhada(id){
-  if(!confirm("Deseja retirar esta viagem do mural dos clientes?"))return;
+// Diálogo próprio do aplicativo: não depende de window.confirm() no WebView.
+let nrRetiradaCompartilha=null,nrRetirandoCompartilha=false,nrRetiradaTimer=null;
+function nrAtualizarRetiradaCompartilha(texto,erro=false){
+  const msg=document.getElementById("nrRetirarCompartilhaTexto");
+  msg.textContent=texto;msg.dataset.erro=String(erro);
+  const sim=document.getElementById("nrRetirarCompartilhaConfirmar");
+  sim.disabled=nrRetirandoCompartilha;sim.textContent=nrRetirandoCompartilha?"RETIRANDO...":erro?"TENTAR NOVAMENTE":"RETIRAR";
+  document.getElementById("nrRetirarCompartilhaVoltar").textContent=nrRetirandoCompartilha?"FECHAR AVISO":"VOLTAR";
+}
+function retirarViagemCompartilhada(id){
+  const dialog=document.getElementById("nrRetirarCompartilhaDialog");
+  if(dialog.open)return;
+  if(nrRetirandoCompartilha){dialog.showModal();return;}
+  const viagem=nrCompartilhaRows?.find(v=>v.id===id&&v.status==="available");
+  if(!viagem||nrCompartilhaOwner!==motoristaCompartilha?.user_id)return;
+  if(!nrCompartilhaFutura(viagem)){nrRenderCompartilha();return;}
+  nrRetiradaCompartilha={id,uid:nrCompartilhaOwner};
+  document.getElementById("nrRetirarCompartilhaViagem").textContent=nrCompartilhaDescricao(viagem);
+  nrAtualizarRetiradaCompartilha("A viagem deixará de aparecer no mural dos passageiros.");
+  dialog.showModal();
+}
+function nrFecharRetiradaCompartilha(){
+  const dialog=document.getElementById("nrRetirarCompartilhaDialog");
+  if(dialog.open)dialog.close();
+  if(!nrRetirandoCompartilha)nrRetiradaCompartilha=null;
+}
+document.getElementById("nrRetirarCompartilhaDialog").addEventListener("cancel",e=>{e.preventDefault();nrFecharRetiradaCompartilha();});
+async function nrConfirmarRetiradaCompartilha(){
+  if(nrRetirandoCompartilha||!nrRetiradaCompartilha)return;
+  const ctx=nrRetiradaCompartilha;
+  if(ctx.uid!==motoristaCompartilha?.user_id){nrFecharRetiradaCompartilha();return;}
+  nrRetirandoCompartilha=true;
+  nrAtualizarRetiradaCompartilha("Retirando a publicação...");
+  nrRetiradaTimer=setTimeout(()=>nrAtualizarRetiradaCompartilha("A conexão está demorando. Você pode fechar este aviso; a tentativa de retirada continuará."),8000);
   const aviso=document.getElementById("mensagemCompartilhaMotorista");
-  const {error}=await db.from("shared_trips").update({status:"withdrawn"}).eq("id",id).eq("driver_user_id",motoristaCompartilha.user_id);
-  if(error){aviso.textContent="Não foi possível retirar a publicação: "+error.message;return;}
-  aviso.textContent="Publicação retirada do mural.";
-  await carregarMinhasViagensCompartilha();
+  try{
+    const {data,error}=await db.from("shared_trips").update({status:"withdrawn"}).eq("id",ctx.id).eq("driver_user_id",ctx.uid).eq("status","available").select("id").maybeSingle();
+    if(error)throw error;
+    if(ctx.uid!==motoristaCompartilha?.user_id)return;
+    if(!data?.id){carregarMinhasViagensCompartilha();throw Error("Não foi possível confirmar a retirada. A publicação pode já ter sido retirada.");}
+    // Impede que uma leitura anterior volte a mostrar o registro como disponível.
+    nrCompartilhaLoadSeq++;
+    nrCompartilhaRows=nrCompartilhaRows?.map(v=>v.id===ctx.id?{...v,status:"withdrawn"}:v)||[];
+    nrRenderCompartilha();
+    aviso.textContent="Publicação retirada do mural.";
+    nrFecharRetiradaCompartilha();
+    mostrarNotificacao("PUBLICAÇÃO RETIRADA","A viagem foi retirada do mural dos passageiros.","sucesso");
+    carregarMinhasViagensCompartilha();
+  }catch(e){
+    if(ctx.uid!==motoristaCompartilha?.user_id)return;
+    nrRetirandoCompartilha=false;
+    const texto="Não foi possível retirar a publicação. "+(e.message||"Verifique a conexão e tente novamente.");
+    aviso.textContent=texto;
+    nrAtualizarRetiradaCompartilha(texto,true);
+    if(!document.getElementById("nrRetirarCompartilhaDialog").open)mostrarNotificacao("NÃO FOI POSSÍVEL RETIRAR",texto,"erro");
+  }finally{
+    clearTimeout(nrRetiradaTimer);nrRetiradaTimer=null;nrRetirandoCompartilha=false;
+    if(!document.getElementById("nrRetirarCompartilhaDialog").open)nrRetiradaCompartilha=null;
+  }
 }
 
 /* =========================================
