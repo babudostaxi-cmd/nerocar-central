@@ -422,6 +422,7 @@ async function carregar(){
   return `<div class="driver-card">
    <div class="status ${classe}">● ${status}</div>
    <h2>${escapar(d.name||"Nome não informado")}</h2>
+   <button type="button" class="neutral" data-nr-foto-type="official" data-nr-foto-id="${escapar(d.id)}">📷 Ver foto de perfil</button>
    <div class="driver-meta">${detalhes}</div>
    ${montarDesempenhoMotorista(d,historicoDesempenho)}
    <div style="margin-top:12px"><button class="primary" onclick="abrirEdicaoMotorista('${d.id}')">EDITAR PLACA / WHATSAPP</button>${botoes}</div></div>`;
@@ -429,6 +430,7 @@ async function carregar(){
 
  listaCarros.innerHTML=carros.length?carros.map(montarMotorista).join(""):'<div class="empty-state">🚘<br><strong>Nenhum motorista cadastrado</strong><br><span class="small">Os cadastros de carros aparecerão aqui.</span></div>';
  listaMotos.innerHTML=motos.length?motos.map(montarMotorista).join(""):'<div class="empty-state">🏍️<br><strong>Nenhum moto-taxista cadastrado</strong><br><span class="small">Os cadastros de moto-táxi aparecerão aqui.</span></div>';
+ void window.nrFotoAdminAtualizar?.("official");
 }
 
 function abrirEdicaoMotorista(id){
@@ -628,6 +630,7 @@ async function confirmarPagamento(id){
 
 function abrirCategoria(categoria){
  if(!admPode(categoria))return;
+ window.nrFotoAdminFechar?.();
  if(categoria!=='financeiro')window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
@@ -654,6 +657,7 @@ function abrirCategoria(categoria){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
+ window.nrFotoAdminFechar?.();
  window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
@@ -910,6 +914,7 @@ async function publicarMarketing(event){
  finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
+ window.nrFotoAdminFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();pararMonitoramento();
@@ -1119,9 +1124,9 @@ async function reservasCarregar(){
  if(!admPode('reservas')||resEl('categoriaReservas').classList.contains('hidden'))return;
  const rows=data.reservas||[];resEl('reservasUrl').value=data.whatsapp_url||'';
  resEl('reservasResumo').textContent=['pendente','aprovado','bloqueado','promovido'].map(x=>x+': '+rows.filter(r=>r.status===x).length).join(' • ');
- for(const r of rows){const card=document.createElement('article');card.className='driver-card';const h=document.createElement('h2');h.textContent=r.nome;card.append(h);const p=document.createElement('p');p.textContent=[r.status,r.telefone,r.modelo_veiculo,r.cor_veiculo,r.placa_veiculo].join(' • ');card.append(p);
+ for(const r of rows){const card=document.createElement('article');card.className='driver-card';const h=document.createElement('h2');h.textContent=r.nome;card.append(h);const p=document.createElement('p');p.textContent=[r.status,r.telefone,r.modelo_veiculo,r.cor_veiculo,r.placa_veiculo].join(' • ');card.append(p);const foto=document.createElement('button');foto.type='button';foto.className='neutral';foto.dataset.nrFotoType='reserve';foto.dataset.nrFotoId=r.id;foto.textContent='📷 Ver foto de perfil';card.append(foto);
  if(r.status!=='promovido')for(const [st,label] of [['aprovado','Aprovar'],['bloqueado','Bloquear'],['pendente','Voltar para pendente']]){if(st===r.status)continue;const b=document.createElement('button');b.className=st==='bloqueado'?'reject':'primary';b.textContent=label;b.onclick=async()=>{if(!admPode('reservas')||!confirm(label+' este cadastro?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_reservas_status',{p_id:r.id,p_status:st});if(error)throw error;await reservasCarregar();}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}};card.append(b);}resEl('reservasLista').append(card);}
- resEl('reservasMsg').textContent=rows.length?'':'Nenhum reserva cadastrado.';
+ resEl('reservasMsg').textContent=rows.length?'':'Nenhum reserva cadastrado.';void window.nrFotoAdminAtualizar?.('reserve');
  }catch(e){resEl('reservasMsg').textContent=e.message;}
 }
 async function reservasSalvar(e){e.preventDefault();if(!admPode('reservas'))return;const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.rpc('admin_reservas_configurar',{p_url:resEl('reservasUrl').value.trim()});if(error)throw error;resEl('reservasMsg').textContent='Configuração salva.';}catch(e){resEl('reservasMsg').textContent=e.message;}finally{b.disabled=false;}}
@@ -1155,5 +1160,6 @@ document.getElementById('nrBonusADMSalvar').onclick=async()=>{
 };
 </script>
 <script src="admin-financeiro.js?v=1"></script>
+<link rel="stylesheet" href="perfil-foto.css?v=1"><script src="perfil-foto.js?v=1"></script>
 </body>
 </html>
