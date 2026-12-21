@@ -224,3 +224,6 @@
 .ng-pending-board span{display:grid;place-items:center;height:16px;background:#19191f;border-radius:3px;color:#87858e;font-size:11px;font-weight:900}
 .ng-pending-card .ng-actions{display:flex;gap:7px;margin-top:9px}.ng-pending-card .ng-actions button{flex:1}
 .ng-roster-suspended{color:#f2ce86;font-size:11px;font-weight:800}
+
+.ng-panel .ng-chat-entry{display:block;width:100%;min-height:47px;padding:12px 10px;margin:10px 0;border-radius:13px;background:linear-gradient(135deg,#1e5847,#163a32)!important;border:1px solid #4c9b7c!important;color:#c4ffe1!important;font-weight:800;font-size:14px;line-height:1.25;white-space:normal;text-align:center;cursor:pointer;box-shadow:0 5px 14px #0003}
+.ng-panel .ng-chat-entry:disabled{opacity:.5;cursor:default}.ng-panel .ng-chat-entry:focus-visible{outline:2px solid #b3ffd6;outline-offset:2px}
