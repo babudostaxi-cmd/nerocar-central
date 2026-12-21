@@ -4537,7 +4537,7 @@ async function nrDraw(c,a,gps){
  if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));
  if(!a){nrClearRoute();nrCar?.setMap(null);nrCar=null;nrInfo('Aguardando localização atual do motorista…');return;}
  const t=gps?.updated_at??gps?.atualizado_em??gps?.timestamp??gps?.gps_updated_at??null;
- nrLatestFix={a,time:t,accuracy:gps?.precisao??gps?.accuracy??gps?.accuracy_meters??null};
+ nrLatestFix={a,time:t,accuracy:gps?.precisao_metros??gps?.precisao??gps?.accuracy??gps?.accuracy_meters??null};
  if(waiting||multi){nrMoveCar(nrTracker.sample(nrLatestFix));nrInfo(waiting?'Motorista no local • aguardando embarque':'Viagem com '+c.paradas.length+' parada(s) • localização do motorista em tempo real');return;}
  const m=nrRenderFollow(trip);
  if(!nrRequests.due(!!nrRoute,m))return;
