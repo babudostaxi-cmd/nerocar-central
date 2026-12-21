@@ -1752,6 +1752,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
        <label for="cadConfirmarSenha">Confirmar senha</label>
        <input id="cadConfirmarSenha" type="password" minlength="6" placeholder="Digite a senha novamente" autocomplete="new-password">
 
+       <label for="nrFotoCadastro" class="nr-foto-small">Foto do perfil (opcional)</label><input id="nrFotoCadastro" class="nr-foto-file" type="file" accept="image/*"><p class="nr-foto-small">Sua foto será salva sem necessidade de aprovação.</p>
        <div id="nrCadastroPassageiroAviso" role="status" aria-live="polite" hidden><strong id="nrCadastroPassageiroAvisoTitulo"></strong><span id="nrCadastroPassageiroAvisoTexto"></span></div>
        <button type="button" id="btnCadastro" onclick="cadastrarConta()">CRIAR MINHA CONTA</button>
        <button type="button" id="nrCadastroPassVoltar" onclick="mostrarFormularioAuth('login')">VOLTAR PARA LOGIN</button>
@@ -1778,7 +1779,13 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 
 
   <details class="nerocar-user-card" id="nrPerfilPassageiro">
-    <summary><span class="nerocar-user-pin" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ddb457" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nerocar-user-info"><strong id="nomeUsuarioBarra">Passageiro</strong></span><span class="nr-perfil-seta" aria-hidden="true">⌄</span></summary>
+    <summary><span id="nrFotoAvatar" class="nr-foto-avatar" aria-label="Foto de perfil">👤</span><span class="nerocar-user-info"><strong id="nomeUsuarioBarra">Passageiro</strong></span><span class="nr-perfil-seta" aria-hidden="true">⌄</span></summary>
+<details id="nrFotoPerfil" class="nr-foto-panel" data-nr-foto-role="passenger" hidden><summary>📷 Foto de perfil</summary><div class="nr-foto-inner">
+ <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
+ <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
+ <button type="button" id="nrFotoEnviar" class="nr-foto-primary" disabled>SALVAR FOTO</button><button type="button" id="nrFotoRemover" class="nr-foto-danger" hidden>Remover foto</button>
+ <div id="nrFotoConfirmarRemocao" class="nr-foto-confirm" hidden><p class="nr-foto-small">Remover sua foto de perfil? O motorista deixará de ver a foto.</p><button type="button" id="nrFotoConfirmarExcluir" class="nr-foto-danger">CONFIRMAR REMOÇÃO</button><button type="button" id="nrFotoCancelarRemocao" class="nr-foto-primary">Cancelar</button></div>
+ <p id="nrFotoMensagem" class="nr-foto-small" role="status" aria-live="polite"></p></div></details>
   <details id="nrMinhaNota" style="margin:14px 15px;padding:15px;background:#101010;border:1px solid #41403a;border-radius:14px"><summary style="cursor:pointer;color:#ddb457;font-weight:bold">Minha avaliação • <span id="nrMedia">Carregando...</span></summary><div id="nrComentarios" style="margin-top:12px"></div></details>
   <details class="nr-conta-item" id="nrSenhaPainel"><summary>🔒 Alterar senha</summary>
 <form id="nrSenhaForm"><label for="nrSenhaAtual">Senha atual</label><input id="nrSenhaAtual" type="password" autocomplete="current-password" required><label for="nrSenhaNova">Nova senha</label><input id="nrSenhaNova" type="password" autocomplete="new-password" minlength="6" required><label for="nrSenhaConf">Confirmar nova senha</label><input id="nrSenhaConf" type="password" autocomplete="new-password" minlength="6" required><button id="nrSenhaSalvar" type="submit">SALVAR NOVA SENHA</button><p id="nrSenhaMsg" role="status"></p></form></details>
@@ -2317,6 +2324,7 @@ async function carregarPerfil(user){
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
  mostrarAreaAutenticada();
+ window.nrFotoPerfilUid=user.id;void window.nrFotoPerfilCarregar?.(user.id);
 
  try{
   await carregarViagensCompartilhadasCliente();
@@ -2392,6 +2400,7 @@ async function entrarConta(){
 }
 
 async function cadastrarConta(){
+ const fotoCadastro=document.getElementById("nrFotoCadastro")?.files?.[0]||null;
  const nome=document.getElementById("cadNome").value.trim();
  const telefone=document.getElementById("cadTelefone").value.trim();
  const cpf=document.getElementById("cadCPF").value.replace(/\D/g,"");
@@ -2471,6 +2480,8 @@ async function cadastrarConta(){
    }catch(e){notificar("Indicação não registrada","Entre em contato com a Nerocar antes de solicitar a primeira corrida.","erro",false);}
   }
   await carregarPerfil(data.user);
+  if(fotoCadastro)await window.nrFotoEnviarCadastro?.(fotoCadastro);
+  document.getElementById("nrFotoCadastro").value="";
   notificar("Cadastro realizado!","Sua conta Nerocar foi criada com sucesso.","sucesso");
   await recuperarCorridaSalva();
 
@@ -2537,6 +2548,7 @@ function nrLimparAposSaida(nome,fn){
  try{fn();}catch(e){console.warn("Nerocar: falha ao limpar "+nome,e);}
 }
 function nrConcluirSaida(){
+ window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
  window.nrFotoPassageiroLimpar?.();
  // A mudança de tela não depende de limpeza de componentes opcionais.
  usuarioAtual=null;perfilPassageiro=null;cobrancaPendente=null;pagamentoJaConfirmado=false;
@@ -4814,7 +4826,7 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
 @media(prefers-reduced-motion:reduce){.nr-pickup-summary[data-state="locating"] .nr-pickup-icon{animation:none}}
 </style>
 
-<link rel="stylesheet" href="perfil-foto.css?v=1"><script src="perfil-foto.js?v=1"></script>
+<link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
 </body>
 </html>
 
