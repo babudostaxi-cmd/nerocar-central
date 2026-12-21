@@ -227,3 +227,71 @@
 
 .ng-panel .ng-chat-entry{display:block;width:100%;min-height:47px;padding:12px 10px;margin:10px 0;border-radius:13px;background:linear-gradient(135deg,#1e5847,#163a32)!important;border:1px solid #4c9b7c!important;color:#c4ffe1!important;font-weight:800;font-size:14px;line-height:1.25;white-space:normal;text-align:center;cursor:pointer;box-shadow:0 5px 14px #0003}
 .ng-panel .ng-chat-entry:disabled{opacity:.5;cursor:default}.ng-panel .ng-chat-entry:focus-visible{outline:2px solid #b3ffd6;outline-offset:2px}
+
+/* Dense mobile layout: less chrome, more room for the active view. */
+.ng-overlay{padding:6px}
+.ng-overlay>.ng-panel{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);border-radius:18px}
+.ng-overlay>.ng-panel .ng-header{padding:8px 12px 6px;gap:8px}
+.ng-overlay>.ng-panel .ng-brand-small{font-size:9px;letter-spacing:1.8px;line-height:1.15;display:block}
+.ng-overlay>.ng-panel .ng-header h2{font-size:21px;line-height:1.1;margin:2px 0 0}
+.ng-overlay>.ng-panel .ng-close{width:40px!important;height:40px;min-height:40px;border-radius:11px}
+.ng-overlay>.ng-panel .ng-body{padding:0 10px 9px}
+.ng-overlay>.ng-panel .ng-notice{margin:0 10px 5px;font-size:12px}
+.ng-panel .ng-self{padding:5px 8px;gap:7px;border-radius:10px;margin:3px 0}
+.ng-panel .ng-self .ng-avatar{width:32px;height:32px;font-size:19px;border-radius:10px}
+.ng-panel .ng-self .ng-player-copy{gap:1px}
+.ng-panel .ng-tabs.ng-tabs-chat{margin:5px 0;gap:3px;padding:3px;border-radius:10px}
+.ng-panel .ng-tabs.ng-tabs-chat .ng-tab{padding:5px 2px!important;min-height:34px;line-height:1.2;font-size:clamp(10px,2.65vw,12px);white-space:normal;border-radius:7px}
+.ng-panel .ng-heading{margin:8px 0 5px;gap:5px}
+.ng-panel .ng-heading h3{font-size:15px}
+.ng-panel .ng-primary,.ng-panel .ng-secondary,.ng-panel .ng-danger{min-height:40px;padding:8px 10px!important;border-radius:9px}
+.ng-panel .ng-chat-entry{min-height:40px;padding:8px 7px;margin:5px 0;border-radius:10px;font-size:13px}
+.ng-panel .ng-online-section{padding:7px;margin:5px 0 8px;border-radius:11px}
+.ng-panel .ng-online-head{gap:5px;margin:0 0 5px}
+.ng-panel .ng-online-head h3{font-size:14px}
+.ng-panel .ng-roster{gap:4px;max-height:174px}
+.ng-panel .ng-roster-card{padding:5px;gap:5px}
+.ng-panel .ng-roster-card .ng-avatar{width:30px;height:30px;font-size:18px}
+.ng-panel .ng-table-grid{gap:6px;margin:6px 0}
+.ng-panel .ng-table{padding:7px;border-radius:12px}
+.ng-panel .ng-table-cap{margin-bottom:5px}
+.ng-panel .ng-table-seat{min-height:104px;padding:5px 3px;gap:3px}
+.ng-panel .ng-table-seat .ng-chair-status{padding:3px 4px}
+.ng-panel .ng-chair{width:44px;height:44px;border-radius:13px 13px 9px 9px}
+.ng-panel .ng-chair .ng-avatar{width:34px;height:34px;font-size:22px}
+.ng-panel .ng-chair .ng-chair-back{width:29px;height:17px;top:4px}
+.ng-panel .ng-chair .ng-chair-cushion{width:31px;height:17px;bottom:3px}
+.ng-panel .ng-actions{gap:5px;margin:6px 0 2px}
+.ng-panel .ng-table-status{margin-top:5px;padding:4px 6px}
+.ng-panel .ng-match{padding:7px;margin:5px 0;border-radius:12px}
+.ng-panel .ng-match-players .ng-player{padding:5px 3px;gap:4px}
+.ng-panel .ng-match-players .ng-avatar{width:40px;height:40px;font-size:22px;border-radius:12px}
+.ng-panel .ng-turn{margin:6px 0;font-size:16px}
+.ng-panel .ng-board{max-width:min(280px,100%);gap:5px;margin:6px auto}
+.ng-panel .ng-cell{min-height:48px;border-radius:11px}
+.ng-panel .ng-pending-section,.ng-panel .ng-progress-card{padding:8px;margin:7px 0;border-radius:12px;gap:6px}
+.ng-panel .ng-pending-card{padding:7px;margin-top:5px}
+.ng-panel .ng-rank-row,.ng-panel .ng-history{padding:6px;gap:6px;margin:4px 0}
+.ng-panel .ng-rank-mode{margin:5px 0;padding:3px}
+.ng-panel .ng-streak,.ng-panel .ng-medals{gap:5px;margin:6px 0}
+.ng-panel .ng-streak>div,.ng-panel .ng-medal{padding:7px 4px;gap:4px}
+.ng-rank-layer .ng-rank-popup-header{padding:8px 11px}
+.ng-rank-layer .ng-rank-popup-body{padding:2px 10px 10px}
+.ng-rank-layer{padding:8px}
+.ng-rank-layer .ng-rank-popup{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border-radius:18px}
+/* In chat, fill the window instead of forcing the message list/composer off-screen. */
+.ng-overlay>.ng-panel.ng-chat-open{height:min(760px,calc(100vh - 12px));height:min(760px,calc(100dvh - 12px))}
+.ng-panel.ng-chat-open>.ng-body{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:auto;padding-bottom:6px}
+.ng-panel.ng-chat-open>.ng-body>.ng-self,.ng-panel.ng-chat-open>.ng-body>.ng-tabs{flex:0 0 auto;margin:0}
+@media(max-width:560px){
+ .ng-overlay{padding:3px}
+ .ng-overlay>.ng-panel{max-height:calc(100vh - 6px);max-height:calc(100dvh - 6px);border-radius:13px}
+ .ng-overlay>.ng-panel.ng-chat-open{height:calc(100vh - 6px);height:calc(100dvh - 6px)}
+ .ng-overlay>.ng-panel .ng-body{padding-left:7px;padding-right:7px}
+}
+@media(max-height:500px){
+ .ng-overlay>.ng-panel .ng-header{padding-top:4px;padding-bottom:3px}
+ .ng-overlay>.ng-panel .ng-header h2{font-size:18px}
+ .ng-panel.ng-chat-open .ng-self{padding:3px 6px}
+ .ng-panel.ng-chat-open .ng-self .ng-avatar{width:28px;height:28px}
+}
