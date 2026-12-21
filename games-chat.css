@@ -50,3 +50,16 @@ audio.ngc-viewer{width:100%;max-width:300px}
 .ngc-message-mentions{margin:7px 0}
 .ngc-message.ngc-mentioned-me{border:2px solid #e4b750;background:linear-gradient(135deg,#3b2d14,#25262d);box-shadow:0 0 0 2px #e4b75020}
 .ngc-mentioned-label{display:block;margin:7px 0 4px;color:#ffe098;font-size:12px;font-weight:800}
+
+/* Actual microphone signal */
+.ngc-recording{display:grid;gap:8px;min-width:0;padding:11px 12px;border:1px solid #825046;border-radius:12px;background:#261e1d}
+.ngc-recording[hidden]{display:none!important}
+.ngc-recording-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.ngc-recording-label{display:flex;align-items:center;gap:7px;color:#ffd3c8;font-size:13px;font-weight:800}
+.ngc-recording-label::before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff655c;box-shadow:0 0 0 3px #ff655c22}
+.ngc-recording-clock{color:#ffdf9c;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ngc-recording-wave{display:flex;align-items:center;justify-content:space-between;gap:3px;height:44px;min-width:0;padding:0 5px;background:#151519;border-radius:8px;overflow:hidden}
+.ngc-wave-bar{flex:1;min-width:1px;max-width:6px;height:3px;border-radius:3px;background:#eac36b;transition:height 70ms linear}
+.ngc-wave-bar:nth-child(n+25){background:#ff8c70}
+.ngc-recording-hint{color:#cbbcb0;font-size:11px}
+@media(prefers-reduced-motion:reduce){.ngc-wave-bar{transition:none}}
