@@ -337,3 +337,10 @@
 .ng-profile-directory-item .ng-muted{margin:0}
 .ng-profile-arrow{color:#f0c675;font-size:24px;font-weight:700}
 @media(max-width:360px){.ng-profile-layer{padding:4px}.ng-profile-layer .ng-profile-popup{max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px);border-radius:13px}.ng-profile-hero .ng-profile-portrait{width:58px;height:58px;flex-basis:58px;font-size:32px}.ng-profile-identity h3{font-size:19px}.ng-panel .ng-profile-online-tools{flex-wrap:wrap;justify-content:flex-end}.ng-profile-stat span{font-size:10px}}
+
+/* A profile consulted in a live match is an overlay, not a game exit. */
+.ng-profile-match-footer[hidden]{display:none!important}
+.ng-panel .ng-profile-match-footer{flex:0 0 auto;padding:7px 10px 9px;border-top:1px solid #5c4c30;background:#19191f}
+.ng-panel .ng-profile-match-footer .ng-profile-return{display:block;width:100%;min-height:42px;text-align:center}
+.ng-panel .ng-match-players .ng-match-profile-link{align-self:center;width:auto;min-height:30px;padding:4px 9px!important;border-radius:7px;background:#20252c;color:#ffe0a0;border:1px solid #6b5a38;font-size:11px;font-weight:800;line-height:1.15}
+.ng-panel .ng-match-players .ng-match-profile-link:focus-visible{outline:2px solid #ffd77e;outline-offset:2px}
