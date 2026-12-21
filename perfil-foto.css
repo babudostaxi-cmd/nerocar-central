@@ -1,0 +1,24 @@
+
+#nrFotoPerfil[hidden],#nrFotoConfirmarRemocao[hidden],#nrFotoRemover[hidden]{display:none!important}
+.nr-foto-avatar{width:48px;height:48px;min-width:48px;display:inline-grid;place-items:center;border:1px solid #b89750;border-radius:50%;background:#262526;overflow:hidden;vertical-align:middle;color:#dfb956;font-size:23px}
+.nr-foto-img{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;display:block!important;margin:0!important;border-radius:inherit}
+.nr-foto-profile-head{display:flex;align-items:center;gap:12px;margin:6px 0 10px}.nr-foto-profile-head h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.nr-foto-panel{border:1px solid #474039;background:#1d1c1b;border-radius:15px;padding:12px;margin:12px 0;color:#f5f1e8}
+.nr-foto-panel>summary{cursor:pointer;font-weight:800;color:#f3cc70}.nr-foto-inner{display:grid;gap:8px;padding-top:12px}
+.nr-foto-preview{width:108px;height:108px;border:2px solid #b99a5c;border-radius:50%;background:#2a2827;display:grid;place-items:center;margin:0 auto;overflow:hidden;font-size:42px}
+.nr-foto-status{display:block;font-weight:800;text-align:center;font-size:14px;color:#f1cc78}.nr-foto-status[data-status="approved"]{color:#8de1ae}.nr-foto-status[data-status="rejected"]{color:#f4a2a2}
+.nr-foto-small{font-size:12px;line-height:1.5;color:#bfbab2;margin:4px 0}
+.nr-foto-file{display:block;max-width:100%;font-size:13px;color:inherit;overflow:hidden}
+.nr-foto-primary,.nr-foto-danger,.nr-foto-x{font-family:inherit;font-weight:800;cursor:pointer;border-radius:12px;border:1px solid #c4a257;padding:12px;margin:0}
+.nr-foto-primary{background:#ebc066;color:#1e1607}.nr-foto-danger{background:#472329;color:#ffd0d3;border-color:#9d5158}.nr-foto-primary:disabled,.nr-foto-danger:disabled{opacity:.45;cursor:default}
+.nr-foto-confirm{display:grid;gap:8px;background:#36232a;padding:10px;border-radius:12px}.nr-foto-actions{display:flex;gap:8px;flex-wrap:wrap}.nr-foto-actions button{flex:1}
+.nr-foto-admin-layer{position:fixed;inset:0;z-index:200020;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px}
+.nr-foto-admin-panel{box-sizing:border-box;width:min(100%,460px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;background:#1b1c21;border:1px solid #886c39;border-radius:20px;padding:16px;color:#fff}
+.nr-foto-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.nr-foto-admin-head h2{font-size:21px;margin:0}.nr-foto-x{width:42px!important;min-height:42px;background:#2e2920;color:#ffe19a;font-size:23px;padding:0!important}
+.nr-foto-admin-item{display:grid;gap:8px;margin:12px 0}.nr-foto-admin-image{width:min(100%,240px);aspect-ratio:1;border-radius:14px;overflow:hidden;background:#262626;display:grid;place-items:center;font-size:48px}
+button[data-nr-foto-type][data-status="pending"]{border-color:#e6bc5a!important;color:#f9dc93!important;background:#382d19!important}
+.nr-foto-passenger{display:flex;align-items:center;gap:12px;background:#24221f;border:1px solid #665737;border-radius:15px;padding:12px;margin:4px 0 12px}
+.nr-foto-passenger-face{width:70px;height:70px;min-width:70px;border-radius:50%;border:2px solid #d3ad5c;background:#2b2926;overflow:hidden;display:grid;place-items:center;font-size:32px}
+.nr-foto-passenger-info{display:grid;gap:4px;min-width:0}.nr-foto-passenger-info strong{font-size:15px;color:#f6f1e7}.nr-foto-passenger-info small{font-size:12px;color:#c7c2b8;line-height:1.35}
+
+#conta .nr-profile-compact #nrFotoPerfil{margin:10px 12px 12px}
