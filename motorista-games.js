@@ -30,18 +30,92 @@
  const rankClose=button("×","ng-close ng-rank-close",()=>closeRanking());rankClose.setAttribute("aria-label","Fechar ranking");
  rankHeader.append(rankTitle,rankClose);
  const rankBody=el("div","ng-body ng-rank-popup-body");rankPanel.append(rankHeader,rankBody);rankLayer.append(rankPanel);
- overlay.append(pane,rankLayer);document.body.append(overlay);
+ const profileLayer=el("div","ng-profile-layer");profileLayer.hidden=true;
+ const profilePanel=el("section","ng-panel ng-profile-popup");profilePanel.setAttribute("role","dialog");profilePanel.setAttribute("aria-modal","true");profilePanel.setAttribute("aria-label","Perfil do jogador");
+ const profileHeader=el("header","ng-header ng-profile-header"),profileBrand=el("div","ng-brand"),profileTitle=el("h2","","Perfil do jogador");
+ profileBrand.append(el("span","ng-brand-small","NEROCAR GAMES"),profileTitle);
+ const profileBack=button("‹","ng-close ng-profile-back",()=>openDirectory(null,directoryQuery));profileBack.hidden=true;profileBack.setAttribute("aria-label","Voltar à lista de perfis");
+ const profileClose=button("×","ng-close",()=>closeProfile());profileClose.setAttribute("aria-label","Fechar perfil");
+ const profileBody=el("div","ng-body ng-profile-body");profileHeader.append(profileBack,profileBrand,profileClose);profilePanel.append(profileHeader,profileBody);profileLayer.append(profilePanel);
+ overlay.append(pane,rankLayer,profileLayer);document.body.append(overlay);
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
+ let profileVisible=false, profileSeq=0, profileOrigin=null, profileMode="", profileSearchTimer=null, directoryQuery="";
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
- function portrait(p,size=""){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return v;}
+ function profileTarget(node,p){
+  if(!p?.id)return node;
+  node.className+=" ng-profile-link";node.tabIndex=0;node.setAttribute("role","button");node.setAttribute("aria-label","Ver perfil de "+(p.name||"Motorista"));
+  node.title="Ver perfil de "+(p.name||"Motorista");
+  const go=e=>{e?.stopPropagation?.();void openProfile(p.id,node);};
+  node.addEventListener("click",go);
+  node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e);}});
+  return node;
+ }
+ function profileName(p,label=p?.name||"Motorista"){return profileTarget(el("strong","",label),p);}
+ function portrait(p,size="",clickable=true){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return clickable?profileTarget(v,p):v;}
  function status(){shortcut.disabled=!allowed();if(!allowed()&&opened)stop("Partida pausada para priorizar a corrida.");}
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
- function displayRanking(visible){
-  rankVisible=!!visible;rankLayer.hidden=!rankVisible;
-  if(rankVisible)rankClose.focus();
-  pane.inert=rankVisible;pane.setAttribute("aria-hidden",String(rankVisible));
+ function syncModalLayers(){
+  pane.inert=rankVisible||profileVisible;pane.setAttribute("aria-hidden",String(pane.inert));
+  rankPanel.inert=profileVisible;rankPanel.setAttribute("aria-hidden",String(profileVisible));
  }
+ function displayRanking(visible){
+  rankVisible=!!visible;rankLayer.hidden=!rankVisible;syncModalLayers();
+  if(rankVisible&&!profileVisible)rankClose.focus();
+ }
+ function showProfileLayer(origin,mode){
+  if(!opened||!joined||!allowed()||!data?.me)return false;
+  if(!profileVisible)profileOrigin=origin||document.activeElement;
+  profileVisible=true;profileMode=mode;profileLayer.hidden=false;profileSeq++;
+  clearTimeout(profileSearchTimer);profileSearchTimer=null;syncModalLayers();profileBody.scrollTop=0;
+  return true;
+ }
+ function closeProfile(focus=true){
+  if(!profileVisible)return false;
+  profileSeq++;clearTimeout(profileSearchTimer);profileSearchTimer=null;profileVisible=false;profileMode="";profileLayer.hidden=true;profileBody.replaceChildren();profileBack.hidden=true;syncModalLayers();
+  const former=profileOrigin;profileOrigin=null;
+  if(focus){if(former?.isConnected)former.focus();else if(rankVisible)rankClose.focus();else close.focus();}
+  return true;
+ }
+ function profileLoading(text){profileBody.replaceChildren(el("p","ng-empty",text));}
+ async function openProfile(id,origin=null,fromDirectory=false){
+  if(!id||!showProfileLayer(origin,"profile"))return;
+  const t=profileSeq;profileTitle.textContent="Perfil do jogador";profileBack.hidden=!fromDirectory;profileClose.focus();profileLoading("Carregando perfil…");
+  try{
+   const {data:result,error}=await db.rpc("nerocar_games_profile",{p_target:id});
+   if(t!==profileSeq||!profileVisible||profileMode!=="profile")return;
+   if(error||!result?.ok)throw Error(result?.message||"Não foi possível carregar o perfil.");
+   renderPublicProfile(result.player,result.stats);
+  }catch(e){if(t===profileSeq&&profileVisible){const msg=el("p","ng-empty",e.message||"Perfil indisponível.");profileBody.replaceChildren(msg,button("Tentar novamente","ng-secondary",()=>openProfile(id,origin,fromDirectory)));}}
+ }
+ function openDirectory(origin=null,initial=""){
+  if(!showProfileLayer(origin,"directory"))return;
+  profileTitle.textContent="Perfis dos jogadores";profileBack.hidden=true;directoryQuery=initial;
+  const search=el("input","ng-profile-search");search.type="search";search.placeholder="Buscar pelo apelido…";search.maxLength=40;search.value=initial;search.setAttribute("aria-label","Buscar perfil por apelido");
+  const results=el("div","ng-profile-directory");results.setAttribute("role","list");
+  profileBody.replaceChildren(search,results);
+  async function load(){
+   const seq=++profileSeq,needle=search.value.trim();directoryQuery=needle;results.replaceChildren(el("p","ng-empty","Buscando jogadores…"));
+   try{
+    const {data:people,error}=await db.rpc("nerocar_games_chat_people",{p_search:needle});
+    if(seq!==profileSeq||!profileVisible||profileMode!=="directory")return;
+    if(error)throw Error("Não foi possível buscar os jogadores.");
+    const own=data?.me,list=Array.isArray(people)?people.slice():[];
+    if(own&&(!needle||String(own.name||"").toLocaleLowerCase("pt-BR").includes(needle.toLocaleLowerCase("pt-BR"))))list.unshift({...own,online:true});
+    results.replaceChildren();
+    if(!list.length){results.append(el("p","ng-empty","Nenhum jogador encontrado."));return;}
+    for(const p of list){
+     const item=button("","ng-profile-directory-item",()=>openProfile(p.id,null,true));
+     item.setAttribute("aria-label","Ver perfil de "+p.name);
+     const info=el("span","ng-player-copy");info.append(el("strong","",p.name+(p.id===own?.id?" (você)":"")),el("small",p.online?"ng-online":"ng-muted",p.online?"● Na sala":"Fora da sala"));
+     item.append(portrait(p,"ng-small",false),info,el("span","ng-profile-arrow","›"));results.append(item);
+    }
+   }catch(e){if(seq===profileSeq&&profileVisible)results.replaceChildren(el("p","ng-empty",e.message||"Busca indisponível."));}
+  }
+  search.addEventListener("input",()=>{profileSeq++;clearTimeout(profileSearchTimer);profileSearchTimer=setTimeout(load,200);});
+  profileClose.focus();void load();
+ }
+ window.nrGamesOpenProfile=(id,origin)=>{void openProfile(id,origin);};
  function closeRanking(){
   if(!rankVisible)return;
   displayRanking(false);draw(true);rankTab?.focus();
@@ -54,13 +128,14 @@
   return true;
  }
  function closeCurrent(){
+  if(closeProfile())return;
   if(rankVisible){closeRanking();return;}
   if(closeChat())return;
   stop();shortcut.focus();
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
-  window.nrGamesChat?.stop();
+  closeProfile(false);window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
@@ -77,12 +152,14 @@
  shortcut.addEventListener("click",open);
  overlay.addEventListener("click",e=>{if(e.target===overlay)closeCurrent();});
  rankLayer.addEventListener("click",e=>{if(e.target===rankLayer)closeRanking();});
+ profileLayer.addEventListener("click",e=>{if(e.target===profileLayer)closeProfile();});
  document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();closeCurrent();}});
  document.addEventListener("visibilitychange",()=>{
   if(!opened)return;
   if(document.hidden){
    // Camera/gallery/microphone activity must return to the chat, preserving its draft.
    if(window.nrGamesChat?.keepOnBackground())return;
+   closeProfile(false);
    if(closeChat(false))return;
    stop();
   }else if(joined&&allowed()&&!inFlight){
@@ -111,9 +188,9 @@
    }
    const m=r.match;
    const justSuspended=data?.match?.status==="playing"&&r.pending_matches?.some(p=>p.id===data.match.id);
-   if(m&&["invited","playing"].includes(m.status)&&(m.id!==currentMatch||(data?.match?.status==="invited"&&m.status==="playing"))){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
-   if(m?.status==="finished"&&!justSuspended&&(data?.match?.status==="playing"||action==="resign_suspended")){view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
-   if(justSuspended){view="room";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(m&&["invited","playing"].includes(m.status)&&(m.id!==currentMatch||(data?.match?.status==="invited"&&m.status==="playing"))){closeProfile(false);view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(m?.status==="finished"&&!justSuspended&&(data?.match?.status==="playing"||action==="resign_suspended")){closeProfile(false);view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
+   if(justSuspended){closeProfile(false);view="room";resignConfirm=false;rankOffered=true;displayRanking(false);}
    if(action==="resume"||action==="resign_suspended")pendingResignId=null;
    if(m?.id!==currentMatch)resignConfirm=false;
    currentMatch=m?.id||"";
@@ -140,7 +217,7 @@
  }
  function playerTile(p,mark,active){
   const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
-  const b=el("div","ng-player-copy");b.append(el("strong","",p?.name||"Motorista"),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));n.append(b);return n;
+  const b=el("div","ng-player-copy");b.append(profileName(p),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));n.append(b);return n;
  }
  function heading(txt,extra){const h=el("div","ng-heading");h.append(el("h3","",txt));if(extra)h.append(el("span","ng-muted",extra));return h;}
  function renderOnline(){
@@ -148,7 +225,7 @@
   const online=el("section","ng-online-section");
   const top=el("div","ng-online-head");
   const cap=el("div");cap.append(el("h3","","Motoristas online"),el("span","ng-muted","Na sala do jogo"));
-  const count=el("span","ng-online-count");count.append(el("i","ng-live-dot"),el("strong","",String(list.length)+" online"));top.append(cap,count);online.append(top);
+  const count=el("span","ng-online-count");count.append(el("i","ng-live-dot"),el("strong","",String(list.length)+" online"));const tools=el("div","ng-profile-online-tools");const profiles=button("Perfis","ng-profile-directory-trigger",()=>openDirectory(profiles));profiles.setAttribute("aria-label","Ver perfis de todos os jogadores");tools.append(count,profiles);top.append(cap,tools);online.append(top);
   const grid=el("div","ng-roster");
   if(!list.length)grid.append(el("div","ng-empty","Nenhum motorista online na sala."));
   for(const p of list){
@@ -156,7 +233,7 @@
    const card=el("div","ng-roster-card"+(busy||invited||suspended?" ng-roster-busy":""));
    card.append(portrait(p,"ng-small"));
    const info=el("div","ng-player-copy");
-   const name=el("strong","",p.name+(p.id===data.me.id?" (você)":""));name.title=p.name;
+   const name=profileName(p,p.name+(p.id===data.me.id?" (você)":""));
    info.append(name,el("span","ng-roster-status "+(busy?"ng-roster-playing":invited?"ng-roster-invited":suspended?"ng-roster-suspended":"ng-roster-available"),busy?"● Jogando • indisponível":invited?"● Em desafio":suspended?"● Partida pendente":"● Disponível"));
    if(p.table_id!=null)info.append(el("span","ng-seat-meta","Mesa "+String(p.table_id).padStart(2,"0")));
    else if(!busy&&!invited&&!suspended)info.append(el("span","ng-seat-meta","Na sala"));
@@ -189,7 +266,7 @@
      const state=active?(ready?"Jogando":"Pausado"):invite?"Em desafio":ready?"Disponível":"Indisponível";
      spot.append(el("span","ng-chair-status "+(active||invite||!ready?"ng-chair-busy":"ng-chair-ready"),state));
      const chair=el("div","ng-chair ng-chair-occupied");chair.append(portrait(s.player,"ng-small"));spot.append(chair);
-     const name=el("strong","",s.player.name);name.title=s.player.name;spot.append(name);
+     const name=profileName(s.player);spot.append(name);
      if(s.player.id===me)spot.append(el("span","ng-chair-you","Você"));
     }else{
      spot.append(el("span","ng-chair-status","Vaga"));
@@ -227,7 +304,7 @@
    const rival=p.x?.id===data.me.id?p.o:p.x;
    const card=el("div","ng-pending-card");
    const top=el("div","ng-pending-top");top.append(portrait(rival,"ng-small"));
-   const info=el("div","ng-player-copy");info.append(el("strong","",rival?.name||"Motorista"),el("span","ng-muted",p.locked?"Sua partida obrigatória":"Aguardando o adversário"));top.append(info);
+   const info=el("div","ng-player-copy");info.append(profileName(rival),el("span","ng-muted",p.locked?"Sua partida obrigatória":"Aguardando o adversário"));top.append(info);
    const mini=el("div","ng-pending-board");mini.setAttribute("aria-label","Tabuleiro salvo");
    for(const mark of (p.board||"---------"))mini.append(el("span",mark==="X"?"ng-x":mark==="O"?"ng-o":"",mark==="-"?"·":mark));top.append(mini);card.append(top);
    card.append(el("p","ng-muted",p.can_resume?"Os dois estão disponíveis. Retome de onde pararam.":"Aguarde os dois ficarem disponíveis. O tabuleiro e a vez estão salvos."));
@@ -345,10 +422,10 @@
    const l=levelInfo(k),cell=el("span","ng-ovr-chip ng-level-"+l[0],name+" "+int(value));cell.title="OVR "+name+" · "+l[1];row.append(cell);
   }return row;
  }
- function renderProgress(m){
+ function renderProgress(m,title="Minha carreira",own=true){
   const games=int(m.games),l=levelInfo(m.level),index=levels.indexOf(l);
   const profile=el("div","ng-progress-card "+(l[0]==="nerocar"?"ng-royal":""));
-  const top=el("div","ng-progress-head");top.append(el("strong","","Minha carreira"),levelBadge(l[0]));profile.append(top);
+  const top=el("div","ng-progress-head");top.append(el("strong","",title),levelBadge(l[0]));profile.append(top);
   const boxes=el("div","ng-ovr-grid");
   for(const [name,value,k,detail] of [["OVR mensal",m.monthly_ovr,m.monthly_level,int(m.month_games)+" partidas no mês"],["OVR geral",m.ovr,m.level,games+" partidas na carreira"]]){
    const level=levelInfo(k),score=el("div","ng-ovr-box ng-level-"+level[0]);
@@ -359,7 +436,7 @@
    const remaining=Math.max(0,next[2]-games),needed=Math.max(0,next[3]-int(m.ovr));
    const goal=el("div","ng-next-level");goal.append(el("strong","","Próximo nível · "+next[1]),el("span","ng-muted",Math.min(games,next[2])+"/"+next[2]+" partidas"+(next[3]?" · OVR "+int(m.ovr)+"/"+next[3]:"")));
    const bar=el("div","ng-progress-track"),fill=el("div","ng-progress-fill ng-level-"+next[0]);fill.style.width=(Math.min(100,100*games/next[2]))+"%";bar.append(fill);goal.append(bar);
-   goal.append(el("small","ng-muted",remaining?remaining+" partida(s) para desbloquear"+(needed?" e atingir OVR "+next[3]:""):needed?"Aumente seu OVR geral para "+next[3]:"Requisitos cumpridos."));profile.append(goal);
+   goal.append(el("small","ng-muted",remaining?remaining+" partida(s) para desbloquear"+(needed?" e atingir OVR "+next[3]:""):needed?(own?"Aumente seu OVR geral para ":"OVR geral necessário: ")+next[3]:"Requisitos cumpridos."));profile.append(goal);
   }else profile.append(el("div","ng-unlocked-note","👑 Nível máximo da Nerocar"));
   if(games<30)profile.append(el("div","ng-qualifier","🔒 Fase classificatória · "+games+"/30. As partidas contam para o OVR e as medalhas, mas não pontuam no ranking."));
   else if(games===30)profile.append(el("div","ng-unlocked-note","✓ Júnior desbloqueado! A próxima partida já vale pontos."));
@@ -392,6 +469,33 @@
   for(const [icon,label,earned] of labels)if(earned){const badge=el("span","",icon);badge.title=label;badge.setAttribute("aria-label",label);badge.setAttribute("role","img");wrap.append(badge);}
   return wrap;
  }
+ function renderPublicProfile(p,m){
+  m=m||{};const own=p.id===data?.me?.id;profileTitle.textContent=own?"Meu perfil":"Perfil do jogador";profileBody.replaceChildren();
+  const hero=el("div","ng-profile-hero"+(m.level==="nerocar"?" ng-royal":""));
+  const identity=el("div","ng-profile-identity");identity.append(el("h3","",p.name||"Motorista"),el("small","ng-muted",p.role==="reserve"?"Conecta Drives":"Motorista oficial"),levelBadge(m.level));
+  hero.append(portrait(p,"ng-profile-portrait",false),identity);profileBody.append(hero);
+  const stats=el("div","ng-profile-stats");
+  for(const [value,label,cls] of [[m.games,"Partidas",""],[m.wins,"Vitórias","ng-profile-win"],[m.draws,"Empates","ng-profile-draw"],[m.losses,"Derrotas","ng-profile-loss"],[m.best_streak,"Recorde invicto",""],[m.monthly_titles,"Títulos mensais",""]]){
+   const card=el("div","ng-profile-stat "+cls);card.append(el("strong","",String(int(value))),el("span","",label));stats.append(card);
+  }
+  profileBody.append(stats,renderProgress(m,own?"Minha carreira":"Carreira",own));
+  const achievements=el("div","ng-achievements");
+  for(const [icon,label,done] of [["🏅","1 vitória",int(m.wins)>=1],["🏆","5 vitórias",int(m.wins)>=5],["👑","10 vitórias",int(m.wins)>=10]]){
+   const card=el("div","ng-achievement"+(done?" ng-unlocked":""));card.append(el("span","",icon),el("strong","",label),el("small","",done?"Conquistada":"Bloqueada"));achievements.append(card);
+  }
+  profileBody.append(heading("Conquistas",""),achievements);
+  const items=medalItems(m),earned=items.filter(a=>a[2]),locked=items.filter(a=>!a[2]);
+  profileBody.append(heading("Medalhas",earned.length+"/"+items.length));
+  function medalGrid(list){
+   const grid=el("div","ng-medals");
+   for(const [icon,label,done,detail] of list){
+    const medal=el("div","ng-medal"+(done?" ng-medal-earned":""));medal.append(el("span","ng-medal-icon",icon),el("strong","",label),el("small","",detail),el("span","ng-medal-state",done?"Conquistada":"A conquistar"));grid.append(medal);
+   }return grid;
+  }
+  if(earned.length)profileBody.append(medalGrid(earned));else profileBody.append(el("p","ng-empty","Ainda não conquistou medalhas."));
+  if(locked.length){const details=el("details","ng-profile-locked");details.append(el("summary","","Medalhas a conquistar ("+locked.length+")"),medalGrid(locked));profileBody.append(details);}
+  profileBody.append(el("p","ng-muted","Sequência invicta atual: "+int(m.current_streak)+" · Recorde de vitórias seguidas: "+int(m.best_win_streak)));
+ }
  function renderRank(){
   rankBody.append(button("💬 Abrir Chat Geral","ng-chat-entry",()=>setView("chat")));
   const mode=el("div","ng-rank-mode");
@@ -409,7 +513,7 @@
   if(!rows.length)rankBody.append(el("div","ng-empty","Nenhuma partida pontuada neste período. O ranking começa na 31ª partida de cada jogador."));
   for(const p of rows){
    const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":"")+(p.medals?.level==="nerocar"?" ng-royal":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
-   const copy=el("div","ng-player-copy");copy.append(el("strong","",p.name),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);rankBody.append(r);
+   const copy=el("div","ng-player-copy");copy.append(profileName(p),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);rankBody.append(r);
   }
   rankBody.append(renderProgress(book));
   const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
@@ -433,7 +537,7 @@
   rankBody.append(heading("Últimas partidas",""));
   if(!ranking.history.length)rankBody.append(el("p","ng-muted","Sem partidas concluídas."));
   for(const h of ranking.history){
-   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(el("strong","",h.other?.name||"Motorista"),el("span","ng-muted",new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));rankBody.append(r);
+   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(profileName(h.other),el("span","ng-muted",new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));rankBody.append(r);
   }
   rankBody.append(button("Atualizar ranking","ng-secondary",()=>request("ranking")));
  }
@@ -460,7 +564,7 @@
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
-  const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
+  const info=el("div","ng-player-copy");info.append(profileName(data.me),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs ng-tabs-chat");
   for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"],["chat","💬 Chat"]]){
    const active=rankVisible?key==="rank":view===key;
