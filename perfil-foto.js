@@ -10,7 +10,9 @@ function picture(target,b64,alt="Foto de perfil"){
  if(validPhoto(b64)){const img=make("img","nr-foto-img");img.alt=alt;img.src="data:image/jpeg;base64,"+b64;img.addEventListener("error",()=>{target.replaceChildren(make("span","nr-foto-placeholder","👤"));});target.append(img);}
  else target.append(make("span","nr-foto-placeholder","👤"));
 }
-const labels={none:"Sem foto cadastrada",pending:"Aguardando aprovação",approved:"Foto aprovada",rejected:"Foto não aprovada"};
+const isPassenger=()=>$("nrFotoPerfil")?.dataset.nrFotoRole==="passenger";
+const selfRPC=()=>isPassenger()?"nerocar_foto_cliente":"nerocar_foto_perfil";
+const labels={active:"Foto cadastrada",none:"Sem foto cadastrada",pending:"Aguardando aprovação",approved:"Foto aprovada",rejected:"Foto não aprovada"};
 async function compress(file){
  if(!file||file.size<1||file.size>12*1024*1024||file.type&&!file.type.startsWith("image/"))throw Error("Selecione uma imagem de até 12 MB.");
  const url=URL.createObjectURL(file);
@@ -35,7 +37,7 @@ function selfPaint(data){
  selfData=data;ui.hidden=false;
  $("nrFotoStatus").textContent=labels[data.status]||labels.none;
  $("nrFotoStatus").dataset.status=data.status||"none";
- $("nrFotoDetalhe").textContent=data.status==="pending"?(data.has_approved?"Sua foto aprovada continua visível enquanto a nova é analisada.":"A administração precisa aprovar a foto antes de exibi-la aos passageiros."):data.status==="rejected"?"Envie outra foto nítida do seu rosto.":data.status==="approved"?"Sua foto foi aprovada e será exibida durante a sua corrida.":"Envie uma foto recente do rosto, com boa iluminação.";
+ $("nrFotoDetalhe").textContent=data.status==="active"?"Sua foto está salva e aparecerá ao motorista durante a corrida.":isPassenger()?"Envie uma foto do rosto. A atualização é imediata.":data.status==="pending"?(data.has_approved?"Sua foto aprovada continua visível enquanto a nova é analisada.":"A administração precisa aprovar a foto antes de exibi-la aos passageiros."):data.status==="rejected"?"Envie outra foto nítida do seu rosto.":data.status==="approved"?"Sua foto foi aprovada e será exibida durante a sua corrida.":"Envie uma foto recente do rosto, com boa iluminação.";
  picture($("nrFotoPreview"),selected||data.pending_photo||data.approved_photo);
  if($("nrFotoAvatar"))picture($("nrFotoAvatar"),data.approved_photo);
  $("nrFotoEnviar").disabled=!selected||selfBusy;$("nrFotoArquivo").disabled=selfBusy;
@@ -51,17 +53,17 @@ async function selfLoad(uid){
  if(!$("nrFotoPerfil")||!uid)return;
  if(selfUid!==uid){selfClear();selfUid=uid;}const ticket=selfEpoch,seq=++selfLoadSeq;
  $("nrFotoPerfil").hidden=false;if(!selfData)selfPaint({status:"none"});
- try{const data=await rpc("nerocar_foto_perfil",{p_action:"get"});if(ticket===selfEpoch&&seq===selfLoadSeq&&selfUid===uid&&!selfBusy)selfPaint(data);}
+ try{const data=await rpc(selfRPC(),{p_action:"get"});if(ticket===selfEpoch&&seq===selfLoadSeq&&selfUid===uid&&!selfBusy)selfPaint(data);}
  catch(e){if(ticket===selfEpoch)$("nrFotoMensagem").textContent=e.message;}
 }
 window.nrFotoPerfilCarregar=selfLoad;window.nrFotoPerfilLimpar=selfClear;
 async function selfSubmit(b64){
  if(!selfUid||selfBusy||!validPhoto(b64))throw Error("Selecione uma foto válida.");
  const t=selfEpoch,uid=selfUid;selfLoadSeq++;selfBusy=true;
- if(selfData)selfPaint(selfData);$("nrFotoMensagem").textContent="Enviando foto para aprovação…";
- try{const data=await rpc("nerocar_foto_perfil",{p_action:"submit",p_photo:b64});
+ if(selfData)selfPaint(selfData);$("nrFotoMensagem").textContent=isPassenger()?"Salvando foto…":"Enviando foto para aprovação…";
+ try{const data=await rpc(selfRPC(),{p_action:"submit",p_photo:b64});
  if(t!==selfEpoch||uid!==selfUid)return;
- selected=null;$("nrFotoArquivo").value="";selfPaint(data);$("nrFotoMensagem").textContent="Foto enviada! Aguarde a aprovação da administração.";
+ selected=null;$("nrFotoArquivo").value="";selfPaint(data);$("nrFotoMensagem").textContent=isPassenger()?"Foto de perfil salva!":"Foto enviada! Aguarde a aprovação da administração.";
  }finally{if(t===selfEpoch){selfBusy=false;if(selfData)selfPaint(selfData);}}
 }
 window.nrFotoEnviarCadastro=async file=>{
@@ -74,7 +76,7 @@ if($("nrFotoPerfil")){
  $("nrFotoArquivo").addEventListener("change",async()=>{
   const file=$("nrFotoArquivo").files?.[0],t=selfEpoch;selected=null;
   if(selfData)selfPaint(selfData);if(!file)return;$("nrFotoMensagem").textContent="Preparando foto…";selfBusy=true;$("nrFotoEnviar").disabled=true;$("nrFotoArquivo").disabled=true;
-  try{const result=await compress(file);if(t!==selfEpoch)return;selected=result;$("nrFotoMensagem").textContent="Confira a prévia e toque em Enviar para aprovação.";}
+  try{const result=await compress(file);if(t!==selfEpoch)return;selected=result;$("nrFotoMensagem").textContent=isPassenger()?"Confira a prévia e toque em Salvar foto.":"Confira a prévia e toque em Enviar para aprovação.";}
   catch(e){if(t===selfEpoch)$("nrFotoMensagem").textContent=e.message;}
   finally{if(t===selfEpoch){selfBusy=false;if(selfData)selfPaint(selfData);}}
  });
@@ -83,7 +85,7 @@ if($("nrFotoPerfil")){
  $("nrFotoCancelarRemocao").onclick=()=>{$("nrFotoConfirmarRemocao").hidden=true;};
  $("nrFotoConfirmarExcluir").onclick=async()=>{
   if(selfBusy||!selfUid)return;const t=selfEpoch;selfLoadSeq++;selfBusy=true;$("nrFotoConfirmarExcluir").disabled=true;
-  try{const data=await rpc("nerocar_foto_perfil",{p_action:"remove"});if(t!==selfEpoch)return;selected=null;$("nrFotoArquivo").value="";$("nrFotoConfirmarRemocao").hidden=true;selfPaint(data);$("nrFotoMensagem").textContent="Foto removida.";}
+  try{const data=await rpc(selfRPC(),{p_action:"remove"});if(t!==selfEpoch)return;selected=null;$("nrFotoArquivo").value="";$("nrFotoConfirmarRemocao").hidden=true;selfPaint(data);$("nrFotoMensagem").textContent="Foto removida.";}
   catch(e){if(t===selfEpoch)$("nrFotoMensagem").textContent=e.message;}
   finally{if(t===selfEpoch){selfBusy=false;$("nrFotoConfirmarExcluir").disabled=false;if(selfData)selfPaint(selfData);}}
  };
@@ -132,6 +134,31 @@ if($("menuCategorias")){
  document.addEventListener("click",e=>{const b=e.target.closest?.("[data-nr-foto-type]");if(b&&!b.disabled)void adminOpen(b.dataset.nrFotoType,b.dataset.nrFotoId);});
  document.addEventListener("keydown",e=>{if(adminLayer&&e.key==="Escape"){e.preventDefault();adminClose();}});
 }
+// Assigned driver: passenger's optional photo, only during an accepted ride.
+let clientRideKey="",clientRideEpoch=0,clientRideVersion=null,clientRideImage=null,clientRideLast=0,clientRideBusy=false;
+function clientRideClear(){
+ clientRideEpoch++;clientRideKey="";clientRideVersion=null;clientRideImage=null;clientRideLast=0;clientRideBusy=false;
+ const box=$("nrFotoClienteCorrida");if(box){box.hidden=true;picture($("nrFotoClienteFace"),null);}
+}
+window.nrFotoClienteCorridaLimpar=clientRideClear;
+function clientRidePaint(){
+ const box=$("nrFotoClienteCorrida");if(!box)return;
+ box.hidden=!clientRideImage;picture($("nrFotoClienteFace"),clientRideImage,"Foto do passageiro");
+}
+window.nrFotoClienteCorridaAtualizar=(id,status)=>{
+ if(!$("nrFotoClienteCorrida"))return;
+ if(status!=="accepted"||!id){clientRideClear();return;}
+ const key=String(id);
+ if(key!==clientRideKey){clientRideClear();clientRideKey=key;}
+ if(clientRideBusy||Date.now()-clientRideLast<15000)return;
+ clientRideBusy=true;clientRideLast=Date.now();const t=clientRideEpoch;
+ void rpc("nerocar_foto_cliente_corrida",{p_ride:id,p_known:clientRideVersion}).then(data=>{
+  if(t!==clientRideEpoch||key!==clientRideKey)return;
+  if(!data.id){clientRideVersion=null;clientRideImage=null;}
+  else if(!data.unchanged){clientRideImage=validPhoto(data.photo)?data.photo:null;clientRideVersion=clientRideImage?data.id:null;}
+  clientRidePaint();
+ }).catch(()=>{if(t===clientRideEpoch){clientRideVersion=null;clientRideImage=null;clientRidePaint();}}).finally(()=>{if(t===clientRideEpoch)clientRideBusy=false;});
+};
 // Passenger: only own accepted ride, never cache persistent data.
 let rideKey="",rideEpoch=0,rideVersion=null,rideImage=null,rideLast=0,rideBusy=false;
 function passengerClear(){rideEpoch++;rideKey="";rideVersion=null;rideImage=null;rideLast=0;rideBusy=false;$("nrFotoMotoristaViagem")?.remove();}
