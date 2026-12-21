@@ -617,6 +617,7 @@ body.nr-cadastro-aberto{overflow:hidden}
   <div class="nr-mov-track" id="nrMovTrack" tabindex="0" aria-label="Deslize para ver a fila e as corridas recentes"></div>
   <div class="nr-mov-footer"><span>Deslize para acompanhar</span><div class="nr-mov-controls"><button type="button" id="nrMovAnterior" aria-label="Cartão anterior" disabled>‹</button><span id="nrMovContador">—</span><button type="button" id="nrMovProximo" aria-label="Próximo cartão" disabled>›</button></div></div>
 </section>
+<button type="button" id="nrMacAtalho" class="secondary nr-atalho" hidden aria-haspopup="dialog"><span class="nr-atalho-icone" aria-hidden="true">◉</span><span class="nr-atalho-nome">NEROCAR MAÇANETA • TAXÍMETRO</span></button>
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
 <div id="nrAvisoAdm" class="hidden" role="alert" style="background:#332b0b;border:1px solid #ffd000;border-radius:14px;padding:14px;margin:12px 0;color:#fff"><strong style="color:#ffd000">🔔 AVISO DA ADMINISTRAÇÃO</strong><p id="nrAvisoAdmTexto"></p><button type="button" class="primary" id="nrAvisoAdmVer">VER PENDÊNCIAS</button><button type="button" class="secondary" id="nrAvisoAdmLer">ENTENDI</button></div>
@@ -644,7 +645,6 @@ body.nr-cadastro-aberto{overflow:hidden}
     <span class="nr-games-copy"><span class="nr-atalho-nome">Nerocar <span>Games</span></span><small>Jogue com outros motoristas</small></span>
     <span class="nr-games-seta" aria-hidden="true">›</span>
   </button>
-  <button type="button" id="nrMacAtalho" class="secondary nr-atalho" hidden aria-haspopup="dialog" style="grid-column:1/-1;min-height:65px!important;flex-direction:row!important;justify-content:center!important;gap:12px"><span class="nr-atalho-icone" aria-hidden="true">◉</span><span class="nr-atalho-nome">NEROCAR MAÇANETA • TAXÍMETRO</span></button>
 </div>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -3764,6 +3764,11 @@ body.nr-fin-aberto{overflow:hidden}
 <script src="motorista-financeiro.js?v=1"></script>
 <style id="nr-movimento-style">
 #nrMovimento[hidden]{display:none!important}
+#conta #nrMacAtalho{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin:8px 0 0!important;padding:9px 12px;border:1px solid #725f21;background:#282515;color:#ffd000;border-radius:14px;font:800 13px/1.2 system-ui,sans-serif;box-shadow:none;box-sizing:border-box}
+#conta #nrMacAtalho[hidden]{display:none!important}
+#conta #nrMacAtalho .nr-atalho-icone{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#ffd000;color:#1a170b;font-size:23px}
+#conta #nrMacAtalho .nr-atalho-nome{min-width:0;text-align:left;overflow-wrap:anywhere}
+#conta #nrMacAtalho:focus-visible{outline:2px solid #ffd000;outline-offset:2px}
 #nrMovimento{position:relative;overflow:hidden;min-width:0;padding:13px 12px 9px!important;margin:13px 0 0!important;background:#16181d;border:1px solid #333842;border-radius:19px;color:#f5f6fa}
 #nrMovimento *{box-sizing:border-box}
 #nrMovimento .nr-mov-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:11px}
