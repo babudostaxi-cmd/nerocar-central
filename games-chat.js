@@ -100,12 +100,19 @@ if(document.getElementById("nrGamesAtalho")){
  function setDraft(kind,file,mime){draft={kind,file,mime};draftBox.replaceChildren(E("span","",kindLabel[kind]+" pronta • "+Math.ceil(file.size/1024)+" KB"),B("×","ngc-tool",clearDraft));draftBox.hidden=false;}
  function askDelete(m){dialog.replaceChildren(E("strong","","Excluir para todos?"),E("p","ngc-muted",m.mine?"A mensagem será ocultada para todos.":"Informe o motivo. O Super ADM poderá julgar e restaurar a mensagem."));const reason=E("input","ngc-input");reason.placeholder="Motivo da exclusão";reason.maxLength=180;if(!m.mine)dialog.append(reason);const actions=E("div","ngc-tools");actions.append(B("Cancelar","ngc-tool",()=>{dialog.hidden=true;dialog.replaceChildren();}),B("Excluir para todos","ngc-danger",async()=>{if(!m.mine&&reason.value.trim().length<3){reason.focus();show("Informe o motivo da exclusão.",true);return;}dialog.hidden=true;await action("delete",{p_id:m.id,p_body:reason.value.trim()});}));dialog.append(actions);dialog.hidden=false;dialog.scrollIntoView({block:"nearest",behavior:"smooth"});}
  async function action(name,args){if(!active||busy)return;const t=epoch;busy=true;try{await rpc(name,args);if(alive(t)){await refresh();if(name==="appeal")show("Revisão solicitada ao Super ADM.");}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t))busy=false;}}
+ function chatProfileTarget(node,id,name){
+  if(!id||typeof window.nrGamesOpenProfile!=="function")return node;
+  node.className+=" ng-profile-link";node.tabIndex=0;node.setAttribute("role","button");node.setAttribute("aria-label","Ver perfil de "+(name||"Motorista"));node.title="Ver perfil de "+(name||"Motorista");
+  const open=e=>{e?.stopPropagation?.();window.nrGamesOpenProfile(id,node);};
+  node.addEventListener("click",open);node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open(e);}});
+  return node;
+ }
  function renderMessage(m){
-  const card=E("article","ngc-message"+(m.mine?" ngc-mine":"")+(m.deleted?" ngc-deleted":"")+(m.mentioned_me&&!m.deleted?" ngc-mentioned-me":""));const h=E("div","ngc-msghead");h.append(E("span","ngc-avatar",avatar[(Number(m.avatar)||1)-1]||avatar[0]),E("strong","",m.name||"Motorista"),E("time","ngc-muted",fmt(m.at)));card.append(h);
+  const card=E("article","ngc-message"+(m.mine?" ngc-mine":"")+(m.deleted?" ngc-deleted":"")+(m.mentioned_me&&!m.deleted?" ngc-mentioned-me":""));const h=E("div","ngc-msghead");const face=E("span","ngc-avatar",avatar[(Number(m.avatar)||1)-1]||avatar[0]),sender=E("strong","",m.name||"Motorista");if(!m.deleted&&m.sender_member){chatProfileTarget(face,m.sender_member,m.name);chatProfileTarget(sender,m.sender_member,m.name);}h.append(face,sender,E("time","ngc-muted",fmt(m.at)));card.append(h);
   const rec={element:card,signature:JSON.stringify(m),urls:[]};const isAlive=()=>active&&nodes.get(m.id)===rec&&Date.parse(m.expires)>Date.now();
   if(m.deleted){card.append(E("p","ngc-muted",m.verdict==="justa"?"Mensagem excluída • decisão do Super ADM":"Mensagem excluída para todos"));if(m.can_appeal&&!m.verdict){if(m.appealed)card.append(E("small","ngc-muted","Revisão solicitada"));else card.append(B("Solicitar revisão","ngc-tool",()=>action("appeal",{p_id:m.id})));}return rec;}
   if(m.mentioned_me)card.append(E("span","ngc-mentioned-label","@ Você foi marcado"));
-  if(Array.isArray(m.mentions)&&m.mentions.length){const tags=E("div","ngc-message-mentions");for(const tag of m.mentions)tags.append(E("span","ngc-mention-tag","@"+tag.name));card.append(tags);}
+  if(Array.isArray(m.mentions)&&m.mentions.length){const tags=E("div","ngc-message-mentions");for(const tag of m.mentions)tags.append(chatProfileTarget(E("span","ngc-mention-tag","@"+tag.name),tag.id,tag.name));card.append(tags);}
   if(m.reply)card.append(E("blockquote","ngc-reply",m.reply.name+": "+m.reply.body));
   if(m.body&&m.body!==(m.mentions||[]).map(z=>"@"+z.name).join(" "))card.append(E("p","ngc-content",m.body));
   if(m.kind==="location")card.append(locationBlock(m));else if(["photo","audio","video"].includes(m.kind))card.append(mediaButton(m,false,isAlive,u=>rec.urls.push(u)));
