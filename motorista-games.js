@@ -48,6 +48,7 @@
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
+  window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
@@ -65,7 +66,7 @@
  overlay.addEventListener("click",e=>{if(e.target===overlay)stop();});
  rankLayer.addEventListener("click",e=>{if(e.target===rankLayer)closeRanking();});
  document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();if(rankVisible)closeRanking();else{stop();shortcut.focus();}}});
- document.addEventListener("visibilitychange",()=>{if(document.hidden&&opened)stop();});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&opened&&!window.nrGamesChat?.keepOnBackground())stop();});
  function start(){
   if(!allowed())return;
   joined=true;showMessage("Conectando à sala…");draw(true);void request("state");
@@ -416,6 +417,7 @@
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
   const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible,pendingResignId]);
   if(!force&&key===lastDraw)return;lastDraw=key;
+  if(view!=="chat"||rankVisible||!data||needsNickname)window.nrGamesChat?.stop();
   const scroll=body.scrollTop;body.replaceChildren();
   if(!joined){
    const intro=el("div","ng-intro");
@@ -428,16 +430,16 @@
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
   const info=el("div","ng-player-copy");info.append(el("strong","",data.me.name),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
-  const tabs=el("div","ng-tabs");
-  for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"]]){
+  const tabs=el("div","ng-tabs ng-tabs-chat");
+  for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"],["chat","💬 Chat"]]){
    const active=rankVisible?key==="rank":view===key;
    const b=button(label,"ng-tab"+(active?" ng-active":""),()=>setView(key));b.setAttribute("aria-pressed",String(active));
    if(key==="rank"){rankTab=b;b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-expanded",String(rankVisible));}
    tabs.append(b);
   }
   body.append(tabs);
-  if(view==="room")renderLobby();else if(view==="match")renderMatch();else if(view==="avatar")renderAvatar();
-  if(waiting)for(const b of body.querySelectorAll("button:not(.ng-tab)"))b.disabled=true;
+  if(view==="room")renderLobby();else if(view==="match")renderMatch();else if(view==="avatar")renderAvatar();else if(view==="chat"&&!rankVisible){if(window.nrGamesChat)window.nrGamesChat.mount(body);else body.append(el("p","ng-empty","Atualize o aplicativo para abrir o chat."));}
+  if(waiting)for(const b of body.querySelectorAll("button:not(.ng-tab)"))if(!b.closest(".ngc-chat"))b.disabled=true;
   body.scrollTop=scroll;
   if(rankVisible){
    const rankScroll=rankBody.scrollTop;rankBody.replaceChildren();renderRank();
