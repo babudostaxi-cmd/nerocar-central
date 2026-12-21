@@ -3286,6 +3286,7 @@ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=t
 #nrDiagNav .nr-nav-bottom{background:#14161a;padding:9px 14px calc(9px + env(safe-area-inset-bottom));font-size:11px;color:#bfc4cd}
 </style>
 <section id="nrDiagNav" hidden aria-label="Navegação Nerocar"><div class="nr-nav-top"><button id="nrDiagClose" class="secondary" type="button">← VOLTAR</button><strong>NEROCAR GPS</strong></div><div class="nr-nav-info"><div id="nrDiagRoute">Calculando rota…</div><div id="nrDiagAddress"></div><div id="nrDiagStatus" role="status">Aguardando GPS…</div></div><div class="nr-nav-mapbox"><div id="nrDiagMap"></div><div class="nr-nav-tools"><button id="nrDiagOverview" class="secondary" type="button">Visão geral</button><button id="nrDiagCenter" class="primary" type="button">◎ Centralizar</button></div></div><div class="nr-nav-bottom"><button id="nrDiagNext" type="button" class="primary" hidden style="width:100%;min-height:48px;margin:0 0 8px">PRÓXIMO ENDEREÇO</button><div id="nrDiagMode">Acompanhamento por GPS. Use Waze ou Google Maps se precisar de instruções de voz.</div></div></section>
+<script src="nerocar-route-follow.js?v=1"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);let generation=0,watch=null,timer=null,cleanup=null;
@@ -3296,7 +3297,7 @@ function close(){generation++;if(watch!==null)navigator.geolocation.clearWatch(w
 $('nrDiagClose').onclick=close;
 window.nrDiagnosticoNav=(v,c)=>{
  v=nrEtapaGPS(c,v);
- close();const g=generation,live=()=>g===generation;let map,marker,target,line,lineOutline,fix,lastFix,route,heading=null,following=true,vector=false,routeAt=0,routeOrigin=null,busy=false,destination=v.ponto,listeners=[];
+ close();const g=generation,live=()=>g===generation;let map,marker,target,line,lineOutline,fix,lastFix,route,heading=null,following=true,vector=false,visual=null,destination=v.ponto,listeners=[];const tracker=new NerocarRouteFollow.Tracker(),requests=new NerocarRouteFollow.Requests();
  const panel=$('nrDiagNav'),status=$('nrDiagStatus'),summary=$('nrDiagRoute'),mode=$('nrDiagMode');panel.hidden=false;$('nrDiagMap').replaceChildren();$('nrDiagAddress').textContent=(v.rotulo||(v.dest?'Destino final':'Embarque'))+': '+(v.endereco||'Local indicado');summary.textContent='Calculando rota…';status.textContent='Aguardando localização…';mode.textContent='Acompanhamento por GPS. Use Waze ou Google Maps para instruções de voz.';
  const next=$('nrDiagNext');
  next.hidden=v.proxima===null||v.proxima===undefined;
@@ -3328,18 +3329,47 @@ window.nrDiagnosticoNav=(v,c)=>{
   line?.setOptions({strokeWeight:closeView?22:7});
   lineOutline?.setOptions({strokeWeight:closeView?28:11});
  }
- function follow(){if(!map||!fix||!following)return;const cam={center:nrLL(fix.a),zoom:20};if(vector){cam.tilt=45;cam.heading=heading??0;}try{map.moveCamera(cam);}catch{map.setCenter(cam.center);map.setZoom(20);}if(marker)marker.setIcon(carIcon());updateRouteWidth();}
+ function follow(){if(!map||!fix||!following)return;const cam={center:nrLL(visual?.a||fix.a),zoom:20};if(vector){cam.tilt=45;cam.heading=heading??0;}try{map.moveCamera(cam);}catch{map.setCenter(cam.center);map.setZoom(20);}if(marker)marker.setIcon(carIcon());updateRouteWidth();}
  function setMode(){if(!live()||!map)return;vector=map.getRenderingType?.()===google.maps.RenderingType.VECTOR;mode.textContent=(vector?'Visão inclinada disponível. ':'Visão 2D: o aparelho não disponibilizou mapa vetorial. ')+'Use Waze ou Maps para instruções de voz.';follow();}
- function updateMarker(){if(!live()||!map||!fix)return;if(!marker){marker=new google.maps.Marker({map,position:nrLL(fix.a),icon:carIcon(),zIndex:100,title:'Seu veículo'});}else{marker.setPosition(nrLL(fix.a));marker.setIcon(carIcon());}follow();}
+ function updateMarker(){if(!live()||!map||!fix)return;if(!marker){marker=new google.maps.Marker({map,position:nrLL(visual?.a||fix.a),icon:carIcon(),zIndex:100,title:'Seu veículo'});}else{marker.setPosition(nrLL(visual?.a||fix.a));marker.setIcon(carIcon());}follow();}
  $('nrDiagCenter').onclick=()=>{following=true;if(!fix){status.textContent='Aguardando GPS para centralizar.';return;}follow();};
  $('nrDiagOverview').onclick=()=>{if(!map||!fix)return;following=false;if(vector)map.moveCamera({heading:0,tilt:0});if(route?.path?.length){const bounds=new google.maps.LatLngBounds();route.path.forEach(p=>bounds.extend(p));bounds.extend(nrLL(fix.a));map.fitBounds(bounds,45);}else if(destination)nrBounds(map,[fix.a,destination]);else map.setCenter(nrLL(fix.a));if(marker)marker.setIcon(carIcon());updateRouteWidth();};
- async function draw(force=false){if(!live()||!map||!fix||busy)return;const a=fix.a,age=Date.now()-routeAt;if(!force&&routeAt&&age<30000)return;if(!force&&routeAt&&age<90000&&routeOrigin&&meters(a,routeOrigin)<100)return;busy=true;routeAt=Date.now();routeOrigin=a;status.textContent='Atualizando rota…';try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:destination?nrLL(destination):v.endereco,travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});if(!live())return;const r=routes?.[0];if(!r?.path?.length)throw Error('Rota não encontrada.');route=r;if(!destination){destination=point(r.path[r.path.length-1]);if(destination&&!target)target=nrMarker(map,destination,Number.isInteger(v.alvo)?String(v.alvo+1):v.dest?'D':'O');}if(line)line.setMap(null);if(lineOutline)lineOutline.setMap(null);lineOutline=new google.maps.Polyline({map,path:r.path,strokeColor:'#332512',strokeOpacity:.96,strokeWeight:28,zIndex:5,clickable:false});line=new google.maps.Polyline({map,path:r.path,strokeColor:'#ffd000',strokeOpacity:.97,strokeWeight:22,zIndex:6,clickable:false});updateRouteWidth();if(heading===null){const next=r.path.map(point).find(p=>p&&meters(a,p)>12);if(next)heading=bearing(a,next);}summary.textContent=(r.distanceMeters/1000).toFixed(1)+' km • '+Math.max(1,Math.ceil(r.durationMillis/60000))+' min';status.textContent='Rota ativa • GPS em tempo real';updateMarker();}catch(e){if(live()){status.textContent='Não foi possível atualizar a rota. Tente Waze ou Maps.';if(!route)summary.textContent='Rota indisponível';console.warn('Nerocar GPS:',e);}}finally{busy=false;}}
- function onFix(p){if(!live())return;const a=nrPoint(p.coords.latitude,p.coords.longitude);if(!a)return;const h=p.coords.heading;if(typeof h==='number'&&Number.isFinite(h)&&(p.coords.speed??0)>1)heading=(h+360)%360;else if(lastFix&&p.coords.accuracy<=40&&meters(lastFix,a)>9)heading=bearing(lastFix,a);if(!lastFix||meters(lastFix,a)>9)lastFix=a;fix={a,time:p.timestamp,accuracy:p.coords.accuracy};updateMarker();if(!route&&!busy)status.textContent='GPS localizado • calculando rota';draw();}
+ function showRoute(){
+  if(!route||!visual)return;
+  const progress=visual.matched&&tracker.path.length?Math.max(0,1-visual.progress/tracker.path.length):1;
+  summary.textContent=(route.distanceMeters*progress/1000).toFixed(1)+' km • '+Math.max(1,Math.ceil(route.durationMillis*progress/60000))+' min';
+ }
+ function displayFix(){
+  if(!fix)return;visual=tracker.sample(fix);
+  if(visual?.matched&&Number.isFinite(visual.heading))heading=visual.heading;
+  updateMarker();showRoute();
+  if(visual?.poor)status.textContent='GPS impreciso • aguardando melhor sinal';
+  else if(requests.busy)status.textContent=route?'Recalculando rota…':'Calculando rota…';
+  else if(visual?.off)status.textContent=visual.reroute?'Desvio detectado • recalculando rota…':'Verificando posição na rota…';
+  else if(route)status.textContent='Rota ativa • GPS em tempo real';
+  else status.textContent='GPS localizado • calculando rota';
+ }
+ async function draw(){
+  if(!live()||!map||!fix||Date.now()-fix.time>20000||!requests.due(!!route,visual))return;
+  const a=fix.a;requests.start();status.textContent=route?'Recalculando rota…':'Calculando rota…';let ok=false;
+  try{
+   const {Route}=await google.maps.importLibrary('routes');
+   const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:destination?nrLL(destination):v.endereco,travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',polylineQuality:'HIGH_QUALITY',fields:['path','distanceMeters','durationMillis']});
+   if(!live())return;
+   const r=routes?.[0];if(!r?.path?.length||!new NerocarRouteFollow.Path(r.path).length)throw Error('Rota não encontrada.');
+   route=r;tracker.reset(r.path);if(!destination){destination=point(r.path[r.path.length-1]);if(destination&&!target)target=nrMarker(map,destination,Number.isInteger(v.alvo)?String(v.alvo+1):v.dest?'D':'O');}
+   line?.setMap(null);lineOutline?.setMap(null);
+   lineOutline=new google.maps.Polyline({map,path:r.path,strokeColor:'#332512',strokeOpacity:.96,strokeWeight:28,zIndex:5,clickable:false,geodesic:false});
+   line=new google.maps.Polyline({map,path:r.path,strokeColor:'#ffd000',strokeOpacity:.97,strokeWeight:22,zIndex:6,clickable:false,geodesic:false});updateRouteWidth();ok=true;
+  }catch(e){if(live()){if(!route)summary.textContent='Rota indisponível';console.warn('Nerocar GPS:',e);}}
+  finally{requests.finish(ok);if(live()){displayFix();if(!ok)status.textContent='Não foi possível atualizar a rota • tentando novamente';}}
+ }
+ function onFix(p){if(!live())return;const a=nrPoint(p.coords.latitude,p.coords.longitude);if(!a)return;const h=p.coords.heading;if(typeof h==='number'&&Number.isFinite(h)&&(p.coords.speed??0)>1)heading=(h+360)%360;else if(lastFix&&p.coords.accuracy<=40&&meters(lastFix,a)>9)heading=bearing(lastFix,a);if(!lastFix||meters(lastFix,a)>9)lastFix=a;fix={a,time:p.timestamp,accuracy:p.coords.accuracy};displayFix();draw();}
  nrNavCarRefresh=()=>{if(live()&&marker)marker.setIcon(carIcon());};
  cleanup=()=>{nrNavCarRefresh=null;listeners.forEach(x=>x?.remove());[marker,target,line,lineOutline].forEach(x=>x?.setMap(null));$('nrDiagMap').replaceChildren();};
  if(navigator.geolocation){watch=navigator.geolocation.watchPosition(onFix,e=>{if(live())status.textContent='GPS indisponível: confira a permissão de localização.';},{enableHighAccuracy:true,maximumAge:1000,timeout:12000});}else status.textContent='GPS indisponível neste aplicativo.';
  timer=setInterval(()=>{if(!live())return;if(String(corridaAtual?.ride_id)!==v.id||!['pending','accepted'].includes(corridaAtual?.status)){close();return;}if(fix&&Date.now()-fix.time>20000){status.textContent='GPS sem atualização recente. Aguarde.';return;}draw();},3000);
- (async()=>{try{await nrGoogle();if(!live())return;const {Map}=await google.maps.importLibrary('maps');if(!live())return;map=new Map($('nrDiagMap'),{center:nrLL(fix?.a||destination||[-16.4,-49.2]),zoom:19,renderingType:google.maps.RenderingType.VECTOR,tiltInteractionEnabled:true,headingInteractionEnabled:true,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'greedy',zoomControl:true});listeners.push(map.addListener('renderingtype_changed',setMode));listeners.push(map.addListener('dragstart',()=>{following=false;updateRouteWidth();}));listeners.push(map.addListener('zoom_changed',updateRouteWidth));listeners.push(map.addListener('heading_changed',()=>{if(live()&&marker)marker.setIcon(carIcon());}));setMode();if(destination)target=nrMarker(map,destination,Number.isInteger(v.alvo)?String(v.alvo+1):v.dest?'D':'O');updateMarker();draw(true);}catch(e){if(live()){status.textContent='Mapa indisponível. Volte e selecione Waze ou Google Maps.';console.warn('Nerocar GPS:',e);}}})();
+ (async()=>{try{await nrGoogle();if(!live())return;const {Map}=await google.maps.importLibrary('maps');if(!live())return;map=new Map($('nrDiagMap'),{center:nrLL(fix?.a||destination||[-16.4,-49.2]),zoom:19,renderingType:google.maps.RenderingType.VECTOR,tiltInteractionEnabled:true,headingInteractionEnabled:true,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'greedy',zoomControl:true});listeners.push(map.addListener('renderingtype_changed',setMode));listeners.push(map.addListener('dragstart',()=>{following=false;updateRouteWidth();}));listeners.push(map.addListener('zoom_changed',updateRouteWidth));listeners.push(map.addListener('heading_changed',()=>{if(live()&&marker)marker.setIcon(carIcon());}));setMode();if(destination)target=nrMarker(map,destination,Number.isInteger(v.alvo)?String(v.alvo+1):v.dest?'D':'O');displayFix();draw();}catch(e){if(live()){status.textContent='Mapa indisponível. Volte e selecione Waze ou Google Maps.';console.warn('Nerocar GPS:',e);}}})();
 };})();
 </script>
 <script>
