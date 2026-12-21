@@ -19,7 +19,7 @@
  const overlay=el("div","ng-overlay");overlay.hidden=true;
  const header=el("header","ng-header");
  const brand=el("div","ng-brand");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),el("h2","","Jogo da velha"));
- const close=button("×","ng-close",()=>stop());close.setAttribute("aria-label","Fechar jogos");
+ const close=button("×","ng-close",()=>closeCurrent());close.setAttribute("aria-label","Fechar jogos");
  header.append(brand,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
  const body=el("div","ng-body");pane.append(header,notice,body);
@@ -46,6 +46,18 @@
   if(!rankVisible)return;
   displayRanking(false);draw(true);rankTab?.focus();
  }
+ // Closing the chat is navigation, not a departure from the game room.
+ function closeChat(focus=true){
+  if(!opened||!joined||view!=="chat")return false;
+  setView("room");
+  if(focus)body.querySelector('.ng-tab[aria-pressed="true"]')?.focus();
+  return true;
+ }
+ function closeCurrent(){
+  if(rankVisible){closeRanking();return;}
+  if(closeChat())return;
+  stop();shortcut.focus();
+ }
  function stop(reason=""){
   if(!opened&&!joined)return;
   window.nrGamesChat?.stop();
@@ -63,10 +75,20 @@
   overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage("");draw(true);close.focus();
  }
  shortcut.addEventListener("click",open);
- overlay.addEventListener("click",e=>{if(e.target===overlay)stop();});
+ overlay.addEventListener("click",e=>{if(e.target===overlay)closeCurrent();});
  rankLayer.addEventListener("click",e=>{if(e.target===rankLayer)closeRanking();});
- document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();if(rankVisible)closeRanking();else{stop();shortcut.focus();}}});
- document.addEventListener("visibilitychange",()=>{if(document.hidden&&opened&&!window.nrGamesChat?.keepOnBackground())stop();});
+ document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();closeCurrent();}});
+ document.addEventListener("visibilitychange",()=>{
+  if(!opened)return;
+  if(document.hidden){
+   // Camera/gallery/microphone activity must return to the chat, preserving its draft.
+   if(window.nrGamesChat?.keepOnBackground())return;
+   if(closeChat(false))return;
+   stop();
+  }else if(joined&&allowed()&&!inFlight){
+   void request("state",{},true);
+  }
+ });
  function start(initialView="room"){
   if(!allowed()||joined)return;
   view=initialView==="chat"?"chat":"room";
@@ -417,6 +439,10 @@
  }
  function draw(force=false){
   if(!opened)return;
+  const chatOpen=joined&&view==="chat";
+  close.textContent=chatOpen?"‹":"×";
+  close.title=chatOpen?"Voltar à sala":"Fechar jogos";
+  close.setAttribute("aria-label",chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
   const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible,pendingResignId]);
   if(!force&&key===lastDraw)return;lastDraw=key;
