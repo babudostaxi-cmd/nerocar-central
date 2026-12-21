@@ -697,6 +697,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 
 <div class="info">
 <p><strong>Passageiro:</strong> <span id="passageiro"></span></p>
+<div id="nrFotoClienteCorrida" class="nr-foto-cliente-corrida" hidden><span id="nrFotoClienteFace" class="nr-foto-cliente-face"></span><small>Foto do passageiro</small></div>
 <p id="reputacaoPassageiroCorrida" style="color:#ffc629;font-weight:bold" aria-live="polite"></p>
 <p><strong>Origem:</strong> <a id="origem" class="nr-endereco-link" target="_blank" rel="noopener noreferrer"></a></p>
 
@@ -1322,7 +1323,7 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
 }
 
 async function carregarConta(user){
-  if(window.nrFotoPerfilUid!==user.id){window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;}
+  if(window.nrFotoPerfilUid!==user.id){window.nrFotoClienteCorridaLimpar?.();window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;}
   window.nrGamesEligible=false;
   window.nrGamesConfigure?.(false);
   document.getElementById("nrMovimento").hidden=true;
@@ -1858,6 +1859,7 @@ function mostrarCorrida(c){
   if(!intervaloContadorMotorista)iniciarContadorMotorista();
 
   document.getElementById("passageiro").textContent=c.passenger_name||"Não informado";
+  window.nrFotoClienteCorridaAtualizar?.(c.ride_id,c.status);
   document.getElementById("origem").textContent=c.pickup_address||"Não informado";
 
 
@@ -1949,6 +1951,7 @@ function mostrarCorrida(c){
 }
 
 function esconderCorrida(){
+ window.nrFotoClienteCorridaLimpar?.();
  nrStop();
   pararRepeticaoAlerta();
 
@@ -2815,6 +2818,7 @@ function iniciarVerificacao(){
 ========================================= */
 
 async function sairConta(){
+  window.nrFotoClienteCorridaLimpar?.();
   window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
   window.nrGamesEligible=false;
   window.nrGamesConfigure?.(false);
@@ -3727,6 +3731,6 @@ body.nr-fin-aberto{overflow:hidden}
 <script src="motorista-movimento.js?v=1"></script>
 <link rel="stylesheet" href="motorista-games.css?v=7">
 <script src="motorista-games.js?v=8"></script>
-<link rel="stylesheet" href="perfil-foto.css?v=1"><script src="perfil-foto.js?v=1"></script>
+<link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
 </body>
 </html>
