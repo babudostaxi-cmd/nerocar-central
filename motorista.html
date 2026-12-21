@@ -532,6 +532,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 <input id="modelo" placeholder="Modelo do veículo">
 <input id="cor" placeholder="Cor do veículo">
 <input id="placa" placeholder="Placa do veículo">
+<label for="nrFotoCadastro" class="nr-foto-small">📷 Foto de perfil (opcional)</label><input type="file" id="nrFotoCadastro" accept="image/*" class="nr-foto-file"><p class="nr-foto-small">Escolha uma foto nítida do seu rosto. A foto ficará pendente de aprovação e pode ser enviada depois pelo perfil.</p>
 <p id="mensagemCadastro" class="small" role="status" aria-live="polite"></p>
 <button type="button" class="primary" onclick="cadastrar()">Criar minha conta</button>
 <button type="button" class="secondary" onclick="fecharCadastroMotorista()">Voltar para login</button>
@@ -545,8 +546,14 @@ body.nr-cadastro-aberto{overflow:hidden}
 <div class="card driver-shell">
 <div class="nr-profile-top"><span>NEROCAR • MOTORISTA</span><button type="button" class="secondary" onclick="sairConta()">SAIR</button></div>
 <details class="profile-card nr-profile-compact">
-<summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><strong id="nomeMotorista"></strong><span class="nr-profile-chevron" aria-hidden="true">⌄</span></summary>
+<summary><span id="nrFotoAvatar" class="nr-foto-avatar" aria-label="Foto de perfil">👤</span><strong id="nomeMotorista"></strong><span class="nr-profile-chevron" aria-hidden="true">⌄</span></summary>
 <p id="veiculoMotorista" class="small"></p>
+<details id="nrFotoPerfil" class="nr-foto-panel" hidden><summary>📷 Foto de perfil</summary><div class="nr-foto-inner">
+ <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
+ <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
+ <button type="button" id="nrFotoEnviar" class="nr-foto-primary" disabled>ENVIAR PARA APROVAÇÃO</button><button type="button" id="nrFotoRemover" class="nr-foto-danger" hidden>Remover foto</button>
+ <div id="nrFotoConfirmarRemocao" class="nr-foto-confirm" hidden><p class="nr-foto-small">Remover a foto atual e a foto pendente? Os passageiros deixarão de ver a foto.</p><button type="button" id="nrFotoConfirmarExcluir" class="nr-foto-danger">CONFIRMAR REMOÇÃO</button><button type="button" id="nrFotoCancelarRemocao" class="nr-foto-primary">Cancelar</button></div>
+ <p id="nrFotoMensagem" class="nr-foto-small" role="status" aria-live="polite"></p></div></details>
 <details id="minhaReputacaoMotorista" style="margin-top:12px;border-top:1px solid #444;padding-top:12px">
 <summary style="cursor:pointer;color:#ffc629;font-weight:bold">Minha avaliação: <span id="notaMinhaReputacao">Carregando...</span></summary>
 <p class="small">Avaliações e comentários recebidos</p><div id="listaMinhaReputacao"></div>
@@ -1204,6 +1211,7 @@ function selecionarModalidade(tipo){
 }
 
 async function cadastrar(){
+  const fotoCadastro=document.getElementById("nrFotoCadastro")?.files?.[0]||null;
   const name=document.getElementById("nome").value.trim();
   const phone=document.getElementById("whatsapp").value.replace(/\D/g,"");
   const email=document.getElementById("cadEmail").value.trim();
@@ -1248,9 +1256,9 @@ async function cadastrar(){
 
     if(data.session){
       mensagem("Cadastro realizado! Entrando na sua conta...");
-      try{await carregarConta(data.session.user);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
+      try{await carregarConta(data.session.user);if(fotoCadastro)await window.nrFotoEnviarCadastro?.(fotoCadastro);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
     }else{
-      mensagem("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois faça login.");
+      mensagem("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois faça login."+(fotoCadastro?" Envie a foto pelo perfil após confirmar a conta.":""));
     }
 
   }catch(e){
@@ -1314,6 +1322,7 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
 }
 
 async function carregarConta(user){
+  if(window.nrFotoPerfilUid!==user.id){window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;}
   window.nrGamesEligible=false;
   window.nrGamesConfigure?.(false);
   document.getElementById("nrMovimento").hidden=true;
@@ -1339,6 +1348,7 @@ async function carregarConta(user){
   // de cadastro são apenas uma alternativa quando ainda não há telefone.
   const telefoneCadastro=String(user.user_metadata?.phone||"").replace(/\D/g,"");
   nrAplicarPerfilMotorista(user.id,data,telefoneCadastro);
+  window.nrFotoPerfilUid=user.id;void window.nrFotoPerfilCarregar?.(user.id);
   const campoDataCompartilha=document.getElementById("dataCompartilha");
   if(campoDataCompartilha){
     const agora=new Date();
@@ -2805,6 +2815,7 @@ function iniciarVerificacao(){
 ========================================= */
 
 async function sairConta(){
+  window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
   window.nrGamesEligible=false;
   window.nrGamesConfigure?.(false);
   if(verificacaoTimer)clearInterval(verificacaoTimer);
@@ -3716,5 +3727,6 @@ body.nr-fin-aberto{overflow:hidden}
 <script src="motorista-movimento.js?v=1"></script>
 <link rel="stylesheet" href="motorista-games.css?v=7">
 <script src="motorista-games.js?v=8"></script>
+<link rel="stylesheet" href="perfil-foto.css?v=1"><script src="perfil-foto.js?v=1"></script>
 </body>
 </html>
