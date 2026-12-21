@@ -36,7 +36,10 @@
  profileBrand.append(el("span","ng-brand-small","NEROCAR GAMES"),profileTitle);
  const profileBack=button("‹","ng-close ng-profile-back",()=>openDirectory(null,directoryQuery));profileBack.hidden=true;profileBack.setAttribute("aria-label","Voltar à lista de perfis");
  const profileClose=button("×","ng-close",()=>closeProfile());profileClose.setAttribute("aria-label","Fechar perfil");
- const profileBody=el("div","ng-body ng-profile-body");profileHeader.append(profileBack,profileBrand,profileClose);profilePanel.append(profileHeader,profileBody);profileLayer.append(profilePanel);
+ const profileBody=el("div","ng-body ng-profile-body");
+ const profileFooter=el("div","ng-profile-match-footer");profileFooter.hidden=true;
+ const profileReturn=button("‹ Voltar à partida","ng-primary ng-profile-return",()=>closeProfile());profileReturn.setAttribute("aria-label","Voltar à partida sem sair do jogo");profileFooter.append(profileReturn);
+ profileHeader.append(profileBack,profileBrand,profileClose);profilePanel.append(profileHeader,profileBody,profileFooter);profileLayer.append(profilePanel);
  overlay.append(pane,rankLayer,profileLayer);document.body.append(overlay);
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
  let profileVisible=false, profileSeq=0, profileOrigin=null, profileMode="", profileSearchTimer=null, directoryQuery="";
@@ -67,14 +70,23 @@
   if(!opened||!joined||!allowed()||!data?.me)return false;
   if(!profileVisible)profileOrigin=origin||document.activeElement;
   profileVisible=true;profileMode=mode;profileLayer.hidden=false;profileSeq++;
+  const duringMatch=view==="match"&&data.match?.status==="playing";
+  profileFooter.hidden=!duringMatch;
+  profileClose.setAttribute("aria-label",duringMatch?"Fechar perfil e voltar à partida":"Fechar perfil");
   clearTimeout(profileSearchTimer);profileSearchTimer=null;syncModalLayers();profileBody.scrollTop=0;
   return true;
  }
  function closeProfile(focus=true){
   if(!profileVisible)return false;
-  profileSeq++;clearTimeout(profileSearchTimer);profileSearchTimer=null;profileVisible=false;profileMode="";profileLayer.hidden=true;profileBody.replaceChildren();profileBack.hidden=true;syncModalLayers();
+  profileSeq++;clearTimeout(profileSearchTimer);profileSearchTimer=null;profileVisible=false;profileMode="";profileLayer.hidden=true;profileBody.replaceChildren();profileBack.hidden=true;profileFooter.hidden=true;syncModalLayers();
   const former=profileOrigin;profileOrigin=null;
-  if(focus){if(former?.isConnected)former.focus();else if(rankVisible)rankClose.focus();else close.focus();}
+  if(focus){
+   if(former?.isConnected)former.focus();
+   else if(rankVisible)rankClose.focus();
+   else if(view==="match"&&data?.match?.status==="playing"){
+    (body.querySelector(".ng-cell:not(:disabled)")||body.querySelector(".ng-match-profile-link")||close).focus();
+   }else close.focus();
+  }
   return true;
  }
  function profileLoading(text){profileBody.replaceChildren(el("p","ng-empty",text));}
@@ -217,7 +229,9 @@
  }
  function playerTile(p,mark,active){
   const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
-  const b=el("div","ng-player-copy");b.append(profileName(p),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));n.append(b);return n;
+  const b=el("div","ng-player-copy");b.append(profileName(p),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));
+  if(p?.id){const profile=button("Ver perfil","ng-match-profile-link",()=>openProfile(p.id,profile));profile.setAttribute("aria-label","Consultar perfil de "+(p.name||"Motorista")+" sem sair do jogo");b.append(profile);}
+  n.append(b);return n;
  }
  function heading(txt,extra){const h=el("div","ng-heading");h.append(el("h3","",txt));if(extra)h.append(el("span","ng-muted",extra));return h;}
  function renderOnline(){
