@@ -2537,6 +2537,7 @@ function nrLimparAposSaida(nome,fn){
  try{fn();}catch(e){console.warn("Nerocar: falha ao limpar "+nome,e);}
 }
 function nrConcluirSaida(){
+ window.nrFotoPassageiroLimpar?.();
  // A mudança de tela não depende de limpeza de componentes opcionais.
  usuarioAtual=null;perfilPassageiro=null;cobrancaPendente=null;pagamentoJaConfirmado=false;
  pararAtualizacoes();
@@ -3367,6 +3368,7 @@ async function acompanharCorrida(){
   const corrida=primeiroRegistro(data);
 
   if(!corrida){
+   window.nrFotoPassageiroLimpar?.();
    statusCorrida.textContent="Não foi possível localizar sua corrida.";
    return;
   }
@@ -3384,6 +3386,7 @@ async function acompanharCorrida(){
   const motoristaCancelou=ultimoStatus==="accepted"&&status==="pending";
 
   if(corrida.driver_name){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
+  window.nrFotoPassageiroAtualizar?.(idConsulta,tokenConsulta,status,motoristaAtual?motoristaAtual+"|"+(corrida.assigned_at||""):"");
 
   window.nrReporteBotao?.(corrida, corridaId, status);
 
@@ -3772,6 +3775,7 @@ function pararAtualizacoes(){
 }
 
 function novaCorrida(){
+ window.nrFotoPassageiroLimpar?.();
  nrReset();
  pararAtualizacoes();
 
@@ -4810,6 +4814,7 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
 @media(prefers-reduced-motion:reduce){.nr-pickup-summary[data-state="locating"] .nr-pickup-icon{animation:none}}
 </style>
 
+<link rel="stylesheet" href="perfil-foto.css?v=1"><script src="perfil-foto.js?v=1"></script>
 </body>
 </html>
 
