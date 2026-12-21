@@ -440,6 +440,17 @@ body.nr-cadastro-aberto{overflow:hidden}
 #nrRetirarCompartilhaDialog .nr-retirar-compartilha-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 #nrRetirarCompartilhaDialog button{margin:0;min-height:48px;border-radius:12px;padding:12px 8px;font-size:13px;font-weight:800}
 </style>
+<style id="nr-foto-atalho-style">
+#nrFotoPerfil.nr-foto-atalho{padding:0;margin:0 0 12px;border:1px solid #665337;border-radius:14px;overflow:hidden;background:#211f1a}
+#nrFotoPerfil.nr-foto-atalho>summary{display:flex;align-items:center;gap:10px;list-style:none;min-height:48px;padding:12px 14px;box-sizing:border-box;font-size:14px;font-weight:800;color:#ffd569;cursor:pointer}
+#nrFotoPerfil.nr-foto-atalho>summary::-webkit-details-marker{display:none}
+#nrFotoPerfil.nr-foto-atalho>summary::marker{content:""}
+#nrFotoPerfil.nr-foto-atalho>summary .nr-foto-atalho-icon{font-size:19px;line-height:1}
+#nrFotoPerfil.nr-foto-atalho>summary .nr-foto-atalho-chevron{margin-left:auto;font-size:22px;line-height:1}
+#nrFotoPerfil.nr-foto-atalho[open]>summary .nr-foto-atalho-chevron{transform:rotate(90deg)}
+#nrFotoPerfil.nr-foto-atalho[open]>summary{border-bottom:1px solid #504431}
+#nrFotoPerfil.nr-foto-atalho .nr-foto-inner{padding:12px 14px}
+</style>
 </head>
 
 <body>
@@ -548,12 +559,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 <details class="profile-card nr-profile-compact">
 <summary><span id="nrFotoAvatar" class="nr-foto-avatar" aria-label="Foto de perfil">👤</span><strong id="nomeMotorista"></strong><span class="nr-profile-chevron" aria-hidden="true">⌄</span></summary>
 <p id="veiculoMotorista" class="small"></p>
-<details id="nrFotoPerfil" class="nr-foto-panel" hidden><summary>📷 Foto de perfil</summary><div class="nr-foto-inner">
- <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
- <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
- <button type="button" id="nrFotoEnviar" class="nr-foto-primary" disabled>ENVIAR PARA APROVAÇÃO</button><button type="button" id="nrFotoRemover" class="nr-foto-danger" hidden>Remover foto</button>
- <div id="nrFotoConfirmarRemocao" class="nr-foto-confirm" hidden><p class="nr-foto-small">Remover a foto atual e a foto pendente? Os passageiros deixarão de ver a foto.</p><button type="button" id="nrFotoConfirmarExcluir" class="nr-foto-danger">CONFIRMAR REMOÇÃO</button><button type="button" id="nrFotoCancelarRemocao" class="nr-foto-primary">Cancelar</button></div>
- <p id="nrFotoMensagem" class="nr-foto-small" role="status" aria-live="polite"></p></div></details>
+
 <details id="minhaReputacaoMotorista" style="margin-top:12px;border-top:1px solid #444;padding-top:12px">
 <summary style="cursor:pointer;color:#ffc629;font-weight:bold">Minha avaliação: <span id="notaMinhaReputacao">Carregando...</span></summary>
 <p class="small">Avaliações e comentários recebidos</p><div id="listaMinhaReputacao"></div>
@@ -584,6 +590,12 @@ body.nr-cadastro-aberto{overflow:hidden}
 <form id="nrSenhaForm"><label for="nrSenhaAtual">Senha atual</label><input id="nrSenhaAtual" type="password" autocomplete="current-password" required><label for="nrSenhaNova">Nova senha</label><input id="nrSenhaNova" type="password" autocomplete="new-password" minlength="6" required><label for="nrSenhaConf">Confirmar nova senha</label><input id="nrSenhaConf" type="password" autocomplete="new-password" minlength="6" required><button class="primary" id="nrSenhaSalvar" type="submit">SALVAR NOVA SENHA</button><p class="small" id="nrSenhaMsg" role="status"></p></form></details>
 <div class="nr-conta-item nr-hist-entry"><button type="button" id="nrHistoricoAbrir" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrHistoricoPainel"><span>🕘 Histórico de corridas</span><span class="nr-hist-chevron" aria-hidden="true">›</span></button></div>
 </details>
+<details id="nrFotoPerfil" class="nr-foto-panel nr-foto-atalho" hidden><summary><span class="nr-foto-atalho-icon" aria-hidden="true">📷</span><span>Alterar foto</span><span class="nr-foto-atalho-chevron" aria-hidden="true">›</span></summary><div class="nr-foto-inner">
+ <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
+ <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
+ <button type="button" id="nrFotoEnviar" class="nr-foto-primary" disabled>ENVIAR PARA APROVAÇÃO</button><button type="button" id="nrFotoRemover" class="nr-foto-danger" hidden>Remover foto</button>
+ <div id="nrFotoConfirmarRemocao" class="nr-foto-confirm" hidden><p class="nr-foto-small">Remover a foto atual e a foto pendente? Os passageiros deixarão de ver a foto.</p><button type="button" id="nrFotoConfirmarExcluir" class="nr-foto-danger">CONFIRMAR REMOÇÃO</button><button type="button" id="nrFotoCancelarRemocao" class="nr-foto-primary">Cancelar</button></div>
+ <p id="nrFotoMensagem" class="nr-foto-small" role="status" aria-live="polite"></p></div></details>
 
 <div class="queue-card nr-home-queue">
 <div class="nr2-section-label">DISPONIBILIDADE • FILA DE CORRIDAS</div>
