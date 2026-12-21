@@ -639,7 +639,11 @@ body.nr-cadastro-aberto{overflow:hidden}
   </button>
   <button type="button" id="nrAtalhoTaxa" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true" style="font-size:18px">R$</span><span class="nr-atalho-nome">Taxa semanal</span></button>
   <button type="button" id="nrAtalhoIndicar" class="secondary nr-atalho" hidden aria-haspopup="dialog" aria-controls="nrFinPainel" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true">🎁</span><span class="nr-atalho-nome">Indicar</span></button>
-  <button type="button" id="nrGamesAtalho" class="secondary nr-atalho" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-atalho-icone" aria-hidden="true">🎮</span><span class="nr-atalho-nome">Games</span></button>
+  <button type="button" id="nrGamesAtalho" class="secondary nr-atalho nr-games-destaque" hidden disabled aria-haspopup="dialog" aria-expanded="false">
+    <span class="nr-atalho-icone" aria-hidden="true">🎮</span>
+    <span class="nr-games-copy"><span class="nr-atalho-nome">Nerocar <span>Games</span></span><small>Jogue com outros motoristas</small></span>
+    <span class="nr-games-seta" aria-hidden="true">›</span>
+  </button>
 </div>
 <details class="queue-card compartilha-accordion hidden" id="nrRepasseArea" style="margin-top:18px">
   <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg>REPASSES DE CORRIDAS</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
@@ -3635,6 +3639,35 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
  #conta #nrAtalhosMotorista .nr-atalho-icone svg{width:23px;height:23px}
 }
 @media(prefers-reduced-motion:reduce){#conta #nrAtalhosMotorista>button.nr-atalho:active{transform:none}}
+/* Nerocar Games ocupa uma linha inteira e separa os atalhos de trabalho. */
+#conta #nrAtalhosMotorista>button#nrGamesAtalho{
+ grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:14px;text-align:left;
+ box-sizing:border-box;min-height:84px;height:auto;padding:12px 15px;margin:8px 0 4px!important;
+ border:1px solid #ab8535;border-radius:18px;
+ background:radial-gradient(ellipse at 92% 0%,#49316d 0%,transparent 64%),linear-gradient(115deg,#29203c,#1c1a26 75%);
+ color:#fff;box-shadow:0 6px 18px #0003;
+}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-icone{
+ width:54px;height:54px;flex:0 0 54px;font-size:32px;border-radius:15px;
+ background:linear-gradient(140deg,#ffe281,#eebd3d);color:#241b09;box-shadow:0 3px 12px #eebd3d35;
+}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-nome{font-size:19px;line-height:1.15;font-weight:850;letter-spacing:-.35px}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-nome>span{color:#ffd76c}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-copy small{font-size:11px;line-height:1.3;font-weight:500;color:#d1c9df}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-seta{
+ flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;
+ background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;color:#ffd76c;font-size:27px;line-height:1
+}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho:not(:disabled):active{filter:brightness(1.12);transform:scale(.985)}
+#conta #nrAtalhosMotorista>button#nrGamesAtalho:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:360px){
+ #conta #nrAtalhosMotorista>button#nrGamesAtalho{gap:10px;padding:12px 10px;min-height:78px}
+ #conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-icone{width:48px;height:48px;flex-basis:48px;font-size:29px}
+ #conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-nome{font-size:17px}
+ #conta #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-seta{width:28px;height:28px;flex-basis:28px}
+}
+@media(prefers-reduced-motion:reduce){#conta #nrAtalhosMotorista>button#nrGamesAtalho:not(:disabled):active{transform:none}}
 </style>
 <script>
 (()=>{
