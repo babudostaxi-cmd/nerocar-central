@@ -67,9 +67,11 @@
  rankLayer.addEventListener("click",e=>{if(e.target===rankLayer)closeRanking();});
  document.addEventListener("keydown",e=>{if(opened&&e.key==="Escape"){e.preventDefault();if(rankVisible)closeRanking();else{stop();shortcut.focus();}}});
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&opened&&!window.nrGamesChat?.keepOnBackground())stop();});
- function start(){
-  if(!allowed())return;
-  joined=true;showMessage("Conectando à sala…");draw(true);void request("state");
+ function start(initialView="room"){
+  if(!allowed()||joined)return;
+  view=initialView==="chat"?"chat":"room";
+  if(view==="chat")rankOffered=true;
+  joined=true;showMessage(view==="chat"?"Conectando ao chat…":"Conectando à sala…");draw(true);void request("state");
   timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
  }
  async function request(action,params={},silent=false){
@@ -220,7 +222,7 @@
   }
   body.append(section);return true;
  }
- function renderLobby(){renderPending();renderOnline();renderTables();}
+ function renderLobby(){body.append(button("💬 ABRIR CHAT GERAL","ng-chat-entry",()=>setView("chat")));renderPending();renderOnline();renderTables();}
  function renderMatch(){
   const m=data.match, me=data.me;
   if((!m||m.status==="finished")&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
@@ -369,6 +371,7 @@
   return wrap;
  }
  function renderRank(){
+  rankBody.append(button("💬 Abrir Chat Geral","ng-chat-entry",()=>setView("chat")));
   const mode=el("div","ng-rank-mode");
   for(const [key,label] of [["weekly","Semanal"],["monthly","Mensal"],["overall","Geral"]]){
    const b=button(label,rankMode===key?"ng-tab ng-active":"ng-tab",()=>{rankMode=key;draw(true);});mode.append(b);
@@ -424,7 +427,7 @@
    const art=el("div","ng-title-art");art.append(el("span","ng-x","X"),el("span","ng-o","O"),el("span","ng-x","X"));
    intro.append(art,el("h3","","Desafie os motoristas"),el("p","","Escolha um personagem e dispute partidas de jogo da velha com seus colegas."));
    const safety=el("div","ng-safety");safety.append(el("strong","","Jogue somente estacionado"),el("span","","Ao receber uma corrida ou repasse, o jogo será pausado. A fila continua funcionando normalmente."));
-   intro.append(safety,button("Estou estacionado • Entrar no jogo","ng-primary",start));body.append(intro);return;
+   intro.append(safety,button("Estou estacionado • Entrar no jogo","ng-primary",()=>start("room")),button("💬 Estou estacionado • Abrir Chat Geral","ng-chat-entry",()=>start("chat")));body.append(intro);return;
   }
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
