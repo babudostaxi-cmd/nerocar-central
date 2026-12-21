@@ -36,8 +36,11 @@ if(document.getElementById("nrGamesAtalho")){
  const mentionResults=E("div","ngc-mention-results");mentionResults.setAttribute("aria-label","Motoristas disponíveis para marcar");
  const markButton=B("@ Marcar","ngc-tool ngc-mark-button",()=>{if(!mentionPanel.hidden)hideMention();else openMention("",null,true);});
  mentionHead.append(E("strong","","Marcar motorista"),B("×","ngc-tool",()=>hideMention()));mentionPanel.append(mentionHead,mentionSearch,mentionResults);
- toolbar.append(markButton);controls.append(replyBox,draftBox,mentionChips,toolbar,mentionPanel,form,dialog);root.append(head,status,older,list,controls);
- let active=false,epoch=0,timer=null,epochClear="",refreshing=false,busy=false,rows=[],nodes=new Map(),reply=null,draft=null,pickerUntil=0,recorder=null,stream=null,recordTimer=null,mediaGeneration=0,pages=1,marked=[],mentionSeq=0,mentionTimer=null,mentionToken=null;
+ const recordingPanel=E("div","ngc-recording"),recordingHead=E("div","ngc-recording-head"),recordingLabel=E("span","ngc-recording-label","Gravando áudio"),recordingClock=E("time","ngc-recording-clock","00:00 / 01:00"),recordingWave=E("div","ngc-recording-wave"),waveHint=E("small","ngc-recording-hint","");
+ recordingPanel.hidden=true;recordingWave.setAttribute("aria-hidden","true");recordingClock.setAttribute("aria-label","Tempo de gravação, limite de um minuto");
+ const waveBars=Array.from({length:32},()=>E("span","ngc-wave-bar"));recordingWave.append(...waveBars);recordingHead.append(recordingLabel,recordingClock);recordingPanel.append(recordingHead,recordingWave,waveHint);
+ toolbar.append(markButton);controls.append(replyBox,draftBox,mentionChips,recordingPanel,toolbar,mentionPanel,form,dialog);root.append(head,status,older,list,controls);
+ let active=false,epoch=0,timer=null,epochClear="",refreshing=false,busy=false,rows=[],nodes=new Map(),reply=null,draft=null,pickerUntil=0,recorder=null,stream=null,recordTimer=null,mediaGeneration=0,pages=1,marked=[],mentionSeq=0,mentionTimer=null,mentionToken=null,requestingMic=false,waveContext=null,waveSource=null,waveAnalyser=null,waveTimer=null;
  const show=(t="",err=false)=>{status.textContent=t;status.classList.toggle("ngc-error",err);};
  const alive=t=>active&&epoch===t;
  const clearURLs=node=>{if(node?.urls)for(const url of node.urls)URL.revokeObjectURL(url);};
@@ -62,7 +65,36 @@ if(document.getElementById("nrGamesAtalho")){
  function openMention(q="",token=null,focus=false){if(!active)return;mentionToken=token;mentionPanel.hidden=false;mentionSearch.value=q;if(focus)mentionSearch.focus();clearTimeout(mentionTimer);mentionSeq++;mentionTimer=setTimeout(()=>void searchMentions(q),120);}
  mentionSearch.addEventListener("input",()=>{clearTimeout(mentionTimer);mentionSeq++;mentionTimer=setTimeout(()=>void searchMentions(mentionSearch.value),180);});
  input.addEventListener("input",()=>{const end=input.selectionStart??input.value.length,match=input.value.slice(0,end).match(/(?:^|\s)@([^@\n]{0,20})$/);if(match){const value="@"+match[1];openMention(match[1],{start:end-value.length,end,value},false);}else if(mentionToken)hideMention();});
- function releaseRecording(discard=true){mediaGeneration++;clearTimeout(recordTimer);recordTimer=null;if(recorder&&recorder.state!=="inactive"){if(discard)recorder.onstop=null;try{recorder.stop();}catch{}}recorder=null;stream?.getTracks().forEach(t=>t.stop());stream=null;recBtn.textContent="🎙 Áudio";}
+ // Measure the microphone signal; never route it to the speakers.
+ function openWaveContext(){try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;waveContext=new AudioCtx();waveContext.resume()?.catch(()=>{});}catch{waveContext=null;}}
+ function closeWave(){
+  clearInterval(waveTimer);waveTimer=null;
+  try{waveSource?.disconnect();}catch{}try{waveAnalyser?.disconnect();}catch{}
+  waveSource=null;waveAnalyser=null;
+  const ctx=waveContext;waveContext=null;if(ctx&&ctx.state!=="closed")try{ctx.close()?.catch(()=>{});}catch{}
+  recordingPanel.hidden=true;recordingClock.textContent="00:00 / 01:00";waveHint.textContent="";
+  for(const bar of waveBars)bar.style?.setProperty("height","3px");
+ }
+ function startWave(st){
+  const started=Date.now(),history=new Array(waveBars.length).fill(0);
+  recordingPanel.hidden=false;recordingClock.textContent="00:00 / 01:00";
+  let samples=null;
+  if(waveContext){try{waveAnalyser=waveContext.createAnalyser();waveAnalyser.fftSize=1024;waveSource=waveContext.createMediaStreamSource(st);waveSource.connect(waveAnalyser);samples=new Uint8Array(waveAnalyser.fftSize);waveContext.resume()?.catch(()=>{});}catch{waveAnalyser=null;}}
+  const update=()=>{
+   const seconds=Math.min(60,Math.floor((Date.now()-started)/1000));
+   recordingClock.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" / 01:00";
+   if(!waveAnalyser||!samples||waveContext?.state!=="running"){waveHint.textContent="Visualização indisponível • gravação em andamento";return;}
+   try{
+    waveAnalyser.getByteTimeDomainData(samples);
+    let sum=0,peak=0;for(const sample of samples){const v=Math.abs((sample-128)/128);sum+=v*v;peak=Math.max(peak,v);}
+    const level=Math.min(1,Math.max(Math.sqrt(sum/samples.length)*3,peak*.65));
+    history.shift();history.push(level);for(let i=0;i<waveBars.length;i++)waveBars[i].style?.setProperty("height",(3+Math.round(history[i]*37))+"px");
+    waveHint.textContent="Fale perto do microfone";
+   }catch{waveAnalyser=null;waveHint.textContent="Visualização indisponível • gravação em andamento";}
+  };
+  update();waveTimer=setInterval(update,80);
+ }
+ function releaseRecording(discard=true){mediaGeneration++;requestingMic=false;clearTimeout(recordTimer);recordTimer=null;if(recorder&&recorder.state!=="inactive"){if(discard)recorder.onstop=null;try{recorder.stop();}catch{}}recorder=null;stream?.getTracks().forEach(t=>t.stop());stream=null;closeWave();recBtn.disabled=false;recBtn.textContent="🎙 Áudio";}
  function stop(){if(!active)return;active=false;epoch++;clearInterval(timer);timer=null;refreshing=false;busy=false;pickerUntil=0;releaseRecording();resetRows();clearDraft();clearReply();clearMentions();input.value="";dialog.hidden=true;dialog.replaceChildren();epochClear="";pages=1;root.remove();}
  function setReply(m){reply=m;replyBox.replaceChildren(E("span","","Respondendo a "+m.name+": "+(m.body||kindLabel[m.kind]||"Mensagem")),B("×","ngc-tool",clearReply));replyBox.hidden=false;input.focus();}
  function setDraft(kind,file,mime){draft={kind,file,mime};draftBox.replaceChildren(E("span","",kindLabel[kind]+" pronta • "+Math.ceil(file.size/1024)+" KB"),B("×","ngc-tool",clearDraft));draftBox.hidden=false;}
@@ -98,9 +130,9 @@ if(document.getElementById("nrGamesAtalho")){
   if(previous&&!reset)pages=Math.min(pages+1,10);
   let fresh=x.rows||[],next=fresh,hasMore=fresh.length===60;
   for(let page=1;page<pages&&hasMore;page++){const earlier=await rpc("list",{p_before:next[0].at});if(!alive(t))return;if(earlier.clear_at!==epochClear){resetRows();pages=1;epochClear=earlier.clear_at;next=[];hasMore=false;break;}fresh=earlier.rows||[];next=[...fresh,...next];hasMore=fresh.length===60;}
-  render(next,previous&&!reset);older.hidden=!hasMore||pages>=10;show("Chat conectado • limpeza às 03h30");
+  render(next,previous&&!reset);older.hidden=!hasMore||pages>=10;if(!recorder&&!requestingMic&&!draft)show("Chat conectado • limpeza às 03h30");
  }catch(e){if(alive(t)){resetRows();show(e.message,true);}}finally{if(alive(t))refreshing=false;}}
- async function submit(){if(!active||busy||recorder)return;const body=input.value.trim(),file=draft,targets=marked.map(x=>x.id);if(!body&&!file&&!targets.length){show("Digite uma mensagem ou selecione uma mídia.",true);return;}const t=epoch;busy=true;send.disabled=true;try{let p={p_kind:file?.kind||"text",p_body:body,p_reply:reply?.id||null};if(file){show("Enviando mídia…");p.p_mime=file.mime;p.p_media=await read64(file.file);}if(!alive(t))return;if(targets.length)await markedRPC("nerocar_games_chat_send_marked",{...p,p_mentions:targets});else await rpc("send",p);if(alive(t)){input.value="";clearDraft();clearReply();clearMentions();await refresh();}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t)){busy=false;send.disabled=false;}}}
+ async function submit(){if(!active||busy||recorder||requestingMic)return;const body=input.value.trim(),file=draft,targets=marked.map(x=>x.id);if(!body&&!file&&!targets.length){show("Digite uma mensagem ou selecione uma mídia.",true);return;}const t=epoch;busy=true;send.disabled=true;try{let p={p_kind:file?.kind||"text",p_body:body,p_reply:reply?.id||null};if(file){show("Enviando mídia…");p.p_mime=file.mime;p.p_media=await read64(file.file);}if(!alive(t))return;if(targets.length)await markedRPC("nerocar_games_chat_send_marked",{...p,p_mentions:targets});else await rpc("send",p);if(alive(t)){input.value="";clearDraft();clearReply();clearMentions();await refresh();}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t)){busy=false;send.disabled=false;}}}
  function choose(kind){pickerUntil=Date.now()+120000;const f=inputs[kind];f.value="";f.click();}
  const inputs={};
  for(const [kind,accept,label] of [["photo","image/*","📷 Foto"],["video","video/*","🎥 Vídeo"],["audio","audio/*","🎵 Arquivo"]]){
@@ -108,10 +140,30 @@ if(document.getElementById("nrGamesAtalho")){
   f.addEventListener("cancel",()=>{pickerUntil=0;});f.addEventListener("change",async()=>{pickerUntil=0;let file=f.files?.[0];if(!file||!active)return;const t=epoch;try{show("Preparando "+kindLabel[kind].toLowerCase()+"…");if(kind==="photo")file=await photo(file);else{if(file.size>(kind==="audio"?2097152:4194304))throw Error("Limite: "+(kind==="audio"?"2 MB de áudio":"4 MB de vídeo")+".");await duration(file,kind);}const mime=kind==="photo"?"image/jpeg":inferMime(file,kind);if(!mimeTypes.has(mime)||!mime.startsWith(kind==="photo"?"image/":kind+"/"))throw Error("Formato não suportado.");if(alive(t)){setDraft(kind,file,mime);show("Mídia pronta. Toque em Enviar.");}}catch(e){if(alive(t))show(e.message,true);}});
  }
  const recBtn=B("🎙 Áudio","ngc-tool",async()=>{
+  if(!active||requestingMic)return;
   if(recorder){if(recorder.state==="recording")recorder.stop();return;}
   if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){show("Gravação indisponível neste aparelho. Use Arquivo para enviar um áudio.",true);return;}
-  const t=epoch,g=++mediaGeneration;pickerUntil=Date.now()+30000;try{const st=await navigator.mediaDevices.getUserMedia({audio:true});pickerUntil=0;if(!alive(t)||g!==mediaGeneration){st.getTracks().forEach(x=>x.stop());return;}stream=st;const mime=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(m=>MediaRecorder.isTypeSupported(m));const r=mime?new MediaRecorder(st,{mimeType:mime,audioBitsPerSecond:64000}):new MediaRecorder(st);recorder=r;const chunks=[];r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};r.onstop=()=>{clearTimeout(recordTimer);st.getTracks().forEach(x=>x.stop());if(recorder===r)recorder=null;stream=null;recBtn.textContent="🎙 Áudio";if(!alive(t)||g!==mediaGeneration)return;const mime=String(r.mimeType||chunks[0]?.type||"").split(";")[0];const file=new Blob(chunks,{type:mime});if(file.size>2097152||!mimeTypes.has(mime)||!file.size){show("Áudio inválido ou acima de 2 MB.",true);return;}setDraft("audio",file,mime);show("Áudio pronto. Toque em Enviar.");};r.onerror=()=>{releaseRecording();if(alive(t))show("Não foi possível gravar áudio.",true);};r.start();recBtn.textContent="⏹ Parar";show("Gravando áudio… máximo de 60 segundos.");recordTimer=setTimeout(()=>{if(r.state==="recording")r.stop();},60000);
-  }catch(e){pickerUntil=0;releaseRecording();if(alive(t))show("Microfone não disponível. Use Arquivo para escolher um áudio.",true);}
+  const t=epoch,g=++mediaGeneration;requestingMic=true;recBtn.disabled=true;pickerUntil=Date.now()+30000;
+  // Start the context during the tap to respect mobile autoplay restrictions.
+  show("Aguardando microfone…");openWaveContext();
+  try{
+   const st=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(!alive(t)||g!==mediaGeneration){st.getTracks().forEach(x=>x.stop());return;}
+   pickerUntil=0;requestingMic=false;recBtn.disabled=false;stream=st;
+   const mime=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(m=>MediaRecorder.isTypeSupported(m));
+   const r=mime?new MediaRecorder(st,{mimeType:mime,audioBitsPerSecond:64000}):new MediaRecorder(st);recorder=r;const chunks=[];
+   r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+   r.onstop=()=>{
+    st.getTracks().forEach(x=>x.stop());
+    if(!alive(t)||g!==mediaGeneration||recorder!==r)return;
+    clearTimeout(recordTimer);recordTimer=null;recorder=null;stream=null;closeWave();recBtn.textContent="🎙 Áudio";
+    const mime=String(r.mimeType||chunks[0]?.type||"").split(";")[0];const file=new Blob(chunks,{type:mime});
+    if(file.size>2097152||!mimeTypes.has(mime)||!file.size){show("Áudio inválido ou acima de 2 MB.",true);return;}
+    setDraft("audio",file,mime);show("Áudio pronto. Toque em Enviar.");
+   };
+   r.onerror=()=>{if(alive(t)&&g===mediaGeneration){releaseRecording();show("Não foi possível gravar áudio.",true);}};
+   r.start();recBtn.textContent="⏹ Parar";show("Gravando áudio… máximo de 60 segundos.");recordTimer=setTimeout(()=>{if(r.state==="recording")r.stop();},60000);startWave(st);
+  }catch(e){if(!alive(t)||g!==mediaGeneration)return;pickerUntil=0;releaseRecording();show(e?.name==="NotAllowedError"?"Permita o microfone nas configurações do aplicativo.":"Microfone não disponível. Use Arquivo para escolher um áudio.",true);}
  });toolbar.prepend(recBtn);
  toolbar.append(B("📍 Localização","ngc-tool",()=>{dialog.replaceChildren(E("strong","","Compartilhar sua localização atual?"),E("p","ngc-muted","Todos os motoristas no chat poderão ver a posição. Envie somente se desejar."));const a=E("div","ngc-tools");a.append(B("Cancelar","ngc-tool",()=>{dialog.hidden=true;}),B("Compartilhar","ngc-primary",()=>{dialog.hidden=true;if(!navigator.geolocation){show("Localização indisponível.",true);return;}const t=epoch;pickerUntil=Date.now()+25000;show("Obtendo localização…");navigator.geolocation.getCurrentPosition(p=>{pickerUntil=0;if(alive(t))void action("send",{p_kind:"location",p_lat:p.coords.latitude,p_lon:p.coords.longitude,p_body:""});},()=>{pickerUntil=0;if(alive(t))show("Não foi possível obter a localização.",true);},{enableHighAccuracy:false,timeout:20000,maximumAge:0});}));dialog.append(a);dialog.hidden=false;dialog.scrollIntoView({block:"nearest"});}));
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&pickerUntil)setTimeout(()=>{pickerUntil=0;},1500);});
