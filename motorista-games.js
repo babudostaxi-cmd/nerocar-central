@@ -18,7 +18,7 @@
  const pane=el("section","ng-panel");pane.setAttribute("role","dialog");pane.setAttribute("aria-modal","true");pane.setAttribute("aria-label","Nerocar Games");
  const overlay=el("div","ng-overlay");overlay.hidden=true;
  const header=el("header","ng-header");
- const brand=el("div","ng-brand");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),el("h2","","Jogo da velha"));
+ const brand=el("div","ng-brand"),brandTitle=el("h2","","Jogo da velha");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),brandTitle);
  const close=button("×","ng-close",()=>closeCurrent());close.setAttribute("aria-label","Fechar jogos");
  header.append(brand,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
@@ -440,6 +440,8 @@
  function draw(force=false){
   if(!opened)return;
   const chatOpen=joined&&view==="chat";
+  pane.classList.toggle("ng-chat-open",chatOpen);
+  brandTitle.textContent=chatOpen?"Chat geral":"Jogo da velha";
   close.textContent=chatOpen?"‹":"×";
   close.title=chatOpen?"Voltar à sala":"Fechar jogos";
   close.setAttribute("aria-label",chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
