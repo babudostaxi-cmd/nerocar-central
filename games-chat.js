@@ -4,6 +4,7 @@
 const E=(tag,cls,t)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(t!==undefined)x.textContent=t;return x;};
 const B=(t,cls,fn)=>{const x=E("button",cls,t);x.type="button";x.addEventListener("click",fn);return x;};
 const rpc=async(p_action,p={})=>{const {data,error}=await db.rpc("nerocar_games_chat",{p_action,...p});if(error)throw Error(error.message||"Falha de conexão.");return data;};
+const markedRPC=async(name,p)=>{const {data,error}=await db.rpc(name,p);if(error)throw Error(error.message||"Falha de conexão.");return data;};
 const fmt=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"});
 const avatar=["😎","🤠","🦊","🤖","🦁","🐺","🥷","👾"];
 const kindLabel={text:"Mensagem",photo:"Foto",video:"Vídeo",audio:"Áudio",location:"Localização"};
@@ -29,31 +30,58 @@ if(document.getElementById("nrGamesAtalho")){
  const replyBox=E("div","ngc-context");replyBox.hidden=true;const draftBox=E("div","ngc-context");draftBox.hidden=true;
  const controls=E("div","ngc-composer"),toolbar=E("div","ngc-tools"),form=E("form","ngc-form"),input=E("textarea","ngc-input");input.rows=2;input.maxLength=1000;input.placeholder="Digite uma mensagem…";input.setAttribute("aria-label","Mensagem");const send=B("Enviar","ngc-primary",()=>submit());form.append(input,send);form.addEventListener("submit",ev=>{ev.preventDefault();void submit();});
  const dialog=E("div","ngc-confirm");dialog.hidden=true;
- controls.append(replyBox,draftBox,toolbar,form,dialog);root.append(head,status,older,list,controls);
- let active=false,epoch=0,timer=null,epochClear="",refreshing=false,busy=false,rows=[],nodes=new Map(),reply=null,draft=null,pickerUntil=0,recorder=null,stream=null,recordTimer=null,mediaGeneration=0,pages=1;
+ const mentionChips=E("div","ngc-mark-chips");mentionChips.hidden=true;
+ const mentionPanel=E("div","ngc-mention-panel");mentionPanel.hidden=true;
+ const mentionHead=E("div","ngc-mention-head"),mentionSearch=E("input","ngc-input");mentionSearch.type="search";mentionSearch.placeholder="Buscar apelido";mentionSearch.maxLength=40;mentionSearch.setAttribute("aria-label","Buscar motorista");
+ const mentionResults=E("div","ngc-mention-results");mentionResults.setAttribute("aria-label","Motoristas disponíveis para marcar");
+ const markButton=B("@ Marcar","ngc-tool ngc-mark-button",()=>{if(!mentionPanel.hidden)hideMention();else openMention("",null,true);});
+ mentionHead.append(E("strong","","Marcar motorista"),B("×","ngc-tool",()=>hideMention()));mentionPanel.append(mentionHead,mentionSearch,mentionResults);
+ toolbar.append(markButton);controls.append(replyBox,draftBox,mentionChips,toolbar,mentionPanel,form,dialog);root.append(head,status,older,list,controls);
+ let active=false,epoch=0,timer=null,epochClear="",refreshing=false,busy=false,rows=[],nodes=new Map(),reply=null,draft=null,pickerUntil=0,recorder=null,stream=null,recordTimer=null,mediaGeneration=0,pages=1,marked=[],mentionSeq=0,mentionTimer=null,mentionToken=null;
  const show=(t="",err=false)=>{status.textContent=t;status.classList.toggle("ngc-error",err);};
  const alive=t=>active&&epoch===t;
  const clearURLs=node=>{if(node?.urls)for(const url of node.urls)URL.revokeObjectURL(url);};
  function resetRows(){for(const n of nodes.values())clearURLs(n);nodes.clear();rows=[];list.replaceChildren();}
  function clearDraft(){draft=null;draftBox.replaceChildren();draftBox.hidden=true;}
  function clearReply(){reply=null;replyBox.replaceChildren();replyBox.hidden=true;}
+ function paintMentions(){mentionChips.replaceChildren();mentionChips.hidden=!marked.length;for(const m of marked){const b=B("@"+m.name+" ×","ngc-chip ngc-selected-mention",()=>{marked=marked.filter(x=>x.id!==m.id);paintMentions();});b.setAttribute("aria-label","Remover marcação de "+m.name);mentionChips.append(b);}}
+ function hideMention(){mentionPanel.hidden=true;mentionSeq++;clearTimeout(mentionTimer);mentionTimer=null;mentionToken=null;mentionResults.replaceChildren();}
+ function clearMentions(){marked=[];paintMentions();hideMention();}
+ function addMention(m,replaceToken=false){
+  if(!active||!m?.id||!m?.name)return;
+  if(marked.some(x=>x.id===m.id)){hideMention();return;}
+  if(marked.length>=5){show("Você pode marcar até 5 motoristas por mensagem.",true);return;}
+  marked.push({id:m.id,name:m.name});paintMentions();
+  if(replaceToken&&mentionToken){const {start,end,value}=mentionToken;if(input.value.slice(start,end)===value){input.value=input.value.slice(0,start)+input.value.slice(end);input.setSelectionRange?.(start,start);}}
+  hideMention();input.focus();
+ }
+ async function searchMentions(q){const t=epoch,n=++mentionSeq;mentionResults.replaceChildren(E("small","ngc-muted","Buscando motoristas…"));try{const people=await markedRPC("nerocar_games_chat_people",{p_search:q.trim()});if(!alive(t)||n!==mentionSeq||mentionPanel.hidden)return;mentionResults.replaceChildren();
+   const options=(Array.isArray(people)?people:[]).filter(p=>!marked.some(x=>x.id===p.id));if(!options.length){mentionResults.append(E("small","ngc-muted","Nenhum motorista encontrado."));return;}
+   for(const p of options){const b=B("@"+p.name,"ngc-mention-person",()=>addMention(p,true));const av=E("span","ngc-avatar",avatar[(Number(p.avatar)||1)-1]||avatar[0]);const copy=E("span","ngc-mention-person-copy");copy.append(E("strong","","@"+p.name),E("small","ngc-muted",p.online?"● Na sala":"Fora da sala"));b.replaceChildren(av,copy);mentionResults.append(b);}
+  }catch(e){if(alive(t)&&n===mentionSeq&&!mentionPanel.hidden)mentionResults.replaceChildren(E("small","ngc-error",e.message));}}
+ function openMention(q="",token=null,focus=false){if(!active)return;mentionToken=token;mentionPanel.hidden=false;mentionSearch.value=q;if(focus)mentionSearch.focus();clearTimeout(mentionTimer);mentionSeq++;mentionTimer=setTimeout(()=>void searchMentions(q),120);}
+ mentionSearch.addEventListener("input",()=>{clearTimeout(mentionTimer);mentionSeq++;mentionTimer=setTimeout(()=>void searchMentions(mentionSearch.value),180);});
+ input.addEventListener("input",()=>{const end=input.selectionStart??input.value.length,match=input.value.slice(0,end).match(/(?:^|\s)@([^@\n]{0,20})$/);if(match){const value="@"+match[1];openMention(match[1],{start:end-value.length,end,value},false);}else if(mentionToken)hideMention();});
  function releaseRecording(discard=true){mediaGeneration++;clearTimeout(recordTimer);recordTimer=null;if(recorder&&recorder.state!=="inactive"){if(discard)recorder.onstop=null;try{recorder.stop();}catch{}}recorder=null;stream?.getTracks().forEach(t=>t.stop());stream=null;recBtn.textContent="🎙 Áudio";}
- function stop(){if(!active)return;active=false;epoch++;clearInterval(timer);timer=null;refreshing=false;busy=false;pickerUntil=0;releaseRecording();resetRows();clearDraft();clearReply();input.value="";dialog.hidden=true;dialog.replaceChildren();epochClear="";pages=1;root.remove();}
+ function stop(){if(!active)return;active=false;epoch++;clearInterval(timer);timer=null;refreshing=false;busy=false;pickerUntil=0;releaseRecording();resetRows();clearDraft();clearReply();clearMentions();input.value="";dialog.hidden=true;dialog.replaceChildren();epochClear="";pages=1;root.remove();}
  function setReply(m){reply=m;replyBox.replaceChildren(E("span","","Respondendo a "+m.name+": "+(m.body||kindLabel[m.kind]||"Mensagem")),B("×","ngc-tool",clearReply));replyBox.hidden=false;input.focus();}
  function setDraft(kind,file,mime){draft={kind,file,mime};draftBox.replaceChildren(E("span","",kindLabel[kind]+" pronta • "+Math.ceil(file.size/1024)+" KB"),B("×","ngc-tool",clearDraft));draftBox.hidden=false;}
  function askDelete(m){dialog.replaceChildren(E("strong","","Excluir para todos?"),E("p","ngc-muted",m.mine?"A mensagem será ocultada para todos.":"Informe o motivo. O Super ADM poderá julgar e restaurar a mensagem."));const reason=E("input","ngc-input");reason.placeholder="Motivo da exclusão";reason.maxLength=180;if(!m.mine)dialog.append(reason);const actions=E("div","ngc-tools");actions.append(B("Cancelar","ngc-tool",()=>{dialog.hidden=true;dialog.replaceChildren();}),B("Excluir para todos","ngc-danger",async()=>{if(!m.mine&&reason.value.trim().length<3){reason.focus();show("Informe o motivo da exclusão.",true);return;}dialog.hidden=true;await action("delete",{p_id:m.id,p_body:reason.value.trim()});}));dialog.append(actions);dialog.hidden=false;dialog.scrollIntoView({block:"nearest",behavior:"smooth"});}
  async function action(name,args){if(!active||busy)return;const t=epoch;busy=true;try{await rpc(name,args);if(alive(t)){await refresh();if(name==="appeal")show("Revisão solicitada ao Super ADM.");}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t))busy=false;}}
  function renderMessage(m){
-  const card=E("article","ngc-message"+(m.mine?" ngc-mine":"")+(m.deleted?" ngc-deleted":""));const h=E("div","ngc-msghead");h.append(E("span","ngc-avatar",avatar[(Number(m.avatar)||1)-1]||avatar[0]),E("strong","",m.name||"Motorista"),E("time","ngc-muted",fmt(m.at)));card.append(h);
+  const card=E("article","ngc-message"+(m.mine?" ngc-mine":"")+(m.deleted?" ngc-deleted":"")+(m.mentioned_me&&!m.deleted?" ngc-mentioned-me":""));const h=E("div","ngc-msghead");h.append(E("span","ngc-avatar",avatar[(Number(m.avatar)||1)-1]||avatar[0]),E("strong","",m.name||"Motorista"),E("time","ngc-muted",fmt(m.at)));card.append(h);
   const rec={element:card,signature:JSON.stringify(m),urls:[]};const isAlive=()=>active&&nodes.get(m.id)===rec&&Date.parse(m.expires)>Date.now();
   if(m.deleted){card.append(E("p","ngc-muted",m.verdict==="justa"?"Mensagem excluída • decisão do Super ADM":"Mensagem excluída para todos"));if(m.can_appeal&&!m.verdict){if(m.appealed)card.append(E("small","ngc-muted","Revisão solicitada"));else card.append(B("Solicitar revisão","ngc-tool",()=>action("appeal",{p_id:m.id})));}return rec;}
+  if(m.mentioned_me)card.append(E("span","ngc-mentioned-label","@ Você foi marcado"));
+  if(Array.isArray(m.mentions)&&m.mentions.length){const tags=E("div","ngc-message-mentions");for(const tag of m.mentions)tags.append(E("span","ngc-mention-tag","@"+tag.name));card.append(tags);}
   if(m.reply)card.append(E("blockquote","ngc-reply",m.reply.name+": "+m.reply.body));
-  if(m.body)card.append(E("p","ngc-content",m.body));
+  if(m.body&&m.body!==(m.mentions||[]).map(z=>"@"+z.name).join(" "))card.append(E("p","ngc-content",m.body));
   if(m.kind==="location")card.append(locationBlock(m));else if(["photo","audio","video"].includes(m.kind))card.append(mediaButton(m,false,isAlive,u=>rec.urls.push(u)));
   if(m.verdict==="injusta")card.append(E("small","ngc-restored","✓ Restaurada pelo Super ADM"));
   const reaction=E("div","ngc-reactions");for(const r of m.reactions||[]){reaction.append(B(r.emoji+" "+r.count,"ngc-chip"+(r.mine?" ngc-picked":""),()=>action("react",{p_id:m.id,p_emoji:r.emoji})));}card.append(reaction);
   const actions=E("details","ngc-message-actions");actions.append(E("summary","","Opções ▾"));const choices=E("div","ngc-tools");
   choices.append(B("Responder","ngc-tool",()=>setReply(m)));
+  if(!m.mine&&m.sender_member)choices.append(B("@ Marcar pessoa","ngc-tool",()=>addMention({id:m.sender_member,name:m.name})));
   for(const em of ["👍","😂","❤️","🔥","👏"])choices.append(B(em,"ngc-chip",()=>action("react",{p_id:m.id,p_emoji:em})));
   if(!m.verdict)choices.append(B("Excluir para todos","ngc-danger",()=>askDelete(m)));
   actions.append(choices);card.append(actions);return rec;
@@ -72,7 +100,7 @@ if(document.getElementById("nrGamesAtalho")){
   for(let page=1;page<pages&&hasMore;page++){const earlier=await rpc("list",{p_before:next[0].at});if(!alive(t))return;if(earlier.clear_at!==epochClear){resetRows();pages=1;epochClear=earlier.clear_at;next=[];hasMore=false;break;}fresh=earlier.rows||[];next=[...fresh,...next];hasMore=fresh.length===60;}
   render(next,previous&&!reset);older.hidden=!hasMore||pages>=10;show("Chat conectado • limpeza às 03h30");
  }catch(e){if(alive(t)){resetRows();show(e.message,true);}}finally{if(alive(t))refreshing=false;}}
- async function submit(){if(!active||busy||recorder)return;const body=input.value.trim(),file=draft;if(!body&&!file){show("Digite uma mensagem ou selecione uma mídia.",true);return;}const t=epoch;busy=true;send.disabled=true;try{let p={p_kind:file?.kind||"text",p_body:body,p_reply:reply?.id||null};if(file){show("Enviando mídia…");p.p_mime=file.mime;p.p_media=await read64(file.file);}if(!alive(t))return;await rpc("send",p);if(alive(t)){input.value="";clearDraft();clearReply();await refresh();}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t)){busy=false;send.disabled=false;}}}
+ async function submit(){if(!active||busy||recorder)return;const body=input.value.trim(),file=draft,targets=marked.map(x=>x.id);if(!body&&!file&&!targets.length){show("Digite uma mensagem ou selecione uma mídia.",true);return;}const t=epoch;busy=true;send.disabled=true;try{let p={p_kind:file?.kind||"text",p_body:body,p_reply:reply?.id||null};if(file){show("Enviando mídia…");p.p_mime=file.mime;p.p_media=await read64(file.file);}if(!alive(t))return;if(targets.length)await markedRPC("nerocar_games_chat_send_marked",{...p,p_mentions:targets});else await rpc("send",p);if(alive(t)){input.value="";clearDraft();clearReply();clearMentions();await refresh();}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t)){busy=false;send.disabled=false;}}}
  function choose(kind){pickerUntil=Date.now()+120000;const f=inputs[kind];f.value="";f.click();}
  const inputs={};
  for(const [kind,accept,label] of [["photo","image/*","📷 Foto"],["video","video/*","🎥 Vídeo"],["audio","audio/*","🎵 Arquivo"]]){
@@ -96,7 +124,7 @@ if(adminList){
  const allowed=()=>typeof admPerfil!=="undefined"&&admPerfil?.nivel==="super_admin"&&admPerfil.ativo&&!admPerfil.alterar_senha;
  const stop=()=>{seq++;clearInterval(timer);timer=null;clear();msg.textContent="";busy=false;clearAt=0;};
  async function load(){if(!allowed()||busy)return;const t=seq;busy=true;msg.textContent="Consultando exclusões…";try{const r=await rpc("admin_list");if(t!==seq||!allowed())return;clear();clearAt=Date.parse(r.clear_at);const rows=r.rows||[];msg.textContent=rows.length+" exclusão(ões) neste ciclo • limpeza às 03h30";if(!rows.length)adminList.append(E("p","ngc-empty","Nenhuma exclusão aguardando análise."));
-  for(const m of rows){const card=E("article","ngc-admin-card");card.append(E("h3","",m.sender_real+" ("+m.name+")"),E("small","ngc-muted","Excluída por "+m.deleted_real+" ("+m.deleted_name+") às "+fmt(m.removed_at)),E("p","ngc-content","Motivo: "+m.reason));if(m.appealed)card.append(E("strong","ngc-restored","⚑ Autor solicitou revisão"));if(m.body)card.append(E("blockquote","ngc-reply",m.body));if(m.kind==="location")card.append(locationBlock(m));else if(["photo","audio","video"].includes(m.kind))card.append(mediaButton(m,true,()=>t===seq&&allowed()&&Date.parse(m.expires)>Date.now(),u=>urls.push(u)));
+  for(const m of rows){const card=E("article","ngc-admin-card");card.append(E("h3","",m.sender_real+" ("+m.name+")"),E("small","ngc-muted","Excluída por "+m.deleted_real+" ("+m.deleted_name+") às "+fmt(m.removed_at)),E("p","ngc-content","Motivo: "+m.reason));if(m.appealed)card.append(E("strong","ngc-restored","⚑ Autor solicitou revisão"));if(Array.isArray(m.mentions)&&m.mentions.length){const tags=E("div","ngc-message-mentions");for(const tag of m.mentions)tags.append(E("span","ngc-mention-tag","@"+tag.name));card.append(tags);}if(m.body)card.append(E("blockquote","ngc-reply",m.body));if(m.kind==="location")card.append(locationBlock(m));else if(["photo","audio","video"].includes(m.kind))card.append(mediaButton(m,true,()=>t===seq&&allowed()&&Date.parse(m.expires)>Date.now(),u=>urls.push(u)));
    if(m.verdict)card.append(E("p","",m.verdict==="justa"?"✓ Exclusão considerada justa":"✓ Exclusão considerada injusta • mensagem restaurada"),E("small","ngc-muted",m.review_note||""));
    else{const note=E("textarea","ngc-input");note.placeholder="Observação do Super ADM (opcional)";note.maxLength=500;const bar=E("div","ngc-tools");const judge=async verdict=>{if(!allowed()||busy||seq!==t)return;busy=true;try{await rpc("review",{p_id:m.id,p_kind:verdict,p_body:note.value.trim()});if(seq===t){busy=false;await load();}}catch(e){if(seq===t)msg.textContent=e.message;}finally{if(seq===t)busy=false;}};
     bar.append(B("Justa • manter excluída","ngc-danger",()=>judge("justa")),B("Injusta • restaurar","ngc-primary",()=>judge("injusta")));card.append(note,bar);}
