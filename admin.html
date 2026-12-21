@@ -257,6 +257,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 </div></section>
 <section id="categoriaTarifas" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Tarifas e regiões</h2><button class="primary" onclick="nrCarregar()">Atualizar</button></div>
+<details id="nrMacAdmin" class="queue-card" style="margin:12px 0;padding:12px"></details>
 <p class="small">Configurações para o futuro cálculo automático. As corridas atuais ainda utilizam os preços antigos.</p>
 <div id="nrTarifas" class="nrGrade"></div><p id="nrTarMsg" role="status"></p>
 <h2 class="subtitulo">Regiões especiais</h2>
@@ -1164,6 +1165,7 @@ document.getElementById('nrBonusADMSalvar').onclick=async()=>{
 };
 </script>
 <script src="admin-financeiro.js?v=1"></script>
+<script src="nerocar-macaneta.js?v=1"></script>
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script><link rel="stylesheet" href="games-chat.css?v=2"><script src="games-chat.js?v=2"></script>
 </body>
 </html>
