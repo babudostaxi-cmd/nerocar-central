@@ -136,7 +136,10 @@ if(document.getElementById("nrGamesAtalho")){
  function choose(kind){pickerUntil=Date.now()+120000;const f=inputs[kind];f.value="";f.click();}
  const inputs={};
  for(const [kind,accept,label] of [["photo","image/*","📷 Foto"],["video","video/*","🎥 Vídeo"],["audio","audio/*","🎵 Arquivo"]]){
-  const f=E("input");f.type="file";f.accept=accept;f.hidden=true;inputs[kind]=f;toolbar.append(B(label,"ngc-tool",()=>choose(kind)),f);
+  const f=E("input");f.type="file";f.accept=accept;f.hidden=true;inputs[kind]=f;
+  if(kind==="photo"){
+   const camera=B("📷","ngc-tool ngc-camera",()=>choose("photo"));camera.setAttribute("aria-label","Enviar foto");camera.title="Enviar foto";form.prepend(camera);toolbar.append(f);
+  }else toolbar.append(B(label,"ngc-tool",()=>choose(kind)),f);
   f.addEventListener("cancel",()=>{pickerUntil=0;});f.addEventListener("change",async()=>{pickerUntil=0;let file=f.files?.[0];if(!file||!active)return;const t=epoch;try{show("Preparando "+kindLabel[kind].toLowerCase()+"…");if(kind==="photo")file=await photo(file);else{if(file.size>(kind==="audio"?2097152:4194304))throw Error("Limite: "+(kind==="audio"?"2 MB de áudio":"4 MB de vídeo")+".");await duration(file,kind);}const mime=kind==="photo"?"image/jpeg":inferMime(file,kind);if(!mimeTypes.has(mime)||!mime.startsWith(kind==="photo"?"image/":kind+"/"))throw Error("Formato não suportado.");if(alive(t)){setDraft(kind,file,mime);show("Mídia pronta. Toque em Enviar.");}}catch(e){if(alive(t))show(e.message,true);}});
  }
  const recBtn=B("🎙 Áudio","ngc-tool",async()=>{
