@@ -133,14 +133,22 @@ if(document.getElementById("nrGamesAtalho")){
   render(next,previous&&!reset);older.hidden=!hasMore||pages>=10;if(!recorder&&!requestingMic&&!draft)show("Chat conectado • limpeza às 03h30");
  }catch(e){if(alive(t)){resetRows();show(e.message,true);}}finally{if(alive(t))refreshing=false;}}
  async function submit(){if(!active||busy||recorder||requestingMic)return;const body=input.value.trim(),file=draft,targets=marked.map(x=>x.id);if(!body&&!file&&!targets.length){show("Digite uma mensagem ou selecione uma mídia.",true);return;}const t=epoch;busy=true;send.disabled=true;try{let p={p_kind:file?.kind||"text",p_body:body,p_reply:reply?.id||null};if(file){show("Enviando mídia…");p.p_mime=file.mime;p.p_media=await read64(file.file);}if(!alive(t))return;if(targets.length)await markedRPC("nerocar_games_chat_send_marked",{...p,p_mentions:targets});else await rpc("send",p);if(alive(t)){input.value="";clearDraft();clearReply();clearMentions();await refresh();}}catch(e){if(alive(t))show(e.message,true);}finally{if(alive(t)){busy=false;send.disabled=false;}}}
- function choose(kind){pickerUntil=Date.now()+120000;const f=inputs[kind];f.value="";f.click();}
+ function choose(source){
+  if(!active||busy||recorder||requestingMic)return;
+  pickerUntil=Date.now()+(source==="camera"?600000:120000);
+  const f=inputs[source];f.value="";f.click();
+ }
  const inputs={};
- for(const [kind,accept,label] of [["photo","image/*","📷 Foto"],["video","video/*","🎥 Vídeo"],["audio","audio/*","🎵 Arquivo"]]){
-  const f=E("input");f.type="file";f.accept=accept;f.hidden=true;inputs[kind]=f;
-  if(kind==="photo"){
-   const camera=B("📷","ngc-tool ngc-camera",()=>choose("photo"));camera.setAttribute("aria-label","Enviar foto");camera.title="Enviar foto";form.prepend(camera);toolbar.append(f);
-  }else toolbar.append(B(label,"ngc-tool",()=>choose(kind)),f);
-  f.addEventListener("cancel",()=>{pickerUntil=0;});f.addEventListener("change",async()=>{pickerUntil=0;let file=f.files?.[0];if(!file||!active)return;const t=epoch;try{show("Preparando "+kindLabel[kind].toLowerCase()+"…");if(kind==="photo")file=await photo(file);else{if(file.size>(kind==="audio"?2097152:4194304))throw Error("Limite: "+(kind==="audio"?"2 MB de áudio":"4 MB de vídeo")+".");await duration(file,kind);}const mime=kind==="photo"?"image/jpeg":inferMime(file,kind);if(!mimeTypes.has(mime)||!mime.startsWith(kind==="photo"?"image/":kind+"/"))throw Error("Formato não suportado.");if(alive(t)){setDraft(kind,file,mime);show("Mídia pronta. Toque em Enviar.");}}catch(e){if(alive(t))show(e.message,true);}});
+ for(const [source,kind,accept,label] of [["camera","photo","image/*","📷"],["photo","photo","image/*","🖼 Foto"],["video","video","video/*","🎥 Vídeo"],["audio","audio","audio/*","🎵 Arquivo"]]){
+  const f=E("input");f.type="file";f.accept=accept;f.hidden=true;inputs[source]=f;
+  if(source==="camera"){
+   // Android WebView exposes this capture hint as FileUploadNeeded.isCaptureEnabled.
+   // The native APK routes that request to Camera.TakePicture, not to the gallery.
+   f.setAttribute("capture","environment");
+   const camera=B(label,"ngc-tool ngc-camera",()=>choose(source));camera.setAttribute("aria-label","Abrir câmera do celular");camera.title="Tirar foto";form.prepend(camera);toolbar.append(f);
+  }else toolbar.append(B(label,"ngc-tool",()=>choose(source)),f);
+  f.addEventListener("cancel",()=>{pickerUntil=0;});
+  f.addEventListener("change",async()=>{pickerUntil=0;let file=f.files?.[0];if(!file||!active)return;const t=epoch;try{show("Preparando "+kindLabel[kind].toLowerCase()+"…");if(kind==="photo")file=await photo(file);else{if(file.size>(kind==="audio"?2097152:4194304))throw Error("Limite: "+(kind==="audio"?"2 MB de áudio":"4 MB de vídeo")+".");await duration(file,kind);}const mime=kind==="photo"?"image/jpeg":inferMime(file,kind);if(!mimeTypes.has(mime)||!mime.startsWith(kind==="photo"?"image/":kind+"/"))throw Error("Formato não suportado.");if(alive(t)){setDraft(kind,file,mime);show("Mídia pronta. Toque em Enviar.");}}catch(e){if(alive(t))show(e.message,true);}});
  }
  const recBtn=B("🎙 Áudio","ngc-tool",async()=>{
   if(!active||requestingMic)return;
