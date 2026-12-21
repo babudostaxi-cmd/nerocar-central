@@ -113,6 +113,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
   <div class="small">PAINEL PRINCIPAL</div><h2 style="margin:6px 0 0">O que deseja gerenciar?</h2>
   <p class="small">Escolha uma categoria para abrir somente as informações daquela área.</p>
   <div class="category-grid">
+    <button class="category-btn hidden" onclick="abrirCategoria('chatgames')"><span class="category-icon">💬</span><strong>JULGAMENTO DO CHAT</strong><span>Super ADM · exclusões do Nerocar Games</span></button>
     <button class="category-btn" onclick="abrirCategoria('clientes')"><span class="category-icon">👥</span><strong>CLIENTES</strong><span>Consultar, bloquear ou excluir passageiros</span></button>
     <button class="category-btn" onclick="abrirCategoria('motoristas')"><span class="category-icon">🚘</span><strong>MOTORISTAS</strong><span>Cadastros, aprovação e modalidades</span></button>
     <button class="category-btn" onclick="abrirCategoria('fila')"><span class="category-icon">📋</span><strong>FILA DE ESPERA</strong><span>Consultar fila de carros e motos</span></button>
@@ -171,6 +172,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <div id="rpEstado" class="summary-card"></div><p id="rpMsg" role="status" style="white-space:pre-wrap"></p>
 <div class="category-grid" style="margin-bottom:18px"><button class="neutral" onclick="rpAba('config')">Configurações</button><button class="neutral" onclick="rpAba('historico')">Histórico</button><button class="neutral" onclick="rpAba('ranking')">Ranking e ciclos</button><button class="neutral" onclick="rpAba('divergencias')">Divergências</button><button class="primary" onclick="rpAba('pendencias')">🔔 Pendências de confirmação</button></div>
 <div id="rpConteudo"></div></div></section>
+<section id="categoriaChatGames" class="hidden"><div class="card"><div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Julgamento do chat</h2><button class="primary" type="button" id="nrChatAdminAtualizar">↻ Atualizar</button></div><p class="small">Somente o Super ADM pode avaliar exclusões. Uma decisão injusta restaura a mensagem. Decida antes das 03h30, quando o chat e os registros são apagados.</p><p id="nrChatAdminMsg" class="small" role="status"></p><div id="nrChatAdminLista"></div></div></section>
 <section id="categoriaAuditoria" class="hidden"><div class="card">
 <div class="category-head"><button class="neutral" onclick="voltarCategorias()">← Categorias</button><h2>Auditoria administrativa</h2><button class="primary" onclick="auditCarregar(0)">↻ Atualizar</button></div>
 <p class="small">Acesso exclusivo do SUPER ADM. Horários de Goiás. Os registros representam eventos, não necessariamente operações únicas.</p>
@@ -631,12 +633,13 @@ async function confirmarPagamento(id){
 function abrirCategoria(categoria){
  if(!admPode(categoria))return;
  window.nrFotoAdminFechar?.();
+ window.nrChatAdminFechar?.();
  if(categoria!=='financeiro')window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- const mapa={financeiro:'categoriaFinanceiro',clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses',reservas:'categoriaReservas'};
+ const mapa={financeiro:'categoriaFinanceiro',clientes:'categoriaClientes',motoristas:'categoriaMotoristas',fila:'categoriaFila',cobrancas:'categoriaCobrancas',historico:'categoriaHistorico',monitoramento:'categoriaMonitoramento',marketing:'categoriaMarketing',tarifas:'categoriaTarifas',reportes:'categoriaReportes',administradores:'categoriaAdministradores',auditoria:'categoriaAuditoria',repasses:'categoriaRepasses',reservas:'categoriaReservas',chatgames:'categoriaChatGames'};
  document.getElementById('menuCategorias').classList.add('hidden');
  Object.values(mapa).forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById(mapa[categoria]).classList.remove('hidden');
@@ -654,16 +657,17 @@ function abrirCategoria(categoria){
  if(categoria==='auditoria')auditAbrir();
   if(categoria==='repasses')rpAbrir();
   if(categoria==='reservas')reservasCarregar();
+  if(categoria==='chatgames')window.nrChatAdminAbrir?.();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function voltarCategorias(){
- window.nrFotoAdminFechar?.();
+ window.nrFotoAdminFechar?.();window.nrChatAdminFechar?.();
  window.nerocarFinanceiroFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();
  pararMonitoramento();
- ['categoriaFinanceiro','categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses','categoriaReservas'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+ ['categoriaFinanceiro','categoriaClientes','categoriaMotoristas','categoriaFila','categoriaCobrancas','categoriaHistorico','categoriaMonitoramento','categoriaMarketing','categoriaTarifas','categoriaReportes','categoriaAdministradores','categoriaAuditoria','categoriaRepasses','categoriaReservas','categoriaChatGames'].forEach(id=>document.getElementById(id).classList.add('hidden'));
  document.getElementById('menuCategorias').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -914,7 +918,7 @@ async function publicarMarketing(event){
  finally{publicandoMarketing=false;btn.disabled=false;await carregarMarketing();}
 }
 async function sair(){
- window.nrFotoAdminFechar?.();
+ window.nrFotoAdminFechar?.();window.nrChatAdminFechar?.();
  auditEncerrar();
  rpEncerrar();
  admLimparCred();pararMonitoramento();
@@ -956,12 +960,12 @@ async function nrReportesAlterar(id,status){if(!admPode("reportes",true)||!nrRep
 let admPerfil=null,admOcupado=false;
 const admCategorias={clientes:'Clientes',motoristas:'Motoristas',fila:'Fila de espera',cobrancas:'Cobranças',historico:'Histórico',monitoramento:'Monitoramento',marketing:'Marketing',tarifas:'Tarifas e regiões',reportes:'Reportes',repasses:'Repasses'};
 const admE=id=>document.getElementById(id);
-function admPode(c,gerir=false){if(c==='financeiro')c='cobrancas';if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria'||c==='reservas')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
+function admPode(c,gerir=false){if(c==='financeiro')c='cobrancas';if(!admPerfil?.ativo||admPerfil.alterar_senha)return false;if(admPerfil.nivel==='super_admin')return true;if(c==='administradores'||c==='auditoria'||c==='reservas'||c==='chatgames')return false;return gerir?admPerfil.permissoes?.[c]==='manage':['read','manage'].includes(admPerfil.permissoes?.[c]);}
 async function admChamar(acao,body={}){const {data,error}=await db.functions.invoke('gerenciar-administradores',{body:{...body,acao}});if(error){let msg=error.message;try{const r=await error.context.json();msg=r.message||msg;}catch{}throw new Error(msg);}if(data?.success!==true)throw new Error(data?.message||'Operação não confirmada.');return data;}
 function admMostrarPainel(){admE('admSenha').classList.add('hidden');admE('painel').classList.remove('hidden');voltarCategorias();for(const b of document.querySelectorAll('#menuCategorias .category-btn')){const c=b.getAttribute('onclick').match(/'([^']+)'/)?.[1];b.classList.toggle('hidden',!admPode(c));}if(admPode('reportes'))nrReportesIniciar();else nrReportesParar();admAplicarLeitura();}
 function admAplicarLeitura(){if(!admPerfil)return;const map={clientes:'#listaClientes button',motoristas:'#listaCarros button,#listaMotos button',cobrancas:'#listaCobrancas button',marketing:'#formMarketing,#listaMarketing button',tarifas:'#nrForm,#nrTarifas button,#nrRegioes button'};for(const [c,sel] of Object.entries(map))for(const el of document.querySelectorAll(sel)){el.classList.toggle('hidden',!admPode(c,true));}document.querySelectorAll('#listaClientes .delete,#listaCarros .delete,#listaMotos .delete').forEach(e=>e.classList.toggle('hidden',admPerfil.nivel!=='super_admin'));document.querySelectorAll('#nrTarifas input').forEach(e=>e.readOnly=!admPode('tarifas',true));}
 new MutationObserver(admAplicarLeitura).observe(admE('painel'),{childList:true,subtree:true});
-function admAbrirSenha(){if(!admPerfil)return;auditEncerrar();nrReportesParar();pararMonitoramento();admLimparCred();admE('painel').classList.add('hidden');admE('admSenha').classList.remove('hidden');admE('admSenhaForm').reset();admE('admSenhaMsg').textContent='';admE('admSenhaInfo').textContent=admPerfil.alterar_senha?'Troque a senha provisória para liberar o painel.':'Escolha uma nova senha.';admE('admSenhaVoltar').classList.toggle('hidden',!!admPerfil.alterar_senha);}
+function admAbrirSenha(){if(!admPerfil)return;window.nrChatAdminFechar?.();auditEncerrar();nrReportesParar();pararMonitoramento();admLimparCred();admE('painel').classList.add('hidden');admE('admSenha').classList.remove('hidden');admE('admSenhaForm').reset();admE('admSenhaMsg').textContent='';admE('admSenhaInfo').textContent=admPerfil.alterar_senha?'Troque a senha provisória para liberar o painel.':'Escolha uma nova senha.';admE('admSenhaVoltar').classList.toggle('hidden',!!admPerfil.alterar_senha);}
 function admVoltarSenha(){if(!admPerfil?.alterar_senha){admE('admSenhaForm').reset();admMostrarPainel();}}
 admE('admSenhaForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await admChamar('alterar_senha',{senha_atual:f.elements.atual.value,nova_senha:f.elements.nova.value,confirmar_senha:f.elements.confirmar.value});f.reset();alert('Senha alterada. Entre novamente.');await sair();}catch(err){admE('admSenhaMsg').textContent=err.message;}finally{b.disabled=false;}};
 function admPerms(el,p={}){el.replaceChildren();for(const [k,n] of Object.entries(admCategorias)){const l=document.createElement('label');l.textContent=n;const sel=document.createElement('select');sel.dataset.perm=k;for(const [v,t] of [['none','Sem acesso'],['read','Somente visualizar'],['manage','Gerenciar']])sel.add(new Option(t,v));sel.value=['none','read','manage'].includes(p[k])?p[k]:'none';l.append(sel);el.append(l);}}
@@ -1160,6 +1164,6 @@ document.getElementById('nrBonusADMSalvar').onclick=async()=>{
 };
 </script>
 <script src="admin-financeiro.js?v=1"></script>
-<link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
+<link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script><link rel="stylesheet" href="games-chat.css?v=1"><script src="games-chat.js?v=1"></script>
 </body>
 </html>
