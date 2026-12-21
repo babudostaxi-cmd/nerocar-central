@@ -4464,10 +4464,11 @@ document.addEventListener('visibilitychange',nrRetomarGPS);
 window.addEventListener('focus',nrRetomarGPS);
 })();
 </script>
+<script src="nerocar-route-follow.js?v=1"></script>
 <script>
-let nrMap,nrCar,nrTarget,nrLine,nrLastRoute=0,nrRouteKey='',nrBusy=false,nrEpoch=0,nrMapPromise=null,nrLastPosition=null;
+let nrMap,nrCar,nrTarget,nrLine,nrRouteKey='',nrEpoch=0,nrMapPromise=null,nrRoute=null,nrLatestFix=null,nrTracker=new NerocarRouteFollow.Tracker(),nrRequests=new NerocarRouteFollow.Requests();
 function nrPoint(a,b){return a!=null&&b!=null&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(a)<=90&&Math.abs(b)<=180?[Number(a),Number(b)]:null;}
-let nrCarFrame=0,nrCarFix=null,nrCarHeading=0;
+let nrCarFrame=0,nrCarFix=null,nrCarHeading=0,nrCarPath=null,nrCarProgress=null;
 // Marcador próprio Nerocar, embutido no HTML (sem arquivo ou servidor adicional).
 const nrCarImage=new Image(),nrCarIconCache=new Map();
 let nrCarImageReady=false;
@@ -4486,21 +4487,72 @@ function nrCarIcon(){
  }catch(e){return nrCarIconFallback();}}
  return {url,scaledSize:new google.maps.Size(64,64),anchor:new google.maps.Point(32,32)};
 }
-function nrStopCar(){cancelAnimationFrame(nrCarFrame);nrCarFrame=0;nrCarFix=null;nrCarHeading=0;}
-function nrMoveCar(a){
- if(!nrCar){nrStopCar();nrCarFix=a;nrCar=new google.maps.Marker({map:nrMap,position:nrLL(a),icon:nrCarIcon(),title:'Motorista',zIndex:100});return;}
- const prev=nrCarFix||a, rad=Math.PI/180, dlat=(a[0]-prev[0])*111000, dlng=(a[1]-prev[1])*111000*Math.cos(a[0]*rad);
- if(Math.hypot(dlat,dlng)<3)return;
- nrCarFix=a;nrCarHeading=(Math.atan2(dlng,dlat)/rad+360)%360;nrCar.setIcon(nrCarIcon());
- cancelAnimationFrame(nrCarFrame);const marker=nrCar,pos=marker.getPosition(),start=[pos.lat(),pos.lng()],t0=performance.now();
- function frame(t){if(nrCar!==marker)return;const f=Math.min(1,(t-t0)/1200);marker.setPosition(nrLL([start[0]+(a[0]-start[0])*f,start[1]+(a[1]-start[1])*f]));if(f<1)nrCarFrame=requestAnimationFrame(frame);else nrCarFrame=0;}
- nrCarFrame=requestAnimationFrame(frame);
+function nrStopCar(){cancelAnimationFrame(nrCarFrame);nrCarFrame=0;nrCarFix=null;nrCarHeading=0;nrCarPath=null;nrCarProgress=null;}
+function nrMoveCar(m){
+ if(!m)return;const a=m.a,helpers=NerocarRouteFollow;
+ if(!nrCar){nrStopCar();nrCarFix=a;nrCarPath=m.path;nrCarProgress=m.progress;if(Number.isFinite(m.heading))nrCarHeading=m.heading;nrCar=new google.maps.Marker({map:nrMap,position:nrLL(a),icon:nrCarIcon(),title:'Motorista',zIndex:100});return;}
+ const prev=nrCarFix||a,samePath=!!m.path&&m.path===nrCarPath&&nrCarProgress!=null&&m.progress!=null;
+ if(samePath&&Math.abs(m.progress-nrCarProgress)<.5&&!nrCarFrame)return;
+ if(nrCarFix&&!m.path&&!nrCarPath&&helpers.distance(prev,a)<.5)return;
+ cancelAnimationFrame(nrCarFrame);nrCarFrame=0;
+ const marker=nrCar,start=nrCarProgress,t0=performance.now();
+ if(Number.isFinite(m.heading))nrCarHeading=m.heading;else if(helpers.distance(prev,a)>3)nrCarHeading=helpers.bearing(prev,a);
+ nrCarFix=a;
+ if(!samePath){nrCarPath=m.path;nrCarProgress=m.progress;marker.setPosition(nrLL(a));marker.setIcon(nrCarIcon());return;}
+ const reverse=m.progress<start;
+ function frame(t){
+  if(nrCar!==marker||nrCarPath!==m.path)return;
+  const f=Math.min(1,(t-t0)/1000),pos=m.path.at(start+(m.progress-start)*f);
+  if(!pos)return;
+  nrCarProgress=pos.progress;const h=(pos.heading+(reverse?180:0))%360;
+  if(Math.abs(((h-nrCarHeading+540)%360)-180)>3){nrCarHeading=h;marker.setIcon(nrCarIcon());}
+  marker.setPosition(nrLL(pos.a));
+  if(f<1)nrCarFrame=requestAnimationFrame(frame);else nrCarFrame=0;
+ }
+ marker.setIcon(nrCarIcon());nrCarFrame=requestAnimationFrame(frame);
 }
-function nrReset(){nrStopCar();nrEpoch++;nrRouteKey='';nrLastRoute=0;nrLastPosition=null;document.getElementById('nrLive').hidden=true;for(const x of [nrCar,nrTarget,nrLine])x?.setMap(null);nrCar=nrTarget=nrLine=null;}
+function nrClearRoute(){nrEpoch++;nrTracker=new NerocarRouteFollow.Tracker();nrRequests=new NerocarRouteFollow.Requests();nrRoute=null;nrLatestFix=null;nrLine?.setMap(null);nrLine=null;nrStopCar();}
+function nrReset(){nrClearRoute();nrRouteKey='';document.getElementById('nrLive').hidden=true;for(const x of [nrCar,nrTarget])x?.setMap(null);nrCar=nrTarget=null;}
 function nrInfo(t){document.getElementById('nrLiveInfo').textContent=t;}
-async function nrDraw(c,a){const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro';const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);if(!b){nrInfo('Endereço sem coordenadas.');return;}if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));if(!a){nrStopCar();nrEpoch++;nrCar?.setMap(null);nrLine?.setMap(null);nrCar=nrLine=null;nrLastRoute=0;nrInfo('Aguardando localização atual do motorista…');return;}nrMoveCar(a);const k=c.ride_id+'|'+c.fase_viagem;if(k!==nrRouteKey){nrRouteKey=k;nrLastRoute=0;nrLastPosition=null;nrEpoch++;nrLine?.setMap(null);nrLine=null;nrBounds(nrMap,[a,b]);}if(waiting){nrInfo('Motorista no local • aguardando embarque');return;}if(trip&&Array.isArray(c.paradas)&&c.paradas.length){nrLine?.setMap(null);nrLine=null;nrInfo('Viagem com '+c.paradas.length+' parada(s) • localização do motorista em tempo real');return;}const elapsed=Date.now()-nrLastRoute;const moved=!nrLastPosition||Math.hypot((a[0]-nrLastPosition[0])*111000,(a[1]-nrLastPosition[1])*106000)>250;if(nrBusy||elapsed<60000||(elapsed<180000&&!moved))return;nrBusy=true;nrLastRoute=Date.now();nrLastPosition=a;const epoch=nrEpoch;try{const {Route}=await google.maps.importLibrary('routes');const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['path','distanceMeters','durationMillis']});const r=routes?.[0];if(!r)throw Error('Rota indisponível');if(epoch!==nrEpoch)return;nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeWeight:5});nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(r.durationMillis/60000))+' min • '+(r.distanceMeters/1000).toFixed(1)+' km');}catch(e){if(epoch===nrEpoch)nrInfo('Não foi possível atualizar a rota.');}finally{nrBusy=false;}}
+function nrRenderFollow(trip){
+ if(!nrLatestFix)return null;const m=nrTracker.sample(nrLatestFix);nrMoveCar(m);
+ if(m?.poor)nrInfo('GPS do motorista impreciso • aguardando melhor sinal');
+ else if(nrRequests.busy)nrInfo(nrRoute?'Recalculando rota do motorista…':'Calculando rota…');
+ else if(m?.off)nrInfo(m.reroute?'Desvio detectado • recalculando rota…':'Verificando posição do motorista…');
+ else if(nrRoute){
+  const f=m?.matched&&nrTracker.path.length?Math.max(0,1-m.progress/nrTracker.path.length):1;
+  nrInfo((trip?'Até o destino: ':'Até o embarque: ')+Math.max(1,Math.ceil(nrRoute.durationMillis*f/60000))+' min • '+(nrRoute.distanceMeters*f/1000).toFixed(1)+' km');
+ }else nrInfo('Calculando rota…');
+ return m;
+}
+async function nrDraw(c,a,gps){
+ const epochStart=nrEpoch;document.getElementById('nrLive').hidden=false;
+ const trip=c.fase_viagem==='em_viagem',waiting=c.fase_viagem==='aguardando_passageiro',multi=trip&&Array.isArray(c.paradas)&&c.paradas.length;
+ const b=trip?nrPoint(c.destination_latitude,c.destination_longitude):nrPoint(c.pickup_latitude,c.pickup_longitude);
+ if(!b){nrInfo('Endereço sem coordenadas.');return;}
+ if(!nrMap){nrMapPromise??=nrMapCreate('nrLiveMap',b,15).catch(e=>{nrMapPromise=null;throw e;});nrMap=await nrMapPromise;}
+ if(epochStart!==nrEpoch||String(corridaId)!==String(c.ride_id))return;
+ const k=c.ride_id+'|'+c.fase_viagem+'|'+b.join(',')+'|'+(multi||0);
+ if(k!==nrRouteKey){nrClearRoute();nrRouteKey=k;if(a)nrBounds(nrMap,[a,b]);}
+ if(!nrTarget)nrTarget=nrMarker(nrMap,b,'D');else nrTarget.setPosition(nrLL(b));
+ if(!a){nrClearRoute();nrCar?.setMap(null);nrCar=null;nrInfo('Aguardando localização atual do motorista…');return;}
+ const t=gps?.updated_at??gps?.atualizado_em??gps?.timestamp??gps?.gps_updated_at??null;
+ nrLatestFix={a,time:t,accuracy:gps?.precisao??gps?.accuracy??gps?.accuracy_meters??null};
+ if(waiting||multi){nrMoveCar(nrTracker.sample(nrLatestFix));nrInfo(waiting?'Motorista no local • aguardando embarque':'Viagem com '+c.paradas.length+' parada(s) • localização do motorista em tempo real');return;}
+ const m=nrRenderFollow(trip);
+ if(!nrRequests.due(!!nrRoute,m))return;
+ const requests=nrRequests,epoch=nrEpoch;requests.start();nrInfo(nrRoute?'Recalculando rota do motorista…':'Calculando rota…');let ok=false;
+ try{
+  const {Route}=await google.maps.importLibrary('routes');
+  const {routes}=await Route.computeRoutes({origin:nrLL(a),destination:nrLL(b),travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',polylineQuality:'HIGH_QUALITY',fields:['path','distanceMeters','durationMillis']});
+  if(epoch!==nrEpoch||String(corridaId)!==String(c.ride_id))return;
+  const r=routes?.[0];if(!r?.path?.length||!new NerocarRouteFollow.Path(r.path).length)throw Error('Rota indisponível');
+  nrRoute=r;nrTracker.reset(r.path);nrLine?.setMap(null);nrLine=new google.maps.Polyline({map:nrMap,path:r.path,strokeColor:'#e5a900',strokeOpacity:1,strokeWeight:8,clickable:false,geodesic:false});ok=true;
+ }catch(e){if(epoch===nrEpoch)console.warn('Nerocar acompanhamento:',e);}
+ finally{requests.finish(ok);if(epoch===nrEpoch&&String(corridaId)===String(c.ride_id)){nrRenderFollow(trip);if(!ok)nrInfo('Não foi possível atualizar a rota • tentando novamente');}}
+}
 let nrGpsConsulta=false;
-async function nrPassengerRender(c){if(nrGpsConsulta)return;nrGpsConsulta=true;const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),8000);try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id}).abortSignal(ctl.signal);if(String(corridaId)!==String(c.ride_id))return;const gps=primeiroRegistro(data);if(error)throw error;nrDraw(c,gps?.success?nrPoint(gps.latitude,gps.longitude):null).catch(()=>nrInfo('Mapa indisponível.')); }catch(e){nrInfo('Localização indisponível. Tentando novamente…');}finally{clearTimeout(timer);nrGpsConsulta=false;}}</script><script>
+async function nrPassengerRender(c){if(nrGpsConsulta)return;nrGpsConsulta=true;const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),8000);try{const {data,error}=await db.rpc('consultar_gps_motorista',{p_corrida_id:c.ride_id}).abortSignal(ctl.signal);if(String(corridaId)!==String(c.ride_id))return;const gps=primeiroRegistro(data);if(error)throw error;nrDraw(c,gps?.success?nrPoint(gps.latitude,gps.longitude):null,gps).catch(()=>nrInfo('Mapa indisponível.')); }catch(e){nrInfo('Localização indisponível. Tentando novamente…');}finally{clearTimeout(timer);nrGpsConsulta=false;}}</script><script>
 (()=>{
  const area=document.getElementById('areaPassageiro');
  const form=document.getElementById('conteudoSolicitacao');
