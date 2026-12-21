@@ -295,3 +295,45 @@
  .ng-panel.ng-chat-open .ng-self{padding:3px 6px}
  .ng-panel.ng-chat-open .ng-self .ng-avatar{width:28px;height:28px}
 }
+
+/* Player profile: an independent, read-only overlay above the room/chat/ranking. */
+.ng-profile-layer[hidden],.ng-profile-back[hidden]{display:none!important}
+.ng-profile-layer{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:8px;background:#000b;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-sizing:border-box;overscroll-behavior:contain}
+.ng-profile-layer .ng-profile-popup{width:min(100%,460px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);border:1px solid #b18c4c;border-radius:18px;background:radial-gradient(ellipse at top,#352820,#15171d 55%);box-shadow:0 15px 60px #000b;overflow:hidden}
+.ng-profile-layer .ng-profile-header{padding:8px 11px;border-bottom:1px solid #544330;gap:7px}
+.ng-profile-header .ng-brand{flex:1;min-width:0}
+.ng-profile-header h2{font-size:20px;margin:2px 0 0}
+.ng-profile-header .ng-close{height:40px;min-height:40px;width:40px!important;flex:0 0 40px;border-radius:11px}
+.ng-profile-layer .ng-profile-body{padding:9px 10px 14px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.ng-panel .ng-profile-link{cursor:pointer;-webkit-tap-highlight-color:#e5b85b30}
+.ng-panel .ng-profile-link:focus-visible{outline:2px solid #ffd77e;outline-offset:2px;border-radius:5px}
+.ng-panel strong.ng-profile-link:hover,.ng-panel .ngc-mention-tag.ng-profile-link:hover{text-decoration:underline;color:#ffdf95}
+.ng-panel .ng-avatar.ng-profile-link:hover,.ng-panel .ngc-avatar.ng-profile-link:hover{box-shadow:0 0 0 2px #edbc6380}
+.ng-panel .ng-profile-online-tools{display:flex;gap:4px;align-items:center;flex:0 0 auto}
+.ng-panel .ng-profile-directory-trigger{min-height:32px;background:#41331c;border:1px solid #82663a;border-radius:8px;color:#ffe1a1;font-size:11px;font-weight:800;padding:6px 7px!important}
+.ng-profile-hero{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid #9c7d44;border-radius:14px;background:linear-gradient(135deg,#42351f,#23232d 75%);margin:0 0 7px}
+.ng-profile-hero .ng-profile-portrait{width:68px;height:68px;border-radius:20px;font-size:38px;flex:0 0 68px}
+.ng-profile-identity{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ng-profile-identity h3{font-size:22px;line-height:1.15;overflow-wrap:anywhere;margin:0;color:#fff;font-weight:900}
+.ng-profile-identity .ng-muted{font-size:11px;margin:0}
+.ng-profile-identity .ng-level-badge{align-self:flex-start}
+.ng-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ng-profile-stat{padding:7px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#20232c;border:1px solid #3e414e;border-radius:10px;text-align:center;min-width:0}
+.ng-profile-stat strong{font-size:21px;color:#f8d48a;line-height:1;font-variant-numeric:tabular-nums}
+.ng-profile-stat span{font-size:11px;line-height:1.2;color:#c7cad2;overflow-wrap:anywhere}
+.ng-profile-win strong{color:#88e8b0}.ng-profile-draw strong{color:#ffe09a}.ng-profile-loss strong{color:#ffa1b1}
+.ng-profile-body .ng-progress-card{margin-top:7px}
+.ng-profile-body .ng-ovr-box{padding:8px 4px}
+.ng-profile-body .ng-ovr-box>strong{font-size:29px}
+.ng-profile-body .ng-achievement{gap:3px;padding:7px 4px}
+.ng-profile-locked{margin:7px 0;border:1px solid #45444b;border-radius:10px;padding:7px;background:#1d1e25}
+.ng-profile-locked summary{cursor:pointer;color:#e8dbbf;font-size:12px;font-weight:800;padding:3px}
+.ng-profile-locked .ng-medals{margin-bottom:0}
+.ng-profile-body input.ng-profile-search{width:100%;min-width:0;box-sizing:border-box;background:#13151d;color:#fff;border:1px solid #666052;border-radius:11px;font:14px system-ui,sans-serif;padding:11px;margin:0 0 7px;min-height:44px}
+.ng-profile-directory{display:grid;gap:5px}
+.ng-panel button.ng-profile-directory-item{display:flex;align-items:center;gap:9px;width:100%;min-height:49px;padding:7px 9px;background:#252733;color:#fff;border:1px solid #484953;border-radius:11px;text-align:left}
+.ng-profile-directory-item .ng-avatar{width:35px;height:35px;font-size:21px;border-radius:11px}
+.ng-profile-directory-item .ng-player-copy{gap:1px}
+.ng-profile-directory-item .ng-muted{margin:0}
+.ng-profile-arrow{color:#f0c675;font-size:24px;font-weight:700}
+@media(max-width:360px){.ng-profile-layer{padding:4px}.ng-profile-layer .ng-profile-popup{max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px);border-radius:13px}.ng-profile-hero .ng-profile-portrait{width:58px;height:58px;flex-basis:58px;font-size:32px}.ng-profile-identity h3{font-size:19px}.ng-panel .ng-profile-online-tools{flex-wrap:wrap;justify-content:flex-end}.ng-profile-stat span{font-size:10px}}
