@@ -167,29 +167,56 @@
   }
   body.append(grid);
  }
+ let dominoReactionsOpen=false;
+ function dominoChainLayout(raw,left){
+  const chain=Array.isArray(raw)?raw:[],items=[];let current=Number(left),row=0,col=0,forward=true;
+  for(let i=0;i<chain.length;i++){
+   const n=Number(chain[i]),a=Math.floor(n/7),b=n%7;
+   const from=b===current&&a!==current?b:a,to=b===current&&a!==current?a:b;current=to;
+   const turn=chain.length>5&&col===5, x=chain.length<=5?col*2:turn?(forward?11:0):forward?1+col*2:9-col*2;
+   items.push({from,to,x,y:row,vertical:turn,reverse:!forward&&!turn});
+   if(turn){row++;col=0;forward=!forward;}else col++;
+  }
+  return {items,cols:chain.length<=5?Math.max(2,chain.length*2):12,rows:Math.max(1,...items.map(p=>p.y+(p.vertical?2:1)))};
+ }
+ function traditionalDominoChain(m){
+  const wrap=el("div","ng-domino-felt-chain");const {items,cols,rows}=dominoChainLayout(m.chain,m.left);
+  if(!items.length){wrap.append(el("span","ng-domino-empty","Mesa vazia"));return wrap;}
+  const grid=el("div","ng-domino-snake");grid.style.setProperty("--cols",String(cols));grid.style.setProperty("--rows",String(rows));grid.setAttribute("role","group");grid.setAttribute("aria-label","Fileira de pedras na mesa");
+  for(const p of items){const n=el("span","ng-domino-path-tile"+(p.vertical?" ng-domino-path-turn":""));const ends=p.reverse?[p.to,p.from]:[p.from,p.to];n.append(dominoPipFace(ends[0]),dominoPipFace(ends[1]));n.setAttribute("role","img");n.setAttribute("aria-label","Pedra "+p.from+" e "+p.to);n.style.gridColumn=(p.x+1)+" / span "+(p.vertical?1:2);n.style.gridRow=(p.y+1)+" / span "+(p.vertical?2:1);grid.append(n);}
+  wrap.append(grid);return wrap;
+ }
+ function dominoSeat(p,position,m){
+  const c=el("div","ng-domino-place ng-domino-place-"+position+(m.status==="playing"&&p.slot===m.turn?" ng-domino-place-turn":"")+(p.id===data.me.id?" ng-domino-place-me":""));
+  c.append(portrait(p,"ng-small"),profileName(p,p.id===data.me.id?"Você":p.name||"Jogador"));
+  const stones=el("div","ng-domino-backs");stones.setAttribute("aria-label",String(p.count)+" pedras na mão");for(let i=0;i<Math.min(7,Number(p.count)||0);i++)stones.append(el("i"));c.append(stones,el("small","ng-domino-count",String(p.count)+" pedras"+(p.ready===false?" · ausente":"")));return c;
+ }
  function renderGroupMatch(){
   const m=data.group_match;if(!m){body.append(el("p","ng-empty","Nenhuma partida de Dominó nesta mesa."),button("Voltar às mesas","ng-secondary",()=>setView("room")));return;}
-  const match=el("section","ng-group-match");const state=m.status,finished=state==="finished",spectator=!!m.spectator,playing=state==="playing",mine=!spectator&&m.turn===m.my_slot,revision=m.clock?.revision;
-  match.append(heading("Dominó · Mesa "+String(m.table).padStart(2,"0"),m.players.length+" jogadores"));
-  const status=el("div","ng-group-state",spectator?"👀 Espectador • aguarde a próxima rodada":finished?(m.winner===data.me.id?"🏆 Você venceu!":m.winner?"🏆 "+(m.players.find(p=>p.id===m.winner)?.name||"Jogador")+" venceu!":"🤝 Empate!") :state==="cancelled"?"Partida encerrada sem pontuação":state==="paused"?"⏸ Partida pausada":mine?"Sua vez de jogar!":"Vez de "+(m.players.find(p=>p.slot===m.turn)?.name||"outro jogador"));match.append(status);
-  if(playing||state==="paused"||finished)match.append(clockCard(m));
-  const lineup=el("div","ng-group-lineup");
-  for(const p of m.players){const c=el("div","ng-group-player ng-group-color-"+p.slot+(playing&&m.turn===p.slot?" ng-group-turn":""));c.append(portrait(p,"ng-small"),profileName(p),el("strong","",String(p.count)+" pedras"),el("small","",p.id===data.me.id?"Você":p.ready===false?"Indisponível":p.slot===m.turn&&playing?"Jogando":"Aguardando"));lineup.append(c);}match.append(lineup);
-  const board=el("div","ng-group-board"),ends=el("div","ng-domino-ends");ends.append(dominoEnd("Esquerda",m.left),dominoEnd("Direita",m.right),el("span","","Monte: "+m.pile_count));board.append(ends);
-  const chain=el("div","ng-domino-chain");for(const n of m.chain||[])chain.append(dominoTile(n));if(!m.chain?.length)chain.append(el("span","ng-muted","Mesa vazia"));board.append(chain);
+  const match=el("section","ng-group-match ng-domino-full-game");const state=m.status,finished=state==="finished",spectator=!!m.spectator,playing=state==="playing",mine=!spectator&&m.turn===m.my_slot,revision=m.clock?.revision;
+  const toolbar=el("div","ng-domino-toolbar");
+  const status=el("div","ng-group-state",spectator?"👀 Assistindo · próxima rodada":finished?(m.winner===data.me.id?"🏆 Você venceu!":m.winner?"🏆 "+(m.players.find(p=>p.id===m.winner)?.name||"Jogador")+" venceu!":"🤝 Empate!") :state==="cancelled"?"Partida encerrada sem pontuação":state==="paused"?"⏸ Partida pausada":mine?"Sua vez!":"Vez de "+(m.players.find(p=>p.slot===m.turn)?.name||"outro jogador"));toolbar.append(status);
+  if(playing||state==="paused"||finished)toolbar.append(clockCard(m));match.append(toolbar);
+  const felt=el("div","ng-domino-felt");
+  const sorted=[...m.players].sort((a,b)=>a.slot-b.slot),at=sorted.findIndex(p=>p.id===data.me.id),players=at<0?sorted:[...sorted.slice(at),...sorted.slice(0,at)];
+  const positions=players.length===2?["bottom","top"]:players.length===3?["bottom","left","top"]:["bottom","left","top","right"];
+  players.forEach((p,i)=>felt.append(dominoSeat(p,positions[i],m)));
+  const center=el("div","ng-domino-felt-center");const mark=el("div","ng-domino-felt-brand","NEROCAR");mark.setAttribute("aria-hidden","true");center.append(mark,traditionalDominoChain(m));
+  const pile=el("div","ng-domino-pile");pile.append(el("i","ng-domino-pile-stone"),el("span","","Monte · "+m.pile_count));center.append(pile);felt.append(center);match.append(felt);
+  const board=el("div","ng-domino-tray");
   if(!spectator){const k=m.id+"|"+revision;if(groupKey!==k){groupKey=k;groupChoice=null;}const hand=m.hand||[],left=Number(m.left),right=Number(m.right),fits=(n,e)=>e===-1||Math.floor(n/7)===e||n%7===e,can=playing&&mine&&!waiting;
-   board.append(el("strong","","Suas pedras"));const row=el("div","ng-domino-hand");for(const n of hand){const b=button("","ng-domino-button"+(groupChoice===n?" ng-domino-selected":""),()=>{groupChoice=n;draw(true);});b.append(dominoTile(n));b.disabled=!can||!fits(n,left)&&!fits(n,right);row.append(b);}board.append(row);
+   board.append(el("strong","ng-domino-tray-label","Suas pedras"));const row=el("div","ng-domino-hand");for(const n of hand){const b=button("","ng-domino-button"+(groupChoice===n?" ng-domino-selected":""),()=>{groupChoice=n;draw(true);});b.append(dominoTile(n));b.disabled=!can||!fits(n,left)&&!fits(n,right);row.append(b);}board.append(row);
    const actions=el("div","ng-actions"),play=p=>{groupChoice=null;void request("group_move",{p_target:m.id,p_cell:p,p_avatar:revision});};
    if(can&&groupChoice!==null&&hand.includes(groupChoice)){const a=button("← Esquerda","ng-primary",()=>play(groupChoice*2+1)),b=button("Direita →","ng-primary",()=>play(groupChoice*2+2));a.disabled=!fits(groupChoice,left);b.disabled=!fits(groupChoice,right);actions.append(a,b);}
    if(can&&!hand.some(n=>fits(n,left)||fits(n,right)))actions.append(button(m.pile_count?"Comprar pedra":"Passar vez","ng-primary",()=>play(m.pile_count?1000:1001)));board.append(actions);}
-  else board.append(el("p","ng-muted","Você acompanha somente as pedras públicas da mesa. As mãos dos jogadores ficam escondidas."));
+  else board.append(el("p","ng-muted","Aguarde a próxima rodada. As mãos dos jogadores ficam ocultas."));
   match.append(board);
-  if(playing){const section=el("section","ng-arena-reactions"),top=el("div","ng-arena-reaction-top");top.append(el("strong","","😜 Zoação da mesa"),el("small","","Só na esportiva"));section.append(top);
+  if(playing){const section=el("details","ng-arena-reactions ng-domino-reactions");section.open=dominoReactionsOpen;section.addEventListener("toggle",()=>{dominoReactionsOpen=section.open;});section.append(el("summary","","😜 Reações da mesa"));
    const recent=el("div","ng-arena-recent");for(const item of m.reactions||[]){const r=memes[item.code];if(!r)continue;const card=el("div","ng-arena-meme"+(item.sender===data.me.id?" ng-arena-meme-mine":""));card.append(el("span","ng-arena-emoji",r[0]),el("span","ng-arena-meme-copy",r[1]),el("small","",item.sender===data.me.id?"Você":m.players.find(p=>p.id===item.sender)?.name||"Jogador"));recent.append(card);}if(recent.childElementCount)section.append(recent);
    if(!spectator){const grid=el("div","ng-arena-reaction-grid");Object.entries(memes).forEach(([code,r],i)=>{const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>{groupCooldown=Date.now()+5000;fx("meme");void request("group_react",{p_target:m.id,p_cell:i+1});});b.disabled=waiting||Date.now()<groupCooldown;grid.append(b);});section.append(grid);}else section.append(el("p","ng-muted","Somente os jogadores podem enviar reações."));match.append(section);}
   const t=(data.group_tables||[]).find(t=>t.id===m.table);if((finished||state==="cancelled")&&t?.start_ms!=null){const timer=el("div","ng-group-start","Próxima partida em "+clockSeconds(t.start_ms));timer.dataset.startTable=String(t.id);match.append(timer);}
   if(state==="paused"&&!spectator){match.append(el("p","ng-muted","A partida retoma quando todos estiverem disponíveis."));if(resignConfirm)match.append(button("Confirmar encerramento sem pontos","ng-danger",()=>{resignConfirm=false;request("group_cancel",{p_target:m.id});}),button("Continuar aguardando","ng-secondary",()=>{resignConfirm=false;draw(true);}));else match.append(button("Encerrar sem pontuar","ng-secondary",()=>{resignConfirm=true;draw(true);}));}
-  const bottom=el("div","ng-actions");bottom.append(button("Voltar às mesas","ng-secondary",()=>{selectedGame="domino";setView("room");}));if(spectator||finished||state==="cancelled")bottom.append(button("Levantar da mesa","ng-secondary",()=>request("group_stand")));match.append(bottom);body.append(match);
+  const bottom=el("div","ng-actions");if(spectator||finished||state==="cancelled")bottom.append(button("Levantar da mesa","ng-secondary",()=>request("group_stand")));if(bottom.childElementCount)match.append(bottom);body.append(match);
  }
  let arena=null,arenaId="",reading=false,sending=false,seq=0,feedback="",cooldown=0,seen=new Set();
  function resetArena(){arena=null;arenaId="";reading=false;sending=false;seq++;feedback="";cooldown=0;seen=new Set();}
@@ -328,6 +355,7 @@
   if(closeProfile())return;
   if(rankVisible){closeRanking();return;}
   if(closeChat())return;
+  if(view==="group"&&data?.group_match){selectedGame="domino";setView("room");return;}
   stop();shortcut.focus();
  }
  function stop(reason=""){
@@ -823,12 +851,13 @@
  function draw(force=false){
   if(!opened)return;
   maybeShowMedal();
-  const chatOpen=joined&&view==="chat";
+  const chatOpen=joined&&view==="chat",dominoFull=joined&&view==="group"&&!!data?.group_match;
+  pane.classList.toggle("ng-domino-full",dominoFull);overlay.classList.toggle("ng-domino-screen",dominoFull);
   pane.classList.toggle("ng-chat-open",chatOpen);audioTools.hidden=chatOpen;
-  brandTitle.textContent=chatOpen?"Chat geral":view==="group"?"Dominó • Mesa":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
-  close.textContent=chatOpen?"‹":"×";
-  close.title=chatOpen?"Voltar à sala":"Fechar jogos";
-  close.setAttribute("aria-label",chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
+  brandTitle.textContent=chatOpen?"Chat geral":dominoFull?"Dominó · Mesa "+String(data.group_match.table).padStart(2,"0"):view==="group"?"Dominó • Mesa":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
+  close.textContent=chatOpen||dominoFull?"‹":"×";
+  close.title=dominoFull?"Voltar às mesas":chatOpen?"Voltar à sala":"Fechar jogos";
+  close.setAttribute("aria-label",dominoFull?"Voltar às mesas sem sair da partida":chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
   const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible,pendingResignId,selectedGame]);
   if(!force&&key===lastDraw)return;lastDraw=key;
@@ -841,6 +870,7 @@
   }
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
+  if(dominoFull){renderGroupMatch();if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;body.scrollTop=scroll;refreshClockDisplay();return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
   const info=el("div","ng-player-copy");info.append(profileName(data.me),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs ng-tabs-chat");
