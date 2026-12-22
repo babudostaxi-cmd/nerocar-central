@@ -3,9 +3,24 @@
  "use strict";
  const shortcut=document.getElementById("nrGamesAtalho");
  if(!shortcut)return;
+ const clientMode=shortcut.dataset.ngRole==="passenger";
+ const chatAllowed=()=>!clientMode&&data?.me?.role!=="passenger";
  const gameNames={velha:"Jogo da velha",damas:"Damas rápidas",domino:"Dominó",conecta4:"Conecte 4"};
  const gameIcons={velha:"✕○",damas:"♛",domino:"⚃",conecta4:"●"};
  const gameName=g=>gameNames[g]||gameNames.velha;
+ const gameRules={
+  velha:["Objetivo: alinhe 3 símbolos iguais na horizontal, vertical ou diagonal.","Toque em uma casa vazia na sua vez. Cada jogador coloca X ou O.","Se as nove casas forem preenchidas sem uma linha vencedora, haverá empate."],
+  damas:["Objetivo: capture todas as peças do adversário ou deixe-o sem jogadas.","Peças comuns andam uma casa diagonal para frente. Capturas pulam por cima de uma peça rival, inclusive para trás, quando a casa seguinte está livre.","Capture obrigatoriamente quando possível e continue com a mesma peça se houver outra captura. Ao alcançar a última fileira, vira dama de alcance curto, que anda uma casa diagonal em ambos os sentidos.","Na variante rápida não é exigida a maior sequência de captura. Após 80 jogadas sem captura, a partida termina empatada."],
+  domino:["Objetivo: seja o primeiro a jogar todas as suas sete peças.","Escolha uma peça que combine com uma das pontas da mesa, depois toque em Esquerda ou Direita. A primeira peça pode ser qualquer uma.","Se não houver encaixe, compre do monte; se o monte estiver vazio, passe a vez. Se os dois ficarem bloqueados, ganha quem somar menos pontos nas peças restantes; valores iguais dão empate."],
+  conecta4:["Objetivo: coloque quatro peças da sua cor em linha, horizontal, vertical ou diagonal.","Toque em uma coluna: sua peça cai na posição livre mais baixa.","Não é possível jogar numa coluna cheia. Se o tabuleiro encher sem vencedor, haverá empate."]
+ };
+ function rulebook(game=null){
+  const book=el("details","ng-rulebook");book.append(el("summary","",game?"📖 Como jogar • "+gameName(game):"📖 Instruções dos jogos"));
+  const list=el("div","ng-rules-list");
+  for(const g of game?[game]:Object.keys(gameNames)){const card=el("article","ng-rule-card");if(!game)card.append(el("h4","",gameIcons[g]+" "+gameName(g)));for(const p of gameRules[g]||gameRules.velha)card.append(el("p","",p));list.append(card);}
+  if(!game)list.append(el("small","ng-muted","Sente em uma mesa com outro jogador, escolha uma modalidade e espere o aceite. Não há apostas. Se sair durante uma partida, ela poderá ser retomada."));
+  book.append(list);return book;
+ }
  let selectedPiece=null,selectionKey="";
  const avatars=[
   {icon:"😎",name:"Piloto",color:"#e9b940"},
@@ -51,14 +66,14 @@
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function profileTarget(node,p){
   if(!p?.id)return node;
-  node.className+=" ng-profile-link";node.tabIndex=0;node.setAttribute("role","button");node.setAttribute("aria-label","Ver perfil de "+(p.name||"Motorista"));
-  node.title="Ver perfil de "+(p.name||"Motorista");
+  node.className+=" ng-profile-link";node.tabIndex=0;node.setAttribute("role","button");node.setAttribute("aria-label","Ver perfil de "+(p.name||"Jogador"));
+  node.title="Ver perfil de "+(p.name||"Jogador");
   const go=e=>{e?.stopPropagation?.();void openProfile(p.id,node);};
   node.addEventListener("click",go);
   node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e);}});
   return node;
  }
- function profileName(p,label=p?.name||"Motorista"){return profileTarget(el("strong","",label),p);}
+ function profileName(p,label=p?.name||"Jogador"){return profileTarget(el("strong","",label),p);}
  function portrait(p,size="",clickable=true){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return clickable?profileTarget(v,p):v;}
  function status(){shortcut.disabled=!allowed();if(!allowed()&&opened)stop("Partida pausada para priorizar a corrida.");}
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
@@ -113,7 +128,7 @@
   async function load(){
    const seq=++profileSeq,needle=search.value.trim();directoryQuery=needle;results.replaceChildren(el("p","ng-empty","Buscando jogadores…"));
    try{
-    const {data:people,error}=await db.rpc("nerocar_games_chat_people",{p_search:needle});
+    const {data:people,error}=await db.rpc("nerocar_games_people",{p_search:needle});
     if(seq!==profileSeq||!profileVisible||profileMode!=="directory")return;
     if(error)throw Error("Não foi possível buscar os jogadores.");
     const own=data?.me,list=Array.isArray(people)?people.slice():[];
@@ -184,7 +199,7 @@
  });
  function start(initialView="room"){
   if(!allowed()||joined)return;
-  view=initialView==="chat"?"chat":"room";
+  view=initialView==="chat"&&chatAllowed()?"chat":"room";
   if(view==="chat")rankOffered=true;
   joined=true;showMessage(view==="chat"?"Conectando ao chat…":"Conectando à sala…");draw(true);void request("state");
   timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
@@ -227,6 +242,7 @@
   }
  }
  function setView(v){
+  if(v==="chat"&&!chatAllowed())return;
   if(v==="rank"){rankOffered=true;rankBody.scrollTop=0;displayRanking(true);draw(true);void request("ranking");return;}
   if(rankVisible)displayRanking(false);
   view=v;resignConfirm=false;showMessage("");draw(true);
@@ -234,7 +250,7 @@
  function playerTile(p,mark,active){
   const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
   const b=el("div","ng-player-copy");b.append(profileName(p),el("span","ng-mark "+(mark==="X"?"ng-x":"ng-o"),mark+" · "+(p?.id===data.me.id?"Você":"Adversário")));
-  if(p?.id){const profile=button("Ver perfil","ng-match-profile-link",()=>openProfile(p.id,profile));profile.setAttribute("aria-label","Consultar perfil de "+(p.name||"Motorista")+" sem sair do jogo");b.append(profile);}
+  if(p?.id){const profile=button("Ver perfil","ng-match-profile-link",()=>openProfile(p.id,profile));profile.setAttribute("aria-label","Consultar perfil de "+(p.name||"Jogador")+" sem sair do jogo");b.append(profile);}
   n.append(b);return n;
  }
  function heading(txt,extra){const h=el("div","ng-heading");h.append(el("h3","",txt));if(extra)h.append(el("span","ng-muted",extra));return h;}
@@ -242,10 +258,10 @@
   const list=Array.isArray(data.online_players)?data.online_players:[data.me,...(data.lobby||[])];
   const online=el("section","ng-online-section");
   const top=el("div","ng-online-head");
-  const cap=el("div");cap.append(el("h3","","Motoristas online"),el("span","ng-muted","Na sala do jogo"));
+  const cap=el("div");cap.append(el("h3","","Jogadores online"),el("span","ng-muted","Na sala do jogo"));
   const count=el("span","ng-online-count");count.append(el("i","ng-live-dot"),el("strong","",String(list.length)+" online"));const tools=el("div","ng-profile-online-tools");const profiles=button("Perfis","ng-profile-directory-trigger",()=>openDirectory(profiles));profiles.setAttribute("aria-label","Ver perfis de todos os jogadores");tools.append(count,profiles);top.append(cap,tools);online.append(top);
   const grid=el("div","ng-roster");
-  if(!list.length)grid.append(el("div","ng-empty","Nenhum motorista online na sala."));
+  if(!list.length)grid.append(el("div","ng-empty","Nenhum jogador online na sala."));
   for(const p of list){
    const busy=p.status==="playing",invited=p.status==="invited",suspended=p.status==="suspended";
    const card=el("div","ng-roster-card"+(busy||invited||suspended?" ng-roster-busy":""));
@@ -255,7 +271,7 @@
    info.append(name,el("span","ng-roster-status "+(busy?"ng-roster-playing":invited?"ng-roster-invited":suspended?"ng-roster-suspended":"ng-roster-available"),busy?"● Jogando • indisponível":invited?"● Em desafio":suspended?"● Partida pendente":"● Disponível"));
    if(p.table_id!=null)info.append(el("span","ng-seat-meta","Mesa "+String(p.table_id).padStart(2,"0")));
    else if(!busy&&!invited&&!suspended)info.append(el("span","ng-seat-meta","Na sala"));
-   if(p.role==="reserve")info.append(el("span","ng-seat-meta","Conecta Drives"));
+   if(p.role==="reserve")info.append(el("span","ng-seat-meta","Conecta Drives"));else if(p.role==="passenger")info.append(el("span","ng-seat-meta","Passageiro"));
    card.append(info);grid.append(card);
   }
   online.append(grid);body.append(online);
@@ -344,7 +360,7 @@
   }
   body.append(section);return true;
  }
- function renderLobby(){body.append(button("💬 ABRIR CHAT GERAL","ng-chat-entry",()=>setView("chat")));renderPending();renderOnline();renderTables();}
+ function renderLobby(){if(chatAllowed())body.append(button("💬 ABRIR CHAT GERAL","ng-chat-entry",()=>setView("chat")));body.append(rulebook());renderPending();renderOnline();renderTables();}
  function dominoTile(n){const a=Math.floor(n/7),b=n%7;const t=el("span","ng-domino-tile");for(const v of [a,b])t.append(el("span","ng-domino-half",String(v)));t.setAttribute("aria-label",a+" e "+b);return t;}
  function arcadeBoard(m,mark,canMove){
   const g=m.game,s=m.game_state||{},area=el("div","ng-arcade");const key=m.id+"|"+m.turn+"|"+JSON.stringify(s);
@@ -387,7 +403,7 @@
   if(m&&["invited","playing","finished"].includes(m.status)){
    const match=el("section","ng-match");match.append(el("div","ng-game-title",gameIcons[m.game]||gameIcons.velha),el("h3","ng-game-name",gameName(m.game)));
    const x=playerTile(m.x,"X",m.status==="playing"&&m.turn==="X"),o=playerTile(m.o,"O",m.status==="playing"&&m.turn==="O");
-   const players=el("div","ng-match-players");players.append(x,el("b","ng-vs","VS"),o);match.append(players);
+   const players=el("div","ng-match-players");players.append(x,el("b","ng-vs","VS"),o);match.append(players,rulebook(m.game||"velha"));
    const myMark=m.x.id===me.id?"X":"O";
    if(m.status==="invited"){
     const incoming=m.o.id===me.id;
@@ -532,7 +548,7 @@
  function renderPublicProfile(p,m){
   m=m||{};const own=p.id===data?.me?.id;profileTitle.textContent=own?"Meu perfil":"Perfil do jogador";profileBody.replaceChildren();
   const hero=el("div","ng-profile-hero"+(m.level==="nerocar"?" ng-royal":""));
-  const identity=el("div","ng-profile-identity");identity.append(el("h3","",p.name||"Motorista"),el("small","ng-muted",p.role==="reserve"?"Conecta Drives":"Motorista oficial"),levelBadge(m.level));
+  const identity=el("div","ng-profile-identity");identity.append(el("h3","",p.name||"Jogador"),el("small","ng-muted",p.role==="reserve"?"Conecta Drives":p.role==="passenger"?"Passageiro":"Motorista oficial"),levelBadge(m.level));
   hero.append(portrait(p,"ng-profile-portrait",false),identity);profileBody.append(hero);
   const stats=el("div","ng-profile-stats");
   for(const [value,label,cls] of [[m.games,"Partidas",""],[m.wins,"Vitórias","ng-profile-win"],[m.draws,"Empates","ng-profile-draw"],[m.losses,"Derrotas","ng-profile-loss"],[m.best_streak,"Recorde invicto",""],[m.monthly_titles,"Títulos mensais",""]]){
@@ -558,7 +574,7 @@
   profileBody.append(el("p","ng-muted","Sequência invicta atual: "+int(m.current_streak)+" · Recorde de vitórias seguidas: "+int(m.best_win_streak)));
  }
  function renderRank(){
-  rankBody.append(button("💬 Abrir Chat Geral","ng-chat-entry",()=>setView("chat")));
+  if(chatAllowed())rankBody.append(button("💬 Abrir Chat Geral","ng-chat-entry",()=>setView("chat")));
   const mode=el("div","ng-rank-mode");
   for(const [key,label] of [["weekly","Semanal"],["monthly","Mensal"],["overall","Geral"]]){
    const b=button(label,rankMode===key?"ng-tab ng-active":"ng-tab",()=>{rankMode=key;draw(true);});mode.append(b);
@@ -619,16 +635,16 @@
   if(!joined){
    const intro=el("div","ng-intro");
    const art=el("div","ng-title-art");art.append(el("span","ng-x","X"),el("span","ng-o","O"),el("span","ng-x","X"));
-   intro.append(art,el("h3","","Desafie os motoristas"),el("p","","Escolha um personagem e dispute Jogo da Velha, Damas, Dominó ou Conecte 4 com seus colegas."));
-   const safety=el("div","ng-safety");safety.append(el("strong","","Jogue somente estacionado"),el("span","","Ao receber uma corrida ou repasse, o jogo será pausado. A fila continua funcionando normalmente."));
-   intro.append(safety,button("Estou estacionado • Entrar no jogo","ng-primary",()=>start("room")),button("💬 Estou estacionado • Abrir Chat Geral","ng-chat-entry",()=>start("chat")));body.append(intro);return;
+   intro.append(art,el("h3","","Desafie outros jogadores"),el("p","","Passageiros e motoristas jogam juntos. Escolha seu apelido e personagem para disputar quatro modalidades."),rulebook());
+   const safety=el("div","ng-safety");safety.append(el("strong","",clientMode?"Sua viagem tem prioridade":"Jogue somente estacionado"),el("span","",clientMode?"O jogo é pausado quando o motorista chega. Você pode retomá-lo depois.":"Ao receber uma corrida ou repasse, o jogo será pausado. A fila continua funcionando normalmente."));
+   intro.append(safety,button(clientMode?"Entrar na sala de jogos":"Estou estacionado • Entrar no jogo","ng-primary",()=>start("room")));if(chatAllowed())intro.append(button("💬 Estou estacionado • Abrir Chat Geral","ng-chat-entry",()=>start("chat")));body.append(intro);return;
   }
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
   const info=el("div","ng-player-copy");info.append(profileName(data.me),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs ng-tabs-chat");
-  for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"],["chat","💬 Chat"]]){
+  for(const [key,label] of [["room","♟ Sala"],["match","🎮 Partida"],["avatar","👤 Avatar"],["rank","🏆 Ranking"],...(chatAllowed()?[["chat","💬 Chat"]]:[])]){
    const active=rankVisible?key==="rank":view===key;
    const b=button(label,"ng-tab"+(active?" ng-active":""),()=>setView(key));b.setAttribute("aria-pressed",String(active));
    if(key==="rank"){rankTab=b;b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-expanded",String(rankVisible));}
