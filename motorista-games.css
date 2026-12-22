@@ -372,3 +372,12 @@
 .ng-game-stat{display:grid;gap:4px;padding:9px;border:1px solid #414852;border-radius:10px;background:#242831;min-width:0;font-size:11px}.ng-game-stat>strong{font-size:12px;color:#fff}.ng-game-stat>span{color:#e4c77e}
 .ng-game-rank{border:1px solid #444c58;border-radius:10px;margin:5px 0;padding:8px;background:#22262c}.ng-game-rank summary{cursor:pointer;color:#eedba5;font-weight:750;font-size:13px}.ng-game-rank .ng-rank-row{margin-top:6px}
 @media(max-width:350px){.ng-panel .ng-connect-board{gap:3px;padding:5px}.ng-panel .ng-game-option{font-size:11px}.ng-domino-tile{min-width:25px}.ng-domino-half{padding:2px 4px}}
+
+/* Quick guides for the shared player room */
+.ng-panel .ng-rulebook{display:block;margin:6px 0;padding:0;border:1px solid #55504a;border-radius:10px;background:#20232c;color:#f0e4bc;text-align:left;max-width:100%}
+.ng-panel .ng-rulebook>summary{cursor:pointer;list-style:none;padding:9px 10px;font-size:12px;font-weight:800;color:#f2d37e;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ng-panel .ng-rulebook>summary::after{content:"⌄";font-size:17px;line-height:1;color:#ffd36a}
+.ng-panel .ng-rulebook[open]>summary::after{transform:rotate(180deg)}
+.ng-panel .ng-rulebook>summary::-webkit-details-marker{display:none}
+.ng-rules-list{display:grid;gap:7px;padding:0 10px 9px}.ng-rule-card{display:grid;gap:4px;padding:7px;border:1px solid #3e4551;background:#171a22;border-radius:8px}.ng-rule-card h4{font-size:14px;color:#ffe09c;margin:0}.ng-rule-card p{margin:0;font-size:12px;line-height:1.45;color:#dce0e9;text-align:left}
+.ng-rule-card p+p{margin-top:2px}
