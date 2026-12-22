@@ -75,12 +75,54 @@
  function saveAudio(){try{localStorage.setItem("ng-audio",JSON.stringify({vol,muted}));}catch(_){}}
  function audioUI(){volumeInput.value=String(vol);audioToggle.textContent=muted||!vol?"🔇":"🔊";audioToggle.setAttribute("aria-pressed",String(!muted&&vol>0));audioTools.classList.toggle("ng-sounding",!!music&&soundOK());if(gain)gain.gain.setTargetAtTime(muted?0:vol/100*.25,ctx.currentTime,.025);}
  function note(f,t,d,type="triangle",a=.2){if(!soundOK()||ctx?.state!=="running")return;try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(gain);voices.add(o);o.onended=()=>{voices.delete(o);o.disconnect();g.disconnect();};o.start(t);o.stop(t+d+.03);}catch(_){}}
- function fx(k){if(!soundOK()||ctx?.state!=="running")return;const p={open:[392,523.25,659.25,783.99],start:[523.25,659.25,783.99],move:[659.25,523.25],win:[523.25,659.25,783.99,1046.5],loss:[392,329.63,261.63],draw:[440,523.25],meme:[587.33,880,698.46],invite:[440,660,880]};(p[k]||p.move).forEach((f,i)=>note(f,ctx.currentTime+.02+i*.11,k==="win"?.38:.2,"triangle",.28));}
+ function fx(k){if(!soundOK()||ctx?.state!=="running")return;const p={open:[392,523.25,659.25,783.99],start:[523.25,659.25,783.99],move:[659.25,523.25],win:[523.25,659.25,783.99,1046.5],loss:[392,329.63,261.63],draw:[440,523.25],meme:[587.33,880,698.46],medal:[523.25,659.25,783.99,1046.5,1318.51],invite:[440,660,880]};(p[k]||p.move).forEach((f,i)=>note(f,ctx.currentTime+.02+i*.11,(k==="win"||k==="medal")?.38:.2,"triangle",.28));}
  function beat(){if(!soundOK()||ctx?.state!=="running")return;const n=[261.63,329.63,392,493.88,293.66,349.23,440,523.25,220,329.63,440,493.88,196,293.66,392,440],i=step++%n.length,t=ctx.currentTime+.02;note(n[i],t,.36,"triangle",.085);if(i%4===0)note(n[i]/2,t,.66,"sine",.15);if(i%2===1)note(n[i]*2,t+.11,.12,"sine",.035);}
  function startAudio(opening=false){if(!soundOK()){audioUI();return;}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();gain=ctx.createGain();gain.gain.value=vol/100*.25;gain.connect(ctx.destination);}audioUI();Promise.resolve(ctx.resume()).then(()=>{if(!soundOK()||ctx.state!=="running")return;if(!music){step=0;beat();music=setInterval(beat,410);}if(opening)fx("open");audioUI();}).catch(()=>{});}catch(_){}}
  function stopAudio(){clearInterval(music);music=null;for(const o of voices){try{o.stop();}catch(_){}}voices.clear();audioUI();}
  function matchFx(prev,m,me){if(!m)return;if(m.status==="invited"&&prev?.id!==m.id)fx("invite");else if(m.status==="playing"&&(prev?.id!==m.id||prev?.status!=="playing"))fx("start");else if(m.status==="finished"&&prev?.id===m.id&&prev.status==="playing"){const k=m.winner===me?.id?"win":m.winner?"loss":"draw";fx(k);const pop=el("div","ng-arena-celebrate ng-arena-"+k,k==="win"?"🏆 VITÓRIA!":k==="draw"?"🤝 EMPATE":"👏 BOA PARTIDA!");pop.setAttribute("role","status");pane.append(pop);setTimeout(()=>pop.remove(),2300);}else if(m.status==="playing"&&prev?.id===m.id&&(prev.board!==m.board||prev.turn!==m.turn||JSON.stringify(prev.game_state)!==JSON.stringify(m.game_state)))fx("move");}
  audioUI();
+  // Medals per modality use the server's finished-match data and persisted acknowledgements.
+ const medalTiers=[{n:1,name:"Bronze",icon:"🥉",color:"bronze"},{n:5,name:"Prata",icon:"🥈",color:"silver"},{n:10,name:"Ouro",icon:"🥇",color:"gold"},{n:50,name:"Diamante",icon:"💎",color:"diamond"},{n:100,name:"Mestre",icon:"👑",color:"master"}];
+ const medalWins=(stats,g)=>Math.max(0,Math.trunc(Number(stats?.[g]?.wins)||0));
+ const highestMedal=w=>medalTiers.filter(t=>w>=t.n).slice(-1)[0]||null;
+ let medalStats=null,medalPending=[],medalChecked=0,medalBusy=false,medalDirty=true,medalPopup=null,medalTimer=null,medalAck=false;
+ function removeMedalPopup(){clearTimeout(medalTimer);medalTimer=null;if(medalPopup)medalPopup.node.remove();medalPopup=null;}
+ function resetMedals(){removeMedalPopup();medalStats=null;medalPending=[];medalChecked=0;medalBusy=false;medalDirty=true;medalAck=false;}
+ function canShowMedal(){return opened&&joined&&allowed()&&!document.hidden&&view!=="chat"&&!rankVisible&&!profileVisible&&!!data?.me&&(!("nickname" in data.me)||!!data.me.nickname);}
+ function medalCard(g,wins){
+  const card=el("article","ng-modality-medal-card"),header=el("div","ng-modality-medal-header");header.append(el("strong","",gameIcons[g]+" "+gameName(g)),el("small","",wins+" "+(wins===1?"vitória":"vitórias")));card.append(header);
+  const row=el("div","ng-modality-medal-row");
+  for(const t of medalTiers){const earned=wins>=t.n,chip=el("div","ng-modality-medal ng-medal-"+t.color+(earned?" ng-medal-unlocked":" ng-medal-locked"));chip.setAttribute("aria-label",t.name+": "+t.n+" vitórias — "+(earned?"conquistada":"bloqueada"));chip.append(el("span","ng-modality-medal-icon",t.icon),el("strong","",t.name),el("small","",t.n+" V"));row.append(chip);}
+  card.append(row);
+  const next=medalTiers.find(t=>wins<t.n),prev=highestMedal(wins),progress=el("div","ng-modality-medal-progress"),track=el("div","ng-modality-medal-track"),fill=el("i","");
+  const pct=next?Math.min(100,Math.max(0,(wins-(prev?.n||0))/(next.n-(prev?.n||0))*100)):100;fill.style.width=pct+"%";track.append(fill);progress.append(track,el("small","",next?(next.n-wins)+" "+(next.n-wins===1?"vitória":"vitórias")+" para "+next.name:"Todas as medalhas conquistadas!"));card.append(progress);return card;
+ }
+ function medalCollection(stats){const section=el("section","ng-modality-medals");section.append(heading("Medalhas por jogo","20 conquistas"),el("p","ng-muted","Cada modalidade tem 5 medalhas independentes, com base nas vitórias."));if(!stats){section.append(el("p","ng-muted","Carregando suas conquistas…"));return section;}for(const g of Object.keys(gameNames))section.append(medalCard(g,medalWins(stats,g)));return section;}
+ function applyMedalResult(r){medalStats=r.stats||{};medalPending=Array.isArray(r.pending)?r.pending.filter(a=>Object.prototype.hasOwnProperty.call(gameNames,a.game)&&medalTiers.some(t=>t.n===Number(a.threshold))):[];}
+ async function refreshMedals(force=false){
+  if(force)medalDirty=true;
+  if(!opened||!joined||!data?.me||medalBusy||medalAck||document.hidden)return;
+  if(!medalDirty&&Date.now()-medalChecked<20000)return;
+  medalDirty=false;medalBusy=true;medalChecked=Date.now();const sid=epoch,who=data.me.id,old=JSON.stringify(medalStats);
+  try{const {data:r,error}=await db.rpc("nerocar_games_medalhas_modalidades",{p_game:null,p_threshold:null});if(sid!==epoch||who!==data?.me?.id)return;if(error||!r?.ok)return;applyMedalResult(r);if(view!=="chat"&&old!==JSON.stringify(medalStats))draw(true);else maybeShowMedal();}
+  catch(_){}finally{if(sid===epoch)medalBusy=false;}
+ }
+ async function confirmMedal(){
+  if(!medalPopup||medalAck)return;
+  const {award}=medalPopup,sid=epoch,who=data?.me?.id;removeMedalPopup();medalAck=true;medalPending=medalPending.filter(a=>a.game!==award.game||Number(a.threshold)!==Number(award.threshold));
+  try{const {data:r,error}=await db.rpc("nerocar_games_medalhas_modalidades",{p_game:award.game,p_threshold:Number(award.threshold)});if(sid!==epoch||who!==data?.me?.id)return;if(!error&&r?.ok){applyMedalResult(r);medalChecked=Date.now();}else medalChecked=0;}catch(_){if(sid===epoch)medalChecked=0;}
+  finally{if(sid===epoch){medalAck=false;if(opened&&view!=="chat")draw(true);maybeShowMedal();}}
+ }
+ function maybeShowMedal(){
+  if(!canShowMedal()){if(medalPopup)removeMedalPopup();return;}
+  if(medalPopup||medalAck||!medalPending.length)return;
+  const award=medalPending[0],tier=medalTiers.find(t=>t.n===Number(award.threshold));if(!tier)return;
+  const pop=el("div","ng-medal-toast ng-medal-"+tier.color);pop.setAttribute("role","status");pop.setAttribute("aria-live","polite");
+  const confetti=el("div","ng-medal-confetti");confetti.setAttribute("aria-hidden","true");for(let i=0;i<16;i++){const p=el("i","");p.style.setProperty("--x",((i*37)%100)+"%");p.style.setProperty("--d",(i%5)*.1+"s");p.style.setProperty("--r",((i%2?-1:1)*((i*43)%180))+"deg");confetti.append(p);}
+  const emblem=el("span","ng-medal-toast-icon",tier.icon),copy=el("div","ng-medal-toast-copy");copy.append(el("small","","NOVA MEDALHA"),el("strong","",tier.name+" • "+gameName(award.game)),el("span","",tier.n+" "+(tier.n===1?"vitória":"vitórias")+" conquistadas!"));
+  const ok=button("✓","ng-medal-toast-close",()=>{void confirmMedal();});ok.setAttribute("aria-label","Confirmar e fechar aviso de medalha");pop.append(confetti,emblem,copy,ok);pane.append(pop);medalPopup={node:pop,award};
+  fx("medal");medalTimer=setTimeout(()=>{if(canShowMedal())void confirmMedal();else removeMedalPopup();},7200);
+ }
  const memes={gps:["🧭","Cadê o GPS dessa jogada?"],turbo:["🚕","Ativei o modo turbo!"],calma:["😎","Calma, motorista!"],recalculando:["🔄","Recalculando a rota…"],quase:["😂","Foi quase, hein?"],respeita:["🔥","Respeita o piloto!"],boa:["👏","Boa jogada!"],revanche:["🏁","Bora pra revanche?"]};
  let arena=null,arenaId="",reading=false,sending=false,seq=0,feedback="",cooldown=0,seen=new Set();
  function resetArena(){arena=null;arenaId="";reading=false;sending=false;seq++;feedback="";cooldown=0;seen=new Set();}
@@ -107,7 +149,7 @@
  function arenaScore(m,mark){const score=arenaId===m.id?arena?.score:null,live=liveStats(m,mark),box=el("section","ng-arena-score"),head=el("div","ng-arena-score-heading");head.append(el("strong","","PLACAR AO VIVO"),el("span","ng-arena-live",m.status==="finished"?"● Finalizado":m.paused?"● Pausado":m.status==="playing"?"● Em jogo":"● Convite"));box.append(head);
   const row=el("div","ng-arena-score-row");function side(p,key){const c=el("div","ng-arena-score-side ng-arena-side-"+key);c.append(el("span","",p?.name||"Jogador"),el("strong","ng-arena-number",score?String(score[key]):"—"),el("small","","vitórias"));return c;}
   const middle=el("div","ng-arena-score-center");middle.append(el("strong","",score?String(score.draws):"—"),el("small","","Empates"));row.append(side(m.x,"x"),middle,side(m.o,"o"));box.append(row,el("p","ng-arena-caption","Histórico entre os dois neste jogo"));
-  if(m.status!=="invited"){const d=el("div","ng-arena-live-stats");d.append(el("b","ng-arena-stat-x",live.x==null?"—":String(live.x)),el("span","",live.label),el("b","ng-arena-stat-o",live.o==null?"—":String(live.o)));box.append(d);}return box;
+  if(m.status!=="invited"){const d=el("div","ng-arena-live-stats");d.append(el("b","ng-arena-stat-x",live.x==null?"—":String(live.x)),el("span","",live.label),el("b","ng-arena-stat-o",live.o==null?"—":String(live.o)));box.append(d);}if(medalStats){const w=medalWins(medalStats,m.game||"velha"),t=highestMedal(w),next=medalTiers.find(a=>w<a.n);const line=el("div","ng-medal-current");line.append(el("span","",t?t.icon+" "+t.name:"🏅 Minha medalha"),el("small","",next?w+"/"+next.n+" vitórias para "+next.name:"Coleção completa"));box.append(line);}return box;
  }
  function arenaReactions(m){const section=el("section","ng-arena-reactions"),top=el("div","ng-arena-reaction-top");top.append(el("strong","","😜 Zoação da partida"),el("small","","Só na esportiva"));section.append(top);
   const recent=el("div","ng-arena-recent");for(const item of arenaId===m.id?arena?.reactions||[]:[]){const r=memes[item.code];if(!r)continue;const p=item.sender===m.x.id?m.x:m.o,card=el("div","ng-arena-meme"+(item.sender===data.me.id?" ng-arena-meme-mine":""));card.append(el("span","ng-arena-emoji",r[0]),el("span","ng-arena-meme-copy",r[1]),el("small","",item.sender===data.me.id?"Você":p.name||"Adversário"));recent.append(card);}
@@ -217,7 +259,7 @@
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
-  stopAudio();resetArena();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
+  stopAudio();resetArena();resetMedals();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
@@ -279,7 +321,7 @@
    if(m?.id!==currentMatch){resignConfirm=false;selectedPiece=null;selectionKey="";}
    if(m&&["invited","playing"].includes(m.status)&&m.id!==currentMatch)selectedGame=m.game||"velha";
    currentMatch=m?.id||"";
-   matchFx(data?.match,m,r.me);data=r;if(view==="match"&&m){startAudio();void arenaRefresh(m);}
+   const medalWin=m?.status==="finished"&&m.winner===r.me?.id&&(data?.match?.id!==m.id||data?.match?.status!=="finished");matchFx(data?.match,m,r.me);data=r;void refreshMedals(medalWin);if(view==="match"&&m){startAudio();void arenaRefresh(m);}
    if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
    if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[],arcade_rank:r.arcade_rank||{}};lastRankAt=Date.now();}
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
@@ -626,7 +668,7 @@
    const card=el("div","ng-profile-stat "+cls);card.append(el("strong","",String(int(value))),el("span","",label));stats.append(card);
   }
   profileBody.append(stats,renderProgress(m,own?"Minha carreira":"Carreira",own));
-  profileBody.append(heading("Por modalidade",""));const modes=el("div","ng-game-stats");for(const g of Object.keys(gameNames)){const st=m.by_game?.[g]||{};const card=el("div","ng-game-stat");card.append(el("strong","",gameIcons[g]+" "+gameName(g)),el("small","ng-muted",int(st.games)+" partidas • "+int(st.wins)+" V • "+int(st.draws)+" E • "+int(st.losses)+" D"),el("span","",int(st.wins)>=10?"🏆 Mestre da modalidade":int(st.wins)>=1?"🏅 Primeira vitória":"Primeira vitória a conquistar"));modes.append(card);}profileBody.append(modes);
+  profileBody.append(heading("Por modalidade",""));const modes=el("div","ng-game-stats");for(const g of Object.keys(gameNames)){const st=m.by_game?.[g]||{};const card=el("div","ng-game-stat");card.append(el("strong","",gameIcons[g]+" "+gameName(g)),el("small","ng-muted",int(st.games)+" partidas • "+int(st.wins)+" V • "+int(st.draws)+" E • "+int(st.losses)+" D"),el("span","",highestMedal(int(st.wins))?highestMedal(int(st.wins)).icon+" "+highestMedal(int(st.wins)).name:"Primeira vitória a conquistar"));modes.append(card);}profileBody.append(modes,medalCollection(m.by_game||{}));
   const achievements=el("div","ng-achievements");
   for(const [icon,label,done] of [["🏅","1 vitória",int(m.wins)>=1],["🏆","5 vitórias",int(m.wins)>=5],["👑","10 vitórias",int(m.wins)>=10]]){
    const card=el("div","ng-achievement"+(done?" ng-unlocked":""));card.append(el("span","",icon),el("strong","",label),el("small","",done?"Conquistada":"Bloqueada"));achievements.append(card);
@@ -663,8 +705,8 @@
    const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":"")+(p.medals?.level==="nerocar"?" ng-royal":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
    const copy=el("div","ng-player-copy");copy.append(profileName(p),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);rankBody.append(r);
   }
-  rankBody.append(heading("Ranking por jogo","Todas as partidas"),el("p","ng-muted","Estas tabelas por modalidade incluem todas as partidas; o ranking geral mantém a fase classificatória de 30 jogos."));for(const g of Object.keys(gameNames)){const det=el("details","ng-game-rank");det.append(el("summary","",gameIcons[g]+" "+gameName(g)));const rs=ranking.arcade_rank?.[g]||[];if(!rs.length)det.append(el("p","ng-muted","Sem partidas concluídas."));for(const p of rs){const row=el("div","ng-rank-row");row.append(el("span","ng-position",String(p.position)+"º"),portrait(p.player,"ng-small"),profileName(p.player),el("strong","ng-points",String(p.points)+" pts"));det.append(row);}rankBody.append(det);}
-  rankBody.append(renderProgress(book));
+  rankBody.append(heading("Ranking por jogo","Todas as partidas"),el("p","ng-muted","Estas tabelas por modalidade incluem todas as partidas; o ranking geral mantém a fase classificatória de 30 jogos."));for(const g of Object.keys(gameNames)){const det=el("details","ng-game-rank");det.append(el("summary","",gameIcons[g]+" "+gameName(g)));const rs=ranking.arcade_rank?.[g]||[];if(!rs.length)det.append(el("p","ng-muted","Sem partidas concluídas."));for(const p of rs){const row=el("div","ng-rank-row");row.append(el("span","ng-position",String(p.position)+"º"),portrait(p.player,"ng-small"),profileName(p.player),el("strong","ng-points",String(p.points)+" pts"));const badge=highestMedal(Number(p.wins)||0);const stat=el("small","ng-modality-rank-stat",(p.wins||0)+" V"+(badge?" · "+badge.icon+" "+badge.name:""));row.append(stat);det.append(row);}rankBody.append(det);}
+  rankBody.append(medalCollection(medalStats),renderProgress(book));
   const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
   rankBody.append(heading("Minhas medalhas",""));
   const streak=el("div","ng-streak");
@@ -692,6 +734,7 @@
  }
  function draw(force=false){
   if(!opened)return;
+  maybeShowMedal();
   const chatOpen=joined&&view==="chat";
   pane.classList.toggle("ng-chat-open",chatOpen);audioTools.hidden=chatOpen;
   brandTitle.textContent=chatOpen?"Chat geral":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
