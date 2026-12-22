@@ -11,7 +11,8 @@ const dateFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year
 let loading=false,generation=0,owner=null,cards=[],signature='',activeIndex=0,lastGood=0;
 const official=!!$('conta');
 const hiddenAccount=()=>official?$('conta').classList.contains('hidden'):$('perfil').hidden||$('painelReserva').hidden;
-const visible=()=>!panel.hidden&&!hiddenAccount()&&!document.hidden&&(official?(!document.body.classList.contains('modo-corrida')&&$('nrRepReceber').classList.contains('hidden')):$('corrida').hidden);
+const collapsible=panel.tagName==='DETAILS';
+const visible=()=>!panel.hidden&&(!collapsible||panel.open)&&!hiddenAccount()&&!document.hidden&&(official?(!document.body.classList.contains('modo-corrida')&&$('nrRepReceber').classList.contains('hidden')):$('corrida').hidden);
 const txt=(e,v)=>{const s=String(v);if(e.textContent!==s)e.textContent=s;};
 const e=(tag,cls,content)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(content!=null)node.textContent=String(content);return node;};
 const mode=c=>c.modalidade==='moto'?'Moto':c.modalidade==='carro'?'Carro':'';
@@ -95,7 +96,8 @@ async function load(){
 prev.onclick=()=>scrollTo(activeIndex-1,true);next.onclick=()=>scrollTo(activeIndex+1,true);
 track.addEventListener('scroll',()=>{activeIndex=indexFromScroll();controls();},{passive:true});
 track.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();scrollTo(activeIndex+(event.key==='ArrowRight'?1:-1),true);}});
-const guard=new MutationObserver(()=>{if(panel.hidden||hiddenAccount()){if(owner||lastGood||cards.length)clear();return;}if(visible()&&(!lastGood||Date.now()-lastGood>15000))load();});
+if(collapsible)panel.addEventListener('toggle',()=>{if(panel.open){if(visible())load();}else clear();});
+const guard=new MutationObserver(()=>{if(panel.hidden||hiddenAccount()){if(collapsible&&panel.open)panel.open=false;if(owner||lastGood||cards.length)clear();return;}if(visible()&&(!lastGood||Date.now()-lastGood>15000))load();});
 for(const node of (official?[panel,$('conta'),document.body,$('nrRepReceber')]:[panel,$('perfil'),$('painelReserva'),$('corrida')]))guard.observe(node,{attributes:true,attributeFilter:['class','hidden']});
 db.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||owner&&s?.user?.id!==owner)clear();});
 document.addEventListener('visibilitychange',()=>{if(visible())load();});
