@@ -67,6 +67,7 @@
  const resultLayer=el("div","ng-finale-layer");resultLayer.hidden=true;resultLayer.setAttribute("role","dialog");resultLayer.setAttribute("aria-modal","true");resultLayer.setAttribute("aria-label","Resultado da partida");
  overlay.append(pane,rankLayer,profileLayer,resultLayer);document.body.append(overlay);
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
+ let lastFullGame="",matchReactionsOpen=false;
  let finaleKey="",finaleDismissed="",finaleBusy=false,finaleError="",finaleAction=null,finaleMessage=null;
  let profileVisible=false, profileSeq=0, profileOrigin=null, profileMode="", profileSearchTimer=null, directoryQuery="";
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
@@ -125,9 +126,9 @@
   const ok=button("✓","ng-medal-toast-close",()=>{void confirmMedal();});ok.setAttribute("aria-label","Confirmar e fechar aviso de medalha");pop.append(confetti,emblem,copy,ok);pane.append(pop);medalPopup={node:pop,award};
   fx("medal");medalTimer=setTimeout(()=>{if(canShowMedal())void confirmMedal();else removeMedalPopup();},7200);
  }
- const memes={gps:["🧭","Cadê o GPS dessa jogada?"],turbo:["🚕","Ativei o modo turbo!"],calma:["😎","Calma, motorista!"],recalculando:["🔄","Recalculando a rota…"],quase:["😂","Foi quase, hein?"],respeita:["🔥","Respeita o piloto!"],boa:["👏","Boa jogada!"],revanche:["🏁","Bora pra revanche?"]};
+ const memes={gps:["👑","Aqui quem manda sou eu"],turbo:["🔥","Respeita o pai que eu tô aqui"],calma:["😎","Você é juvenil"],recalculando:["😂","Precisa melhorar muito pra ficar ruim."],quase:["⏳","Joga logo o cabra enrolado"],respeita:["🔥","Respeita o pai que eu tô aqui"],boa:["👑","Aqui quem manda sou eu"],revanche:["⏳","Joga logo o cabra enrolado"]};
  // Server-synchronised clock and four-seat Domino rooms.
- let clockAnchor=null,clockInterval=null,clockWarn="",clockRequested="",lobbyAnchors=new Map(),groupSeen=new Set(),groupChoice=null,groupKey="",groupCooldown=0,groupReactionMatch="";
+ let clockAnchor=null,clockInterval=null,clockWarn="",clockRequested="",idlePhraseKey="",lobbyAnchors=new Map(),groupSeen=new Set(),groupChoice=null,groupKey="",groupCooldown=0,groupReactionMatch="";
  const gameActive=g=>!!g&&["playing","paused","invited"].includes(g.status);
  const groupSeat=()=>data?.group_tables?.find(t=>t.seats?.some(s=>s.player?.id===data.me?.id));
  function updateClockSnapshot(r){const m=gameActive(r.group_match)?r.group_match:r.match;const c=m?.clock;const now=performance.now();clockAnchor=c?{id:m.id,revision:c.revision,at:now,remaining:Number(c.remaining_ms)||0,elapsed:Number(c.elapsed_ms)||0,running:!!c.running&&!m.paused,limit:Number(c.limit_ms)||1}:null;
@@ -146,6 +147,7 @@
   const elapsed=a?a.elapsed+(a.running?now-a.at:0):Number(c.elapsed_ms)||0;
   const running=m.status==="playing"&&!m.paused&&c.running,own=view==="group"?m.turn===m.my_slot:m.turn===(m.x?.id===data.me.id?"X":"O");
   for(const n of body.querySelectorAll("[data-clock-match]")){if(n.dataset.clockMatch!==m.id)continue;const d=n.querySelector(".ng-clock-digits"),f=n.querySelector(".ng-clock-fill"),total=n.querySelector(".ng-clock-total");if(d)d.textContent=m.status==="finished"?"00:00":clockSeconds(left);if(f)f.style.width=Math.max(0,Math.min(100,left/(Number(c.limit_ms)||1)*100))+"%";if(total)total.textContent="Partida: "+clockSeconds(elapsed);n.classList.toggle("ng-clock-urgent",running&&left<=10000);}
+  if(running&&own&&left>0&&left<=Math.max(5000,(Number(c.limit_ms)||0)*.35)){const tag=m.id+":"+c.revision;if(idlePhraseKey!==tag){idlePhraseKey=tag;const pop=el("div","ng-arena-reaction-pop ng-idle-phrase");pop.setAttribute("role","status");pop.append(el("b","","Joga logo o cabra enrolado"));pane.append(pop);setTimeout(()=>pop.remove(),2600);}}
   if(running&&own&&left>0&&left<=5000){const k=m.id+":"+c.revision+":"+Math.ceil(left/1000);if(k!==clockWarn){clockWarn=k;fx("tick");}}
   if(running&&left===0&&!inFlight&&!document.hidden){const k=m.id+":"+c.revision;if(clockRequested!==k){clockRequested=k;void request("state",{},true);}}
  }
@@ -198,7 +200,7 @@
  // Persistent result layer: background polling never restarts the animation.
  function turnBanner(mine,paused,rival,spectator=false){const mode=paused?"paused":spectator?"watch":mine?"mine":"other";const n=el("div","ng-turn-banner ng-turn-"+mode);n.setAttribute("role","status");n.append(el("span","ng-turn-icon",paused?"Ⅱ":spectator?"👁":mine?"⚡":"⏳"));const copy=el("div","ng-turn-copy");copy.append(el("strong","",paused?"PARTIDA PAUSADA":spectator?"ASSISTINDO":mine?"SUA VEZ DE JOGAR!":"VEZ DO ADVERSÁRIO"),el("small","",paused?"Aguarde a reconexão":spectator?"Vez de "+rival:mine?"Faça sua jogada":"Aguarde "+rival+" jogar"));n.append(copy);return n;}
  function rematchAvailable(m){if(!m?.x||!m?.o||data?.must_resume)return false;const rival=m.x.id===data.me.id?m.o.id:m.x.id;return (data.tables||[]).some(d=>d.seats.every(s=>s.status==="free"&&s.player&&s.ready!==false)&&d.seats.some(s=>s.player?.id===data.me.id)&&d.seats.some(s=>s.player?.id===rival));}
- const resultPhrases={win:["Aqui quem manda sou eu!","Respeita o pai, que o campeão chegou!","Aprendeu ou quer outra aula?"],loss:["Precisa melhorar muito pra ficar ruim!","Hoje não foi sua vez!","Pede revanche e tenta passar menos vergonha!"],draw:["Deu empate! Quero ver na revanche!","Ninguém manda aqui ainda!"]};
+ const resultPhrases={win:["Aqui quem manda sou eu","Respeita o pai que eu tô aqui","Você é juvenil"],loss:["Precisa melhorar muito pra ficar ruim.","Você é juvenil"],draw:["Joga logo o cabra enrolado"]};
  function resetFinale(){finaleKey="";finaleDismissed="";finaleBusy=false;finaleError="";finaleAction=null;finaleMessage=null;resultLayer.hidden=true;resultLayer.replaceChildren();syncModalLayers();}
  function dismissFinale(){finaleDismissed=finaleKey;resultLayer.hidden=true;syncModalLayers();maybeShowMedal();}
  function startFinaleRematch(m){if(finaleBusy||!rematchAvailable(m))return;finaleBusy=true;finaleError="";syncFinale();void request("rematch",{p_target:m.id});}
@@ -237,7 +239,7 @@
   match.append(board);
   if(playing){const section=el("details","ng-arena-reactions ng-domino-reactions");section.open=dominoReactionsOpen;section.addEventListener("toggle",()=>{dominoReactionsOpen=section.open;});section.append(el("summary","","😜 Reações da mesa"));
    const recent=el("div","ng-arena-recent");for(const item of m.reactions||[]){const r=memes[item.code];if(!r)continue;const card=el("div","ng-arena-meme"+(item.sender===data.me.id?" ng-arena-meme-mine":""));card.append(el("span","ng-arena-emoji",r[0]),el("span","ng-arena-meme-copy",r[1]),el("small","",item.sender===data.me.id?"Você":m.players.find(p=>p.id===item.sender)?.name||"Jogador"));recent.append(card);}if(recent.childElementCount)section.append(recent);
-   if(!spectator){const grid=el("div","ng-arena-reaction-grid");Object.entries(memes).forEach(([code,r],i)=>{const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>{groupCooldown=Date.now()+5000;fx("meme");void request("group_react",{p_target:m.id,p_cell:i+1});});b.disabled=waiting||Date.now()<groupCooldown;grid.append(b);});section.append(grid);}else section.append(el("p","ng-muted","Somente os jogadores podem enviar reações."));match.append(section);}
+   if(!spectator){const grid=el("div","ng-arena-reaction-grid");Object.entries(memes).slice(0,5).forEach(([code,r],i)=>{const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>{groupCooldown=Date.now()+5000;fx("meme");void request("group_react",{p_target:m.id,p_cell:i+1});});b.disabled=waiting||Date.now()<groupCooldown;grid.append(b);});section.append(grid);}else section.append(el("p","ng-muted","Somente os jogadores podem enviar reações."));match.append(section);}
   const t=(data.group_tables||[]).find(t=>t.id===m.table);if((finished||state==="cancelled")&&t?.start_ms!=null){const timer=el("div","ng-group-start","Próxima partida em "+clockSeconds(t.start_ms));timer.dataset.startTable=String(t.id);match.append(timer);}
   if(state==="paused"&&!spectator){match.append(el("p","ng-muted","A partida retoma quando todos estiverem disponíveis."));if(resignConfirm)match.append(button("Confirmar encerramento sem pontos","ng-danger",()=>{resignConfirm=false;request("group_cancel",{p_target:m.id});}),button("Continuar aguardando","ng-secondary",()=>{resignConfirm=false;draw(true);}));else match.append(button("Encerrar sem pontuar","ng-secondary",()=>{resignConfirm=true;draw(true);}));}
   const bottom=el("div","ng-actions");if(spectator||finished||state==="cancelled")bottom.append(button("Levantar da mesa","ng-secondary",()=>request("group_stand")));if(bottom.childElementCount)match.append(bottom);body.append(match);
@@ -269,10 +271,10 @@
   const middle=el("div","ng-arena-score-center");middle.append(el("strong","",score?String(score.draws):"—"),el("small","","Empates"));row.append(side(m.x,"x"),middle,side(m.o,"o"));box.append(row,el("p","ng-arena-caption","Histórico entre os dois neste jogo"));
   if(m.status!=="invited"){const d=el("div","ng-arena-live-stats");d.append(el("b","ng-arena-stat-x",live.x==null?"—":String(live.x)),el("span","",live.label),el("b","ng-arena-stat-o",live.o==null?"—":String(live.o)));box.append(d);}if(m.clock)box.append(clockCard(m));if(medalStats){const w=medalWins(medalStats,m.game||"velha"),t=highestMedal(w),next=medalTiers.find(a=>w<a.n);const line=el("div","ng-medal-current");line.append(el("span","",t?t.icon+" "+t.name:"🏅 Minha medalha"),el("small","",next?w+"/"+next.n+" vitórias para "+next.name:"Coleção completa"));box.append(line);}return box;
  }
- function arenaReactions(m){const section=el("section","ng-arena-reactions"),top=el("div","ng-arena-reaction-top");top.append(el("strong","","😜 Zoação da partida"),el("small","","Só na esportiva"));section.append(top);
+ function arenaReactions(m){const section=el("details","ng-arena-reactions ng-match-reactions");section.open=matchReactionsOpen;section.addEventListener("toggle",()=>{matchReactionsOpen=section.open;});section.append(el("summary","","😜 Provocações"));
   const recent=el("div","ng-arena-recent");for(const item of arenaId===m.id?arena?.reactions||[]:[]){const r=memes[item.code];if(!r)continue;const p=item.sender===m.x.id?m.x:m.o,card=el("div","ng-arena-meme"+(item.sender===data.me.id?" ng-arena-meme-mine":""));card.append(el("span","ng-arena-emoji",r[0]),el("span","ng-arena-meme-copy",r[1]),el("small","",item.sender===data.me.id?"Você":p.name||"Adversário"));recent.append(card);}
   if(recent.childElementCount)section.append(recent);else section.append(el("p","ng-arena-reaction-hint","Toque numa frase para enviar ao adversário."));
-  const grid=el("div","ng-arena-reaction-grid");for(const [code,r] of Object.entries(memes)){const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>arenaRefresh(m,code));b.disabled=sending||Date.now()<cooldown||!!m.paused;grid.append(b);}section.append(grid);const hint=el("small","ng-arena-feedback",arenaId===m.id&&feedback?feedback:"Uma provocação a cada 5 segundos.");hint.setAttribute("role","status");section.append(hint);return section;
+  const grid=el("div","ng-arena-reaction-grid");for(const [code,r] of Object.entries(memes).slice(0,5)){const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>arenaRefresh(m,code));b.disabled=sending||Date.now()<cooldown||!!m.paused;grid.append(b);}section.append(grid);const hint=el("small","ng-arena-feedback",arenaId===m.id&&feedback?feedback:"Uma provocação a cada 5 segundos.");hint.setAttribute("role","status");section.append(hint);return section;
  }
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function profileTarget(node,p){
@@ -381,6 +383,7 @@
   if(rankVisible){closeRanking();return;}
   if(closeChat())return;
   if(view==="group"&&data?.group_match){selectedGame="domino";setView("room");return;}
+  if(view==="match"&&data?.match){setView("room");return;}
   stop();shortcut.focus();
  }
  function stop(reason=""){
@@ -600,7 +603,7 @@
   section.append(el("h3","ng-gallery-heading","Escolha seu jogo"));
   const grid=el("div","ng-gallery-grid");const desc={velha:"Estratégia rápida",damas:"Capture as peças",domino:"2–4 jogadores",conecta4:"Alinhe quatro"};
   for(const g of ["velha","damas","domino","conecta4"]){const b=button("","ng-gallery-card ng-gallery-card-"+g,()=>{selectedGame=g;if(!joined)start("room");else{body.scrollTop=0;draw(true);}});b.setAttribute("aria-label",(!joined&&!clientMode?"Estou estacionado, jogar ":"Jogar ")+gameName(g));b.disabled=waiting;b.append(gameArt(g));const copy=el("span","ng-gallery-copy");copy.append(el("strong","",gameName(g)),el("small","",desc[g]));const go=el("span","ng-gallery-go","Jogar ›");go.setAttribute("aria-hidden","true");b.append(copy,go);grid.append(b);}
-  const battle=button("","ng-gallery-card",async()=>{if(!allowed()||waiting||data?.must_resume||["playing","invited"].includes(data?.match?.status)||data?.group_match&&!data.group_match.spectator&&gameActive(data.group_match)){showMessage("Finalize sua partida antes de entrar no Battle.");return;}battle.disabled=true;try{if(!window.nrBattleOpen)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="nerocar-battle.js?v=11";script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error("Battle indisponível"));};document.head.append(script);});if(!allowed()||!opened)return;stop();window.nrBattleOpen({db,allowed,onClose:open});}catch(e){showMessage("Não foi possível abrir o Nerocar Battle. Tente novamente.");}finally{battle.disabled=false;}});
+  const battle=button("","ng-gallery-card",async()=>{if(!allowed()||waiting||data?.must_resume||["playing","invited"].includes(data?.match?.status)||data?.group_match&&!data.group_match.spectator&&gameActive(data.group_match)){showMessage("Finalize sua partida antes de entrar no Battle.");return;}battle.disabled=true;try{if(!window.nrBattleOpen)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="nerocar-battle.js?v=12";script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error("Battle indisponível"));};document.head.append(script);});if(!allowed()||!opened)return;stop();window.nrBattleOpen({db,allowed,onClose:open});}catch(e){showMessage("Não foi possível abrir o Nerocar Battle. Tente novamente.");}finally{battle.disabled=false;}});
   battle.style.cssText="grid-column:1/-1;min-height:92px;background:linear-gradient(110deg,#18293e,#293b5f);border:2px solid #ffd43b;color:white";const ba=el("span","","⚔️");ba.style.cssText="font-size:38px;padding:8px";const bc=el("span","ng-gallery-copy");bc.append(el("strong","","NEROCAR BATTLE"),el("small","","Batalha online • até 4 × 4 • 10 personagens"));battle.append(ba,bc,el("span","ng-gallery-go","Jogar ›"));grid.append(battle);
   section.append(grid);return section;
  }
@@ -654,13 +657,12 @@
  }
  function renderMatch(){
   const m=data.match, me=data.me;
-  if((!m||m.status==="finished")&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
+  if((!m||m.status==="finished"&&data.must_resume)&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
   if(m&&["invited","playing","finished"].includes(m.status)){
-   const match=el("section","ng-match ng-arena-layout");match.append(el("div","ng-game-title",gameIcons[m.game]||gameIcons.velha),el("h3","ng-game-name",gameName(m.game)));
+   const match=el("section","ng-match ng-arena-layout ng-match-stage");
    const x=playerTile(m.x,"X",m.status==="playing"&&m.turn==="X"),o=playerTile(m.o,"O",m.status==="playing"&&m.turn==="O");
-   const players=el("div","ng-match-players");players.append(x,el("b","ng-vs","VS"),o);match.append(players,rulebook(m.game||"velha"));
+   const players=el("div","ng-match-players ng-compact-players"),score=arenaId===m.id?arena?.score:null;const middle=el("div","ng-compact-score");middle.append(el("strong","",score?String(score.x)+" × "+String(score.o):"— × —"),el("small","","Vitórias"),el("small","",score?String(score.draws)+" empates":""));if(m.game==="damas"&&m.status==="playing"){const live=liveStats(m,m.x.id===me.id?"X":"O");middle.append(el("small","ng-capture-count",live.x+" × "+live.o+" capturas"));}players.append(x,middle,o);match.append(players);
    const myMark=m.x.id===me.id?"X":"O";
-   match.append(arenaScore(m,myMark));
    if(m.status==="invited"){
     const incoming=m.o.id===me.id;
     match.append(el("h3","ng-turn",incoming?"Convite para jogar!":"Aguardando aceite…"),el("p","ng-muted",incoming?"Seu adversário está esperando você.":"O convite expira em 90 segundos."));
@@ -668,13 +670,13 @@
     if(incoming){actions.append(button("Aceitar","ng-primary",()=>request("accept",{p_target:m.id})),button("Recusar","ng-secondary",()=>request("decline",{p_target:m.id})));}else actions.append(button("Cancelar convite","ng-secondary",()=>request("cancel",{p_target:m.id})));
     match.append(actions);
    }else{
-    const finished=m.status==="finished",myTurn=m.turn===myMark;
+    const finished=m.status==="finished",myTurn=m.turn===myMark;const timing=el("div","ng-match-timing");
     let label;
     if(finished)label=m.winner===me.id?"🏆 Você venceu!":m.winner?"Boa partida! Seu adversário venceu.":"🤝 Empate!";
     else label=m.paused?"⏸ Partida pausada":myTurn?"Sua vez de jogar!":"Vez do adversário";
-    match.append(finished?el("h3","ng-turn ng-result",label):turnBanner(myTurn,!!m.paused,(myMark==="X"?m.o:m.x)?.name||"adversário"));
+    timing.append(finished?el("h3","ng-turn ng-result",label):turnBanner(myTurn,!!m.paused,(myMark==="X"?m.o:m.x)?.name||"adversário"));if(m.clock)timing.append(clockCard(m));match.append(timing);
     if(m.paused&&!finished)match.append(el("p","ng-muted","Seu adversário está indisponível. A partida fica salva."));
-    if(m.game&&m.game!=="velha"){match.append(arcadeBoard(m,myMark,!finished&&!waiting&&!m.paused&&myTurn));}else{
+    const playfield=el("div","ng-playfield");if(m.game&&m.game!=="velha"){playfield.append(arcadeBoard(m,myMark,!finished&&!waiting&&!m.paused&&myTurn));}else{
     const board=el("div","ng-board");board.setAttribute("role","group");board.setAttribute("aria-label","Tabuleiro do jogo da velha");
     for(let i=0;i<9;i++){
      const cell=m.board[i],win=(m.winning_line||[]).includes(i+1);
@@ -683,8 +685,8 @@
      tile.setAttribute("aria-label","Casa "+(i+1)+(cell==="-"?", vazia":", "+cell));
      board.append(tile);
     }
-    match.append(board);}
-     if(!m.paused)match.append(arenaReactions(m));
+    playfield.append(board);}match.append(playfield);
+    const extras=el("div","ng-match-extras");if(!m.paused&&!finished)extras.append(arenaReactions(m));extras.append(rulebook(m.game||"velha"));match.append(extras);
     if(finished){
      const total=int(data.my_progress?.games);
      match.append(el("p","ng-score-note",data.my_progress&&total<=30?(total===30?"🎉 Júnior desbloqueado! Próxima partida vale pontos.":"Classificatória · "+total+"/30 partidas · Sem pontos no ranking"):(m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":"+1 ponto no ranking")));
@@ -701,7 +703,7 @@
     else {
      const actions=el("div","ng-actions");
      if(resignConfirm){actions.append(button("Confirmar desistência","ng-danger",()=>{resignConfirm=false;void request("resign",{p_target:m.id});}),button("Continuar","ng-secondary",()=>{resignConfirm=false;draw(true);}));}
-     else actions.append(button("Desistir da partida","ng-secondary",()=>{resignConfirm=true;draw(true);}));
+     else actions.append(button("Desistir","ng-secondary",()=>{resignConfirm=true;draw(true);}));
      match.append(actions);
     }
    }
@@ -879,18 +881,19 @@
  function draw(force=false){
   if(!opened)return;
   syncFinale();maybeShowMedal();
-  const chatOpen=joined&&view==="chat",dominoFull=joined&&view==="group"&&!!data?.group_match;
+  const chatOpen=joined&&view==="chat",dominoFull=joined&&view==="group"&&!!data?.group_match,matchFull=joined&&view==="match"&&!!data?.match&&["invited","playing","finished"].includes(data.match.status),fullKey=dominoFull?"g:"+data.group_match.id:matchFull?"m:"+data.match.id:"";
+  const enteredFull=fullKey!==lastFullGame;lastFullGame=fullKey;pane.classList.toggle("ng-match-full",matchFull);overlay.classList.toggle("ng-match-screen",matchFull);
   pane.classList.toggle("ng-domino-full",dominoFull);overlay.classList.toggle("ng-domino-screen",dominoFull);
   pane.classList.toggle("ng-chat-open",chatOpen);audioTools.hidden=chatOpen;
   brandTitle.textContent=chatOpen?"Chat geral":dominoFull?"Dominó · Mesa "+String(data.group_match.table).padStart(2,"0"):view==="group"?"Dominó • Mesa":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
-  close.textContent=chatOpen||dominoFull?"‹":"×";
-  close.title=dominoFull?"Voltar às mesas":chatOpen?"Voltar à sala":"Fechar jogos";
-  close.setAttribute("aria-label",dominoFull?"Voltar às mesas sem sair da partida":chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
+  close.textContent=chatOpen||dominoFull||matchFull?"‹":"×";
+  close.title=dominoFull||matchFull?"Voltar às mesas":chatOpen?"Voltar à sala":"Fechar jogos";
+  close.setAttribute("aria-label",dominoFull||matchFull?"Voltar às mesas sem sair da partida":chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
   const needsNickname=!!data?.me&&"nickname" in data.me&&!data.me.nickname;
   const key=JSON.stringify(needsNickname?[joined,waiting,data.me,view]:view==="avatar"&&data?.me&&!rankVisible?[joined,waiting,data.me,view]:[joined,waiting,data,ranking,view,rankMode,resignConfirm,rankVisible,pendingResignId,selectedGame]);
   if(!force&&key===lastDraw)return;lastDraw=key;
   if(view!=="chat"||rankVisible||!data||needsNickname)window.nrGamesChat?.stop();
-  const scroll=body.scrollTop;body.replaceChildren();
+  const scroll=enteredFull?0:body.scrollTop;body.replaceChildren();
   if(!joined){
    const intro=el("div","ng-gallery-intro");
    const safety=el("div","ng-safety");safety.append(el("strong","",clientMode?"Sua viagem tem prioridade":"Jogue somente estacionado"),el("span","",clientMode?"O jogo é pausado quando o motorista chega.":"Ao tocar em um jogo, você confirma que está estacionado. Corridas e repasses têm prioridade."));
@@ -898,7 +901,7 @@
   }
   if(!data){body.append(el("div","ng-empty",waiting?"Carregando sala…":"Tentando reconectar…"));return;}
   if(needsNickname){renderNickname(true);if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;return;}
-  if(dominoFull){renderGroupMatch();if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;body.scrollTop=scroll;refreshClockDisplay();return;}
+  if(dominoFull||matchFull){if(dominoFull)renderGroupMatch();else renderMatch();if(waiting)for(const b of body.querySelectorAll("button"))b.disabled=true;body.scrollTop=scroll;refreshClockDisplay();return;}
   const self=el("div","ng-self");self.append(portrait(data.me,"ng-small"));
   const info=el("div","ng-player-copy");info.append(profileName(data.me),el("span","ng-online","● Sala conectada"));self.append(info);if(data.my_progress){self.append(levelBadge(data.my_progress.level));if(data.my_progress.level==="nerocar")self.className+=" ng-royal";}body.append(self);
   const tabs=el("div","ng-tabs ng-tabs-chat");
@@ -921,4 +924,5 @@
  // Compatível com sessão restaurada antes do carregamento deste arquivo.
  configure(window.nrGamesEligible===true);
 })();
+
 
