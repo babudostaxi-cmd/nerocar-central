@@ -1,0 +1,19 @@
+{
+  "id": "./motorista.html",
+  "name": "Nerocar Motorista",
+  "short_name": "Nerocar Motorista",
+  "start_url": "./motorista.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./nerocar-motorista-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

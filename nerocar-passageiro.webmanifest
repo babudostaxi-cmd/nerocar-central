@@ -1,0 +1,19 @@
+{
+  "id": "./cliente.html",
+  "name": "Nerocar Passageiro",
+  "short_name": "Nerocar Passageiro",
+  "start_url": "./cliente.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./nerocar-passageiro-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

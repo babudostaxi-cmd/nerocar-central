@@ -1,392 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nerocar Central</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="description" content="Acesse a Nerocar Viagens: solicite sua corrida ou entre como motorista. Disponível pelo navegador e na tela inicial do iPhone.">
+<title>Nerocar Viagens | Mobilidade em Nerópolis</title>
+<link rel="icon" href="nerocar-passageiro-icon.png">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#20252d}
-header{background:#17191f;color:#fff;padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:24px;font-weight:bold;color:#f5c400}
-header small{color:#ddd}
-header button,.secondary{background:#343943;color:white;border:0;padding:10px 15px;border-radius:8px;cursor:pointer}
-.container{max-width:1250px;margin:24px auto;padding:0 16px}
-.card{background:#fff;padding:19px;border-radius:13px;box-shadow:0 2px 10px #0000000b}
-.login{max-width:410px;margin:9vh auto}
-input,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #d9dde4;border-radius:8px;font-size:15px}
-textarea{min-height:75px;resize:vertical}
-button{cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-.primary{background:#e8b900;color:#17191f;border:0;padding:13px 16px;border-radius:8px;font-weight:bold}
-.primary.full{width:100%}
-.green{background:#168447;color:white;border:0;padding:12px 16px;border-radius:8px;font-weight:bold}
-.red{background:#b72c2c;color:white;border:0;padding:10px 13px;border-radius:8px}
-.blue{background:#e6edff;color:#234b9b;border:0;padding:8px 10px;border-radius:6px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0}
-.stat strong{font-size:29px;display:block;margin-top:8px}
-.stat span,.small{font-size:12px;color:#777}
-.section{margin-top:18px}
-h1,h2,h3{margin-top:0}
-h2{font-size:19px}
-.message{padding:11px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
-.error{background:#ffe5e5;color:#a00000}
-.success{background:#e4f7e9;color:#176b31}
-.hidden{display:none!important}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:11px;border-bottom:1px solid #eee;font-size:13px;vertical-align:middle}
-th{color:#777}
-.actions{display:flex;gap:5px;flex-wrap:wrap;min-width:220px}
-.action{border:0;border-radius:6px;padding:8px 10px;font-size:12px;font-weight:bold}
-.btn-approve{background:#d9f5e2;color:#176b31}
-.btn-reject{background:#ffe3e3;color:#a00000}
-.btn-suspend{background:#fff0d5;color:#8a5700}
-.badge{display:inline-block;padding:5px 8px;border-radius:6px;background:#f1f1f1;font-size:12px}
-.ride{border:1px solid #e5e8ee;border-radius:11px;padding:15px;margin:12px 0}
-.ride-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.address{margin:9px 0;line-height:1.5}
-.queue-item{display:flex;justify-content:space-between;gap:10px;padding:10px;border-bottom:1px solid #eee}
-.countdown{font-weight:bold;color:#b07800}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-@media(max-width:750px){.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}header{padding:14px}.table-wrap table{min-width:780px}}
+:root{--gold:#ffd24a;--text:#f5f4ef;--muted:#a9aeb9;--bg:#0f1116;--panel:#191d25;--line:#333842;color-scheme:dark;font-family:Inter,Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 90% 5%,#302817 0,transparent 40%),#0f1116;min-height:100vh}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button,a{-webkit-tap-highlight-color:transparent}a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.shell{max-width:1140px;margin:auto;padding:0 32px}.nav{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid #ffffff15}.mark{display:flex;align-items:center;gap:12px}.logo{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--gold);color:#111318;font-size:29px;font-weight:1000;font-style:italic;letter-spacing:-2px}.mark strong{display:block;font-size:23px;font-weight:950;letter-spacing:-.9px;line-height:1}.mark strong span{color:var(--gold)}.mark small{color:var(--muted);font-size:10px;letter-spacing:.22em;font-weight:700}.navlink{font-size:13px;font-weight:700;color:#d9dce2;border:1px solid #55513f;padding:10px 14px;border-radius:9px}
+.hero{padding:58px 0 30px;display:flex;align-items:flex-end;justify-content:space-between;gap:25px}.hero-copy{max-width:750px}.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:800;display:flex;align-items:center;gap:8px}.eyebrow::before{content:"";width:8px;height:8px;background:var(--gold);border-radius:100%;box-shadow:0 0 15px #ffd24a80}h1{font-size:clamp(40px,6vw,76px);line-height:1.02;letter-spacing:-.055em;margin:17px 0 12px;font-weight:950}h1 span{color:var(--gold)}.hero p{font-size:18px;line-height:1.55;color:var(--muted);margin:0;max-width:630px}.location{color:#cac3ad;font-size:13px;white-space:nowrap;padding-bottom:5px}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:30px}.app{position:relative;min-width:0;padding:26px;border-radius:24px;background:linear-gradient(145deg,#22262f,#181b22);border:1px solid #3a404a;overflow:hidden;box-shadow:0 14px 40px #0003}.app.passenger{background:linear-gradient(145deg,#29271d,#1b1f26 62%);border-color:#746034}.app::after{content:"";position:absolute;top:0;left:26px;right:26px;height:2px;background:linear-gradient(90deg,transparent,#ffdd6c80,transparent);pointer-events:none}.app.driver::after{background:linear-gradient(90deg,transparent,#f3696980,transparent)}.app-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}.app-icon{width:80px;height:80px;flex:0 0 80px;border-radius:20px;object-fit:cover;box-shadow:0 8px 20px #0005}.role{font-size:11px;color:var(--gold);font-weight:850;letter-spacing:.13em;text-transform:uppercase}.driver .role{color:#ff9a92}.app h2{font-size:28px;letter-spacing:-.035em;margin:5px 0 0}.app p{font-size:15px;color:#b8bec9;line-height:1.5;margin:0 0 20px;min-height:45px}.primary{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:16px 18px;background:var(--gold);color:#151510;min-height:54px;border-radius:13px;font-weight:850;transition:background .15s,transform .15s}.primary:hover{background:#ffe18a;transform:translateY(-1px)}.driver .primary{background:#f0f1f5;color:#171c23}.driver .primary:hover{background:#fff}.arrow{font-size:20px;line-height:1}.platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}.platform{display:flex;align-items:center;text-align:left;gap:11px;background:#11151c;border:1px solid #3a414e;color:#f8f8fa;border-radius:12px;min-height:63px;padding:10px 12px;min-width:0}.platform:hover{background:#272c36;border-color:#7b8495}.platform .symbol{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border-radius:8px;background:#272c36;color:#f8d975;font-weight:900;font-size:17px}.platform.apple .symbol{background:#30343c;color:#fff}.platform span:last-child{min-width:0}.platform small{display:block;font-size:10px;color:#a5aebc;margin:0 0 3px;line-height:1.2}.platform b{display:block;font-size:14px;line-height:1.1;white-space:normal}
+.launch{display:flex;align-items:center;gap:14px;padding:16px 19px;border:1px solid #54492a;border-radius:14px;background:#272316;color:#eaddb7;margin-bottom:24px}.launch b{color:#ffdb72}.launch .date{font-size:13px;line-height:1.55}.launch strong{font-size:20px;color:#ffdb72;flex-shrink:0}
+footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 0 32px;border-top:1px solid #ffffff15;color:#969da9;font-size:12px;line-height:1.6}
+dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a5140;border-radius:22px;padding:24px;color:#f6f3ed;background:#1c2028;box-shadow:0 24px 70px #0009}dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}.dialog-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.dialog-top h2{font-size:25px;margin:0;letter-spacing:-.035em}.close{border:1px solid #515965;color:white;border-radius:10px;background:#2b303b;min-width:36px;height:36px;font-size:24px;line-height:1}.dialog-sub{font-size:14px;color:#bfc4cf;line-height:1.5;margin:12px 0 18px}.datebox{background:#292519;border:1px solid #806a32;border-radius:14px;padding:20px;text-align:center;margin:15px 0;color:var(--gold)}.datebox strong{font-size:29px;display:block}.datebox span{font-size:13px}.steps{margin:12px 0 20px;padding-left:26px;color:#e7e8eb;line-height:1.5;font-size:14px}.steps li{padding-left:3px;margin:10px 0}.steps li::marker{color:var(--gold);font-weight:900}.dialog-actions{display:grid;gap:8px}.secondary{display:block;text-align:center;border:1px solid #4b5260;color:#e9eaf0;border-radius:12px;background:none;min-height:44px;padding:12px;font-weight:700}.share-symbol{display:inline-block;color:#ffe08c;font-weight:900}
+@media(max-width:790px){.shell{padding:0 20px}.hero{padding:36px 0 25px;display:block}.location{margin-top:14px}.app{padding:20px}.app h2{font-size:24px}.app-icon{width:66px;height:66px;flex-basis:66px;border-radius:16px}.platform{gap:7px;padding:10px 8px}.platform .symbol{width:26px;height:26px;flex-basis:26px}.platform b{font-size:12px}.app p{min-height:65px}}
+@media(max-width:570px){.shell{padding:0 15px}.nav{padding:15px 0}.logo{width:35px;height:35px;font-size:24px}.mark{gap:8px}.mark strong{font-size:20px}.mark small{font-size:9px}.navlink{font-size:11px;padding:9px 10px}.hero{padding:29px 0 22px}.hero h1{font-size:clamp(39px,11vw,53px);margin:10px 0}.hero p{font-size:15px;line-height:1.45}.location{font-size:12px;margin:10px 0 0}.apps{grid-template-columns:1fr;gap:12px;padding-bottom:15px}.app{padding:17px;border-radius:19px}.app-head{margin-bottom:11px;gap:12px}.app-icon{width:58px;height:58px;flex-basis:58px}.app p{min-height:0;margin-bottom:13px;font-size:14px}.app h2{font-size:23px}.primary{min-height:48px;padding:12px 15px}.platform{min-height:54px;padding:8px 10px}.platform b{font-size:13px}.platform .symbol{width:28px;height:28px;flex-basis:28px}.launch{padding:12px;gap:10px;margin-bottom:15px}.launch .date{font-size:12px}.launch strong{font-size:16px}footer{padding:17px 0 24px;display:block}footer span{display:block}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.primary{transition:none}}
 </style>
 </head>
 <body>
-<div id="loginScreen" class="login card">
-  <div class="logo">NEROCAR</div>
-  <h2>Central de Corridas</h2>
-  <p class="small">Entre com seu e-mail e senha cadastrados.</p>
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="Seu e-mail" required>
-    <input id="password" type="password" placeholder="Sua senha" required>
-    <button class="primary full" type="submit">ENTRAR NO PAINEL</button>
-  </form>
-  <div id="loginMessage"></div>
-</div>
-
-<div id="app" class="hidden">
-<header>
-  <div><div class="logo">NEROCAR</div><small>Central de Corridas</small></div>
-  <div><span id="headerUser" class="small" style="color:#eee;margin-right:12px"></span><button id="logout">Sair</button></div>
-</header>
-<main class="container">
-  <h2 id="pageTitle">Painel</h2>
-  <p class="small" id="welcome"></p>
-  <div id="globalMessage"></div>
-
-  <section id="driverArea" class="hidden">
-    <div class="card">
-      <h2>Sua disponibilidade</h2>
-      <p id="driverApprovalText" class="small">Verificando aprovação...</p>
-      <div class="grid2">
-        <button id="joinQueue" class="green">ENTRAR NA FILA</button>
-        <button id="leaveQueue" class="secondary">SAIR DA FILA</button>
-      </div>
-      <p class="small">Ao aceitar uma corrida, você sai da fila. Quando terminar a viagem, entre novamente para participar das próximas chamadas.</p>
-      <div id="myQueueStatus" class="message"></div>
-    </div>
-  </section>
-
-  <section class="card section">
-    <h2>Fila de espera</h2>
-    <div id="queueList"><p class="small">Carregando fila...</p></div>
-  </section>
-
-  <section class="card section">
-    <div class="ride-top"><h2>Chamadas de corrida</h2><span class="badge">Visível para todos</span></div>
-    <p class="small">As chamadas aparecem aqui com endereço de embarque e destino. A oportunidade é enviada ao primeiro motorista da fila, com 60 segundos para aceitar.</p>
-    <div id="ridesList"><p class="small">Carregando chamadas...</p></div>
-  </section>
-
-  <section id="adminArea" class="hidden">
-    <div class="stats">
-      <div class="card stat"><span>Motoristas cadastrados</span><strong id="totalDrivers">0</strong></div>
-      <div class="card stat"><span>Motoristas online</span><strong id="onlineDrivers">0</strong></div>
-      <div class="card stat"><span>Corridas disponíveis</span><strong id="openRides">0</strong></div>
-      <div class="card stat"><span>Corridas aceitas</span><strong id="acceptedRides">0</strong></div>
-    </div>
-    <div class="card section">
-      <h2>Gerenciamento de motoristas</h2>
-      <p class="small">Confira os documentos e aprove ou altere a situação dos motoristas.</p>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Nome</th><th>Telefone</th><th>Veículo</th><th>Placa</th><th>Aprovação</th><th>Disponibilidade</th><th>Documentos e ações</th></tr></thead>
-        <tbody id="driversTable"><tr><td colspan="7">Carregando...</td></tr></tbody>
-      </table></div>
-    </div>
-  </section>
-  <p class="small" id="lastUpdate"></p>
+<div class="shell">
+<header class="nav"><a href="./" class="mark" aria-label="Nerocar Viagens, início"><span class="logo" aria-hidden="true">N</span><span><strong>NERO<span>CAR</span></strong><small>VIAGENS</small></span></a><a class="navlink" href="#aplicativos">Acessar aplicativos ↓</a></header>
+<main>
+<section class="hero"><div class="hero-copy"><div class="eyebrow">Mobilidade em Nerópolis</div><h1>Seu caminho começa <span>aqui.</span></h1><p>Solicite uma viagem ou acesse a central do motorista da Nerocar, direto do seu celular.</p></div><div class="location">Nerópolis · Goiás</div></section>
+<section class="apps" id="aplicativos" aria-label="Aplicativos Nerocar">
+<article class="app passenger"><div class="app-head"><img class="app-icon" src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="80" height="80"><div><span class="role">Para passageiros</span><h2>Nerocar Passageiro</h2></div></div><p>Solicite sua corrida, acompanhe seu motorista e converse durante a viagem.</p><a class="primary" href="cliente.html">Acessar pelo navegador <span class="arrow" aria-hidden="true">→</span></a><div class="platforms"><button class="platform" data-platform="android" data-role="passageiro"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="passageiro"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
+<article class="app driver"><div class="app-head"><img class="app-icon" src="nerocar-motorista-icon.png" alt="Ícone Nerocar Motorista" width="80" height="80"><div><span class="role">Para motoristas</span><h2>Nerocar Motorista</h2></div></div><p>Entre na fila, receba solicitações e gerencie suas corridas na central.</p><a class="primary" href="motorista.html">Acessar pelo navegador <span class="arrow" aria-hidden="true">→</span></a><div class="platforms"><button class="platform" data-platform="android" data-role="motorista"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="motorista"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
+</section>
+<div class="launch"><strong aria-hidden="true">15 JAN</strong><div class="date"><b>Lançamento na Google Play em 15 de janeiro de 2027.</b><br>Enquanto isso, utilize a versão web. No iPhone, instale pelo Safari.</div></div>
 </main>
+<footer><span>© 2026 Nerocar Viagens · Nerópolis, GO</span><span>Motorista e passageiro, conectados em um só lugar.</span></footer>
 </div>
-
+<dialog id="installDialog" aria-labelledby="dialogTitle"><div class="dialog-top"><h2 id="dialogTitle"></h2><button class="close" id="closeDialog" aria-label="Fechar aviso">×</button></div><div id="dialogContent"></div></dialog>
 <script>
-const SUPABASE_URL = "https://lgemdswryijvphzuluih.supabase.co";
-const SUPABASE_KEY = "sb_publishable_5pC0rg4nYow7EifhFiksSg_mr4cM0cK";
-const BUCKET = "nerocar-documentos";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const $ = id => document.getElementById(id);
-let currentUser = null, currentProfile = null, currentDriver = null;
-let realtimeChannel = null, refreshTimer = null, busyDispatch = false;
-let lastRides = [];
-
-function message(text,type="success"){
-  $("globalMessage").textContent=text;
-  $("globalMessage").className="message "+type;
+(()=>{"use strict";const roles={passageiro:{name:"Nerocar Passageiro",path:"cliente.html"},motorista:{name:"Nerocar Motorista",path:"motorista.html"}};const dialog=document.getElementById("installDialog"),title=document.getElementById("dialogTitle"),content=document.getElementById("dialogContent");let trigger=null;
+function open(platform,role){const app=roles[role];if(!app)return;title.textContent=platform==="android"?app.name+" na Google Play":"Instalar "+app.name;
+if(platform==="android"){content.innerHTML='<p class="dialog-sub">A versão para Android na Google Play está prevista para o dia:</p><div class="datebox"><strong>15 de janeiro</strong><span>2027</span></div><p class="dialog-sub">Até o lançamento, você pode acessar o aplicativo pelo navegador.</p><div class="dialog-actions"><a class="primary" href="'+app.path+'">Acessar versão web <span aria-hidden="true">→</span></a></div>';}
+else{content.innerHTML='<p class="dialog-sub">No iPhone ou iPad, adicione o aplicativo à tela inicial para abrir sem a barra do Safari.</p><ol class="steps"><li>Abra o aplicativo pelo <strong>Safari</strong> usando o botão abaixo.</li><li>Toque no botão <strong>Compartilhar</strong> <span class="share-symbol" aria-hidden="true">↥</span>.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Se aparecer, ative <strong>Abrir como App da Web</strong> e toque em <strong>Adicionar</strong>.</li><li>Abra o ícone Nerocar na sua tela inicial.</li></ol><div class="dialog-actions"><a class="primary" href="'+app.path+'">Abrir aplicativo <span aria-hidden="true">→</span></a><button class="secondary" type="button" id="cancelInstall">Voltar</button></div>';document.getElementById("cancelInstall").onclick=()=>dialog.close();}
+if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 }
-function clearMessage(){ $("globalMessage").textContent=""; $("globalMessage").className=""; }
-function showLogin(text=""){
-  $("loginScreen").classList.remove("hidden");
-  $("app").classList.add("hidden");
-  if(text){$("loginMessage").textContent=text;$("loginMessage").className="message error";}
-}
-function showApp(){
-  $("loginScreen").classList.add("hidden");
-  $("app").classList.remove("hidden");
-}
-function addCell(row,value){
-  const td=document.createElement("td"); td.textContent=value??""; row.appendChild(td); return td;
-}
-function addAction(parent,label,cls,fn){
-  const b=document.createElement("button"); b.type="button"; b.textContent=label; b.className="action "+cls;
-  b.addEventListener("click",()=>fn(b)); parent.appendChild(b); return b;
-}
-function money(value){
-  if(value===null||value===undefined||value==="") return "A combinar";
-  return Number(value).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-}
-function dateText(value){return value?new Date(value).toLocaleString("pt-BR"):"";}
-function approvalLabel(s){return ({pending:"Pendente",approved:"Aprovado",rejected:"Rejeitado",suspended:"Suspenso"})[s]||s||"Não informado";}
-
-async function loadIdentity(){
-  const {data:{user},error}=await db.auth.getUser();
-  if(error||!user){showLogin(error?.message||"Faça login novamente.");return false;}
-  currentUser=user;
-  const {data:profile,error:profileError}=await db.from("profiles").select("id,full_name,phone,role").eq("id",user.id).maybeSingle();
-  if(profileError||!profile){showLogin(profileError?.message||"Perfil não encontrado.");return false;}
-  currentProfile=profile;
-  const {data:driver}=await db.from("drivers").select("*").eq("id",user.id).maybeSingle();
-  currentDriver=driver||null;
-  $("headerUser").textContent=profile.full_name||user.email;
-  $("welcome").textContent="Bem-vindo, "+(profile.full_name||user.email);
-  $("pageTitle").textContent=profile.role==="admin"?"Painel administrativo":"Painel do motorista";
-  $("adminArea").classList.toggle("hidden",profile.role!=="admin");
-  $("driverArea").classList.toggle("hidden",profile.role!=="driver");
-  showApp();
-  if(profile.role==="driver") updateDriverAvailability();
-  await refreshAll();
-  subscribeRealtime();
-  startPolling();
-  return true;
-}
-function updateDriverAvailability(){
-  const approved=currentDriver?.approval_status==="approved";
-  $("driverApprovalText").textContent=approved?"Cadastro aprovado. Você pode entrar na fila.":"Seu cadastro está "+approvalLabel(currentDriver?.approval_status).toLowerCase()+". Somente motoristas aprovados podem entrar na fila.";
-  $("joinQueue").disabled=!approved;
-  $("leaveQueue").disabled=!approved;
-}
-async function refreshAll(){
-  if(!currentUser)return;
-  await Promise.all([loadRides(),loadQueue()]);
-  if(currentProfile?.role==="admin") await loadAdminData();
-}
-async function loadRides(){
-  const {data,error}=await db.from("rides").select("*").order("created_at",{ascending:false}).limit(50);
-  if(error){$("ridesList").textContent="Erro ao carregar chamadas: "+error.message;return;}
-  lastRides=data||[];
-  renderRides(lastRides);
-  $("lastUpdate").textContent="Última atualização: "+new Date().toLocaleTimeString("pt-BR");
-  // Cada painel conectado tenta avançar chamadas sem oferta ou com prazo vencido.
-  if(!busyDispatch){
-    busyDispatch=true;
-    try{
-      for(const r of lastRides){
-        if(r.status==="open" && (!r.offered_driver_id || !r.offer_expires_at || new Date(r.offer_expires_at)<=new Date())){
-          await db.rpc("advance_ride_offer",{p_ride_id:r.id});
-        }
-      }
-    }finally{busyDispatch=false;}
-  }
-}
-function renderRides(rides){
-  const root=$("ridesList"); root.innerHTML="";
-  if(!rides.length){root.innerHTML='<p class="small">Nenhuma chamada de corrida no momento.</p>';return;}
-  rides.forEach(r=>{
-    const box=document.createElement("article");box.className="ride";
-    const top=document.createElement("div");top.className="ride-top";
-    const title=document.createElement("strong");
-    title.textContent=r.status==="open"?"Corrida aguardando motorista":r.status==="accepted"?"Corrida aceita":r.status==="completed"?"Corrida concluída":"Corrida cancelada";
-    top.appendChild(title);
-    const fare=document.createElement("span");fare.className="badge";fare.textContent=money(r.fare);top.appendChild(fare);box.appendChild(top);
-    const addr=document.createElement("div");addr.className="address";
-    addr.innerHTML="<b>Embarque:</b> ";addr.appendChild(document.createTextNode(r.pickup||"Não informado"));
-    addr.appendChild(document.createElement("br"));
-    const dest=document.createElement("span");dest.innerHTML="<b>Destino:</b> ";dest.appendChild(document.createTextNode(r.destination||"Não informado"));addr.appendChild(dest);box.appendChild(addr);
-    if(r.customer_name){const c=document.createElement("p");c.className="small";c.textContent="Cliente: "+r.customer_name;box.appendChild(c);}
-    if(r.status==="open" && r.offered_driver_id && r.offer_expires_at){
-      const timer=document.createElement("p");timer.className="countdown";
-      const seconds=Math.max(0,Math.ceil((new Date(r.offer_expires_at)-Date.now())/1000));
-      let offeredName=r.offered_driver_id===currentUser.id?"É sua vez!":"Motorista da vez selecionado";
-      timer.textContent=offeredName+" — "+seconds+" segundos restantes";
-      box.appendChild(timer);
-    }
-    if(r.status==="open" && r.offered_driver_id===currentUser.id && new Date(r.offer_expires_at)>new Date()){
-      const accept=document.createElement("button");accept.className="green";accept.textContent="ACEITAR ESTA CORRIDA";
-      accept.addEventListener("click",()=>acceptRide(r));box.appendChild(accept);
-    }
-    if(r.status==="accepted"){
-      const who=document.createElement("p");who.className="small";
-      who.textContent="Motorista: "+(r.assigned_driver_name||"Aguardando dados do motorista");
-      if(r.assigned_vehicle_model||r.assigned_vehicle_color||r.assigned_vehicle_plate){
-        who.textContent+=" | Veículo: "+[r.assigned_vehicle_model,r.assigned_vehicle_color,r.assigned_vehicle_plate].filter(Boolean).join(" - ");
-      }
-      box.appendChild(who);
-      if(r.customer_message){const m=document.createElement("p");m.className="small";m.textContent="Mensagem: "+r.customer_message;box.appendChild(m);}
-    }
-    if(r.status==="open" && !r.offered_driver_id){
-      const wait=document.createElement("p");wait.className="small";wait.textContent="Aguardando motorista disponível na fila.";box.appendChild(wait);
-    }
-    box.appendChild(Object.assign(document.createElement("p"),{className:"small",textContent:"Solicitada: "+dateText(r.created_at)}));
-    root.appendChild(box);
-  });
-}
-async function loadQueue(){
-  const {data,error}=await db.rpc("get_driver_queue");
-  if(error){$("queueList").textContent="Não foi possível carregar a fila: "+error.message;return;}
-  const root=$("queueList");root.innerHTML="";
-  const queue=data||[];
-  if(!queue.length){root.innerHTML='<p class="small">Ninguém na fila neste momento.</p>';}
-  queue.forEach((q,i)=>{
-    const row=document.createElement("div");row.className="queue-item";
-    const name=document.createElement("span");name.textContent=(i+1)+"º — "+q.driver_name+(q.driver_id===currentUser.id?" (você)":"");
-    const time=document.createElement("span");time.className="small";time.textContent=dateText(q.joined_at);
-    row.append(name,time);root.appendChild(row);
-  });
-  const mine=queue.findIndex(q=>q.driver_id===currentUser.id);
-  $("myQueueStatus").textContent=mine>=0?"Você está na posição "+(mine+1)+" da fila.":"Você não está na fila.";
-  $("myQueueStatus").className="message "+(mine>=0?"success":"");
-}
-async function joinQueue(){
-  $("joinQueue").disabled=true;
-  const {error}=await db.rpc("join_driver_queue");
-  $("joinQueue").disabled=false;
-  if(error){message("Não foi possível entrar na fila: "+error.message,"error");return;}
-  message("Você entrou na fila. Aguarde as chamadas no painel.");
-  await refreshAll();
-}
-async function leaveQueue(){
-  $("leaveQueue").disabled=true;
-  const {error}=await db.rpc("leave_driver_queue");
-  if(!error) await db.rpc("set_driver_online",{p_online:false});
-  $("leaveQueue").disabled=false;
-  if(error){message("Não foi possível sair da fila: "+error.message,"error");return;}
-  message("Você saiu da fila.");await refreshAll();
-}
-async function acceptRide(ride){
-  if(!confirm("Deseja aceitar esta corrida? Você terá que informar os dados do veículo em seguida."))return;
-  const {error}=await db.rpc("accept_ride_offer",{p_ride_id:ride.id});
-  if(error){message("Não foi possível aceitar: "+error.message,"error");await refreshAll();return;}
-  const name=prompt("Nome do motorista:",currentProfile.full_name||"");
-  if(name===null){message("Corrida aceita. Preencha os dados do veículo depois pelo suporte administrativo.");await refreshAll();return;}
-  const model=prompt("Modelo do carro:",currentDriver?.vehicle_model||"")||"";
-  const color=prompt("Cor do carro:")||"";
-  const plate=prompt("Placa do carro:",currentDriver?.vehicle_plate||"")||"";
-  const customerMessage="Olá! Sou "+name+", motorista da Nerocar. Já estou indo buscar você.";
-  const {error:saveError}=await db.rpc("save_ride_driver_details",{
-    p_ride_id:ride.id,p_driver_name:name,p_vehicle_model:model,
-    p_vehicle_color:color,p_vehicle_plate:plate,p_customer_message:customerMessage
-  });
-  if(saveError){message("Corrida aceita, mas não foi possível salvar os dados: "+saveError.message,"error");}
-  else{
-    message("Corrida aceita! Seus dados foram registrados.");
-    if(ride.customer_phone){
-      const phone=String(ride.customer_phone).replace(/\D/g,"");
-      if(phone && confirm("Deseja abrir o WhatsApp do cliente com a mensagem pronta?")){
-        window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(customerMessage),"_blank","noopener");
-      }
-    }
-  }
-  await refreshAll();
-}
-async function changeDriverStatus(id,status,button){
-  const labels={approved:"aprovar",rejected:"rejeitar",suspended:"suspender"};
-  if(!confirm("Tem certeza que deseja "+labels[status]+" este motorista?"))return;
-  button.disabled=true;
-  const {error}=await db.rpc("admin_set_driver_status",{p_driver_id:id,p_status:status});
-  button.disabled=false;
-  if(error){message("Não foi possível alterar o cadastro: "+error.message,"error");return;}
-  message("Situação do motorista atualizada.");await loadAdminData();
-}
-async function viewDocument(path,label){
-  if(!path){message(label+" ainda não foi enviado ou não está vinculado ao cadastro.","error");return;}
-  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,300);
-  if(error){message("Erro ao abrir documento: "+error.message,"error");return;}
-  window.open(data.signedUrl,"_blank","noopener");
-}
-async function loadAdminData(){
-  const [dr,pr,rr]=await Promise.all([
-    db.from("drivers").select("*"),
-    db.from("profiles").select("id,full_name,phone"),
-    db.from("rides").select("id,status")
-  ]);
-  const err=dr.error||pr.error||rr.error;
-  if(err){message("Erro ao carregar dados administrativos: "+err.message,"error");return;}
-  const drivers=dr.data||[],profiles=pr.data||[],rides=rr.data||[];
-  const pm={};profiles.forEach(p=>pm[p.id]=p);
-  $("totalDrivers").textContent=drivers.length;
-  $("onlineDrivers").textContent=drivers.filter(d=>d.is_online&&d.approval_status==="approved").length;
-  $("openRides").textContent=rides.filter(r=>r.status==="open").length;
-  $("acceptedRides").textContent=rides.filter(r=>r.status==="accepted").length;
-  const tbody=$("driversTable");tbody.innerHTML="";
-  if(!drivers.length){const tr=document.createElement("tr");const td=addCell(tr,"Nenhum motorista cadastrado.");td.colSpan=7;tbody.appendChild(tr);return;}
-  drivers.forEach(d=>{
-    const p=pm[d.id]||{},tr=document.createElement("tr");
-    addCell(tr,p.full_name||"Sem nome");addCell(tr,p.phone||"Não informado");
-    addCell(tr,d.vehicle_model||"Não informado");addCell(tr,d.vehicle_plate||"Não informado");
-    addCell(tr,approvalLabel(d.approval_status));addCell(tr,d.is_online?"Online":"Offline");
-    const td=document.createElement("td"),actions=document.createElement("div");actions.className="actions";
-    addAction(actions,"VER CNH","blue",()=>viewDocument(d.cnh_document_path,"CNH"));
-    addAction(actions,"VER CRLV","blue",()=>viewDocument(d.vehicle_document_path,"Documento do veículo"));
-    if(d.approval_status!=="approved")addAction(actions,"APROVAR","btn-approve",b=>changeDriverStatus(d.id,"approved",b));
-    if(d.approval_status!=="rejected")addAction(actions,"REJEITAR","btn-reject",b=>changeDriverStatus(d.id,"rejected",b));
-    if(d.approval_status!=="suspended")addAction(actions,"SUSPENDER","btn-suspend",b=>changeDriverStatus(d.id,"suspended",b));
-    td.appendChild(actions);tr.appendChild(td);tbody.appendChild(tr);
-  });
-}
-function subscribeRealtime(){
-  if(realtimeChannel)db.removeChannel(realtimeChannel);
-  realtimeChannel=db.channel("nerocar-central-live")
-    .on("postgres_changes",{event:"*",schema:"public",table:"rides"},()=>refreshAll())
-    .on("postgres_changes",{event:"*",schema:"public",table:"drivers"},()=>refreshAll())
-    .on("postgres_changes",{event:"*",schema:"public",table:"driver_queue"},()=>loadQueue())
-    .subscribe();
-}
-function startPolling(){
-  if(refreshTimer)clearInterval(refreshTimer);
-  refreshTimer=setInterval(()=>refreshAll(),5000);
-}
-$("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();$("loginMessage").textContent="Verificando acesso...";
-  const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
-  if(error){showLogin("Erro no login: "+error.message);return;}
-  await loadIdentity();
-});
-$("logout").addEventListener("click",async()=>{
-  if(refreshTimer)clearInterval(refreshTimer);
-  if(realtimeChannel)await db.removeChannel(realtimeChannel);
-  realtimeChannel=null;refreshTimer=null;
-  await db.auth.signOut();currentUser=null;currentProfile=null;currentDriver=null;showLogin();
-});
-$("joinQueue").addEventListener("click",joinQueue);
-$("leaveQueue").addEventListener("click",leaveQueue);
-db.auth.onAuthStateChange((event)=>{
-  if(event==="SIGNED_OUT"){if(refreshTimer)clearInterval(refreshTimer);showLogin();}
-});
-(async()=>{
-  const {data}=await db.auth.getSession();
-  if(data.session)await loadIdentity();
-  else showLogin();
-})();
+document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click",()=>{trigger=b;open(b.dataset.platform,b.dataset.role);}));
+document.getElementById("closeDialog").onclick=()=>dialog.close();dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener("close",()=>trigger?.focus());})();
 </script>
 </body>
 </html>
