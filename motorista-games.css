@@ -572,3 +572,58 @@
 .ng-domino-pip-mini .ng-domino-pip{width:4px;height:4px}
 .ng-domino-chain{min-height:85px!important;align-items:center}
 @media(max-width:350px){.ng-domino-tile.ng-domino-pip-tile{width:34px!important;min-width:34px!important;min-height:67px!important}.ng-domino-pip-tile>.ng-domino-half.ng-domino-pip-face{min-height:32px!important;height:32px;padding:3px!important}.ng-domino-pip{width:5px;height:5px}.ng-domino-pip-mini .ng-domino-pip{width:4px;height:4px}}
+
+/* Nerocar traditional Domino table: isolated, full viewport, responsive felt. */
+.ng-overlay.ng-domino-screen{padding:0!important;align-items:stretch;justify-content:stretch;background:#101b1a}
+.ng-overlay>.ng-panel.ng-domino-full{width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;box-shadow:none;background:linear-gradient(150deg,#182422,#111918);padding:0!important;margin:0!important}
+.ng-panel.ng-domino-full>.ng-header{padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;padding-top:max(5px,env(safe-area-inset-top))!important;gap:7px;min-height:42px;background:#121d1b;border-bottom:1px solid #82704766}
+.ng-panel.ng-domino-full>.ng-header .ng-brand-small{font-size:9px!important;color:#e8c45d;letter-spacing:1.7px}
+.ng-panel.ng-domino-full>.ng-header h2{font-size:18px!important;margin:0!important}
+.ng-panel.ng-domino-full>.ng-header .ng-close{font-size:28px;width:36px!important;height:36px!important;min-height:36px!important}
+.ng-panel.ng-domino-full>.ng-body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;padding:5px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important}
+.ng-panel.ng-domino-full .ng-domino-full-game{display:flex;flex-flow:column nowrap;flex:1;gap:5px;min-height:0;min-width:0}
+.ng-domino-toolbar{display:flex;align-items:stretch;gap:5px;flex-shrink:0}
+.ng-domino-toolbar .ng-group-state{display:flex;justify-content:center;align-items:center;flex:1;min-width:0;font-size:13px;padding:6px 8px;border-color:#827047;background:#263329;color:#ffe3a0}
+.ng-domino-toolbar .ng-turn-clock{margin:0;padding:5px 7px;min-width:104px;width:38%;max-width:220px;gap:3px;background:#132924;border-color:#496b5d}
+.ng-domino-toolbar .ng-clock-line>span{font-size:9px}
+.ng-domino-toolbar .ng-clock-digits{font-size:18px}
+.ng-domino-toolbar .ng-clock-foot small,.ng-domino-toolbar .ng-clock-auto{font-size:9px}
+.ng-domino-felt{--seat-color:#d9bc73;display:grid;grid-template-columns:minmax(43px,1fr) minmax(0,6fr) minmax(43px,1fr);grid-template-rows:auto minmax(110px,1fr) auto;flex:1 0 auto;min-height:240px;align-items:center;justify-items:center;padding:5px;box-sizing:border-box;gap:2px;background:radial-gradient(ellipse at 50% 45%,#316e50 0%,#23583f 50%,#16402e 100%);border:7px solid #574124;border-radius:28px;box-shadow:inset 0 0 0 2px #b28d50,inset 0 0 34px #081e16aa,0 4px 8px #0007;position:relative}
+.ng-domino-felt-center{grid-area:2/2;min-width:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}
+.ng-domino-felt-brand{position:absolute;inset:0;display:grid;place-items:center;font-weight:1000;font-style:italic;font-size:clamp(22px,7vw,54px);color:#f7d88616;letter-spacing:2px;pointer-events:none}
+.ng-domino-place{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box;width:100%;max-width:126px;padding:2px 1px;border:1px solid transparent;border-radius:12px;min-width:0;z-index:1;text-align:center}
+.ng-domino-place-top{grid-area:1/2}.ng-domino-place-bottom{grid-area:3/2}.ng-domino-place-left{grid-area:2/1}.ng-domino-place-right{grid-area:2/3}
+.ng-domino-place .ng-avatar{width:31px!important;height:31px!important;font-size:18px!important;border-radius:10px}
+.ng-domino-place>strong{color:#fff9e6!important;font-size:10px!important;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ng-domino-place>small{font-size:9px;line-height:1.1;color:#e0eddf;white-space:normal}
+.ng-domino-place-turn{border-color:#ffd96c;background:#142e24aa;box-shadow:0 0 0 1px #ffd96c55}
+.ng-domino-place-turn .ng-avatar{box-shadow:0 0 0 2px #ffdc73!important}
+.ng-domino-backs{height:8px;display:flex;justify-content:center;max-width:100%;gap:1px}
+.ng-domino-backs i{width:4px;height:8px;border-radius:1px;background:#e2d0a1;box-shadow:inset 0 0 0 1px #b09e75}
+.ng-domino-place-me .ng-domino-backs{display:none}
+.ng-domino-felt-chain{width:100%;min-width:0;display:grid;place-items:center;z-index:1}
+.ng-domino-empty{font-size:13px;color:#f4efdbbd;font-weight:800}
+.ng-domino-snake{display:grid;width:min(100%,calc(var(--cols) * 30px));aspect-ratio:var(--cols)/var(--rows);grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:0}
+.ng-domino-path-tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);background:linear-gradient(135deg,#fffdf4,#e8dfcb);border:1px solid #c5b99f;border-radius:3px;box-shadow:0 1px 1px #0c241bcc;min-width:0;min-height:0;overflow:hidden;box-sizing:border-box;margin:.4px}
+.ng-domino-path-tile.ng-domino-path-turn{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+.ng-domino-path-tile>.ng-domino-half.ng-domino-pip-face{height:100%!important;min-height:0!important;width:100%!important;padding:10%!important;gap:0!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.ng-domino-path-tile>.ng-domino-half+.ng-domino-half{border-top:0!important;border-left:1px solid #827b6c}
+.ng-domino-path-turn>.ng-domino-half+.ng-domino-half{border-top:1px solid #827b6c!important;border-left:0!important}
+.ng-domino-path-tile .ng-domino-pip{width:60%!important;height:auto!important;aspect-ratio:1;min-width:0}
+.ng-domino-pile{display:flex;align-items:center;justify-content:center;gap:5px;color:#f3e7b9;font-size:11px;font-weight:800;z-index:1}
+.ng-domino-pile-stone{display:block;width:9px;height:15px;border:1px solid #d3c39a;border-radius:2px;background:#b7a575;box-shadow:2px 2px #77623d}
+.ng-domino-tray{display:grid;gap:4px;flex-shrink:0;min-width:0;border:1px solid #7c6944;background:#222c24;border-radius:13px;padding:6px;box-sizing:border-box}
+.ng-domino-tray-label{color:#fff1be;font-size:11px;text-align:center;line-height:1}
+.ng-domino-tray .ng-domino-hand{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;margin:0;max-height:none;padding:1px 0 4px;overflow:visible}
+.ng-panel.ng-domino-full .ng-domino-tray .ng-domino-button{padding:1px!important;min-height:0!important;border-radius:5px}
+.ng-domino-tray .ng-actions{margin:0;gap:4px;padding:0}
+.ng-domino-tray .ng-actions:empty{display:none}
+.ng-domino-tray .ng-actions button{min-height:35px!important;padding:6px!important;font-size:12px!important}
+.ng-domino-tray>.ng-muted{margin:0;text-align:center;font-size:11px}
+.ng-domino-full-game>.ng-domino-reactions{flex-shrink:0;min-height:0;margin:0;padding:5px 8px;border-color:#53644e;background:#1c2b24;border-radius:10px}
+.ng-domino-reactions>summary{cursor:pointer;font-size:12px;font-weight:800;color:#ffe0a0}
+.ng-domino-reactions[open]{max-height:160px;overflow:auto}
+.ng-domino-full-game>.ng-actions{margin:0;flex-shrink:0}
+.ng-domino-full-game>.ng-actions button{min-height:35px!important;padding:6px!important}
+@media(max-width:380px){.ng-domino-felt{grid-template-columns:42px minmax(0,1fr) 42px;border-width:5px;padding:3px;min-height:225px}.ng-domino-place>small{font-size:8px}.ng-domino-tray .ng-domino-tile.ng-domino-pip-tile{width:32px!important;min-width:32px!important;min-height:62px!important}.ng-domino-tray .ng-domino-pip-tile>.ng-domino-half.ng-domino-pip-face{height:30px!important;min-height:30px!important;padding:3px!important}.ng-domino-tray .ng-domino-pip{width:5px;height:5px}}
+@media(orientation:landscape) and (max-height:550px){.ng-panel.ng-domino-full .ng-domino-full-game{display:grid;grid-template-columns:minmax(0,1fr) minmax(148px,26%);grid-template-rows:auto minmax(0,1fr) auto;gap:5px}.ng-domino-toolbar{grid-column:1/-1}.ng-domino-full-game>.ng-domino-felt{grid-column:1;grid-row:2/span 2;min-height:190px;height:100%;grid-template-rows:auto minmax(90px,1fr) auto}.ng-domino-full-game>.ng-domino-tray{grid-column:2;align-self:center}.ng-domino-full-game>.ng-domino-reactions{grid-column:2}.ng-domino-felt-center{gap:2px}.ng-domino-snake{width:min(100%,calc(var(--cols)*22px))}.ng-domino-place .ng-avatar{width:25px!important;height:25px!important;font-size:15px!important}.ng-domino-tray .ng-domino-tile.ng-domino-pip-tile{width:30px!important;min-width:30px!important;min-height:58px!important}.ng-domino-tray .ng-domino-pip-tile>.ng-domino-half.ng-domino-pip-face{height:28px!important;min-height:28px!important;padding:3px!important}.ng-domino-tray .ng-domino-pip{width:5px;height:5px}}
