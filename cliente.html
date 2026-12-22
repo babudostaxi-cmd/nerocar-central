@@ -1792,6 +1792,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 <details class="nr-conta-item" id="nrHistoricoPainel"><summary>🕘 Histórico de corridas</summary><p class="nr-conta-aviso">Horário da solicitação. Veículo conforme cadastro atual do motorista.</p><div id="nrHistoricoLista"></div><p id="nrHistoricoMsg" role="status"></p><button type="button" id="nrHistoricoMais" hidden>CARREGAR MAIS</button><button type="button" id="nrHistoricoAtualizar" class="secundario">ATUALIZAR HISTÓRICO</button></details>
   </details>
 
+  <button type="button" id="nrGamesAtalho" data-ng-role="passenger" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-client-game-icon" aria-hidden="true">🎮</span><span><strong>Nerocar Games</strong><small>Jogue com passageiros e motoristas</small></span><span class="nr-client-game-arrow" aria-hidden="true">›</span></button>
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
@@ -2313,7 +2314,7 @@ function mostrarAreaAutenticada(){
 
 async function carregarPerfil(user){
  const {data,error}=await db.from("passengers")
-  .select("user_id,full_name,phone,cpf,email")
+  .select("user_id,full_name,phone,cpf,email,is_blocked")
   .eq("user_id",user.id)
   .maybeSingle();
 
@@ -2321,9 +2322,11 @@ async function carregarPerfil(user){
  if(!data)throw new Error("Seu cadastro de passageiro não foi encontrado. Entre em contato com a Nerocar.");
 
  perfilPassageiro=data;
+ window.nrGamesEligible=data.is_blocked!==true;
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
  mostrarAreaAutenticada();
+ window.nrGamesConfigure?.(window.nrGamesEligible);
  window.nrFotoPerfilUid=user.id;void window.nrFotoPerfilCarregar?.(user.id);
 
  try{
@@ -2551,6 +2554,7 @@ function nrConcluirSaida(){
  window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
  window.nrFotoPassageiroLimpar?.();
  // A mudança de tela não depende de limpeza de componentes opcionais.
+ window.nrGamesEligible=false;window.nrGamesConfigure?.(false);window.nrGamesStop?.();
  usuarioAtual=null;perfilPassageiro=null;cobrancaPendente=null;pagamentoJaConfirmado=false;
  pararAtualizacoes();
  if(intervaloCobranca)clearInterval(intervaloCobranca);
@@ -2630,6 +2634,7 @@ async function carregarCobrancaPendente(){
 }
 
 function mostrarTelaPagamento(cobranca){
+ window.nrGamesStop?.("Pagamento pendente.");
  cobrancaPendente=cobranca;
  pagamentoJaConfirmado=false;
 
@@ -3572,6 +3577,7 @@ function notificarChegadaMotorista(){
  const aviso=document.getElementById("avisoChegadaFlutuante");
  if(!aviso)return;
 
+ window.nrGamesStop?.("Motorista chegou.");
  aviso.classList.add("visivel");
  tocarSireneChegada();
 
@@ -4879,6 +4885,20 @@ input:focus,textarea:focus,select:focus{border-color:#ddb457;box-shadow:0 0 0 2p
 </style>
 
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
+<style>
+#areaPassageiro #nrGamesAtalho{display:flex;align-items:center;gap:11px;text-align:left;width:calc(100% - 28px);margin:8px 14px 10px;padding:10px 12px;min-height:62px;border:1px solid #746641;border-radius:16px;color:#f7e3a7;background:#29251e;box-shadow:none;box-sizing:border-box}
+#areaPassageiro #nrGamesAtalho[hidden]{display:none!important}
+#areaPassageiro #nrGamesAtalho .nr-client-game-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#ddbc63;color:#151419;font-size:25px}
+#areaPassageiro #nrGamesAtalho strong{display:block;color:#ffdb82;font-size:16px}
+#areaPassageiro #nrGamesAtalho small{display:block;font-size:11px;color:#e1dfd1;font-weight:500}
+#areaPassageiro #nrGamesAtalho .nr-client-game-arrow{margin-left:auto;font-size:28px;color:#ffdb82}
+#areaPassageiro #nrGamesAtalho:disabled{opacity:.6}
+</style>
+<script>
+window.nrGamesWorkAllowed=()=>!!usuarioAtual&&!!perfilPassageiro&&perfilPassageiro.is_blocked!==true&&!areaPassageiro.classList.contains("escondido");
+if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blocked!==true;
+</script>
+<link rel="stylesheet" href="motorista-games.css?v=15"><script src="motorista-games.js?v=16"></script>
 </body>
 </html>
 
