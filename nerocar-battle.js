@@ -26,13 +26,7 @@ function battleAudio(){
  function shut(){closed=true;pause();if(ctx){try{Promise.resolve(ctx.close()).catch(()=>{})}catch(_){}}}
  return {unlock,play,pause,effect,impact,taunt,ending,set,shut,get enabled(){return enabled}};
 }
-const battlePhrases={
- win:['Aqui quem manda sou eu','Respeita o pai que eu tô aqui','Você é juvenil'],
- loss:['Precisa melhorar muito pra ficar ruim.','Você é juvenil'],
- draw:['Joga logo o cabra enrolado'],
- idle:['Joga logo o cabra enrolado'],
- start:['Aqui quem manda sou eu','Respeita o pai que eu tô aqui']
-};
+const battlePhrases={"win":["Aqui quem manda sou eu","Respeita o pai que eu tô aqui","Você é juvenil","Respeita o pai, que o campeão chegou!","Aprendeu ou quer outra aula?","O patrão da arena tá on!","Chora não, juvenil!"],"loss":["Precisa melhorar muito pra ficar ruim.","Você é juvenil","Hoje você só serviu de treinamento!","Que vergonha, meu patrão!","Jogou muito... mal!","Pede revanche e tenta passar menos vergonha!","Hoje não foi sua vez!","Precisa melhorar muito pra ficar ruim!"],"draw":["Deu empate! Quero ver na revanche!","Ninguém manda aqui ainda!","Agora quero ver quem decide!"],"idle":["Joga logo o cabra enrolado","Tá esperando uma corrida cair?","Vai lutar ou ficar estacionado?","Acorda, motorista!","Até a fila da Nerocar anda mais rápido!"],"start":["Aqui é Nerocar! Bora lutar!","Respeita a turma! A batalha começou!","Aqui quem manda sou eu","Respeita o pai que eu tô aqui"]};
 const art=['a','b-v2','c','d'].map(s=>{const i=new Image();i.src='battle-heroes-'+s+'.webp';return i});
 const venues=[
  {name:'Terminal Nerocar',floor:'#222e3c',edge:'#a5b8c7',light:'#f5c756'},
