@@ -173,11 +173,13 @@
   for(let i=0;i<chain.length;i++){
    const n=Number(chain[i]),a=Math.floor(n/7),b=n%7;
    const from=b===current&&a!==current?b:a,to=b===current&&a!==current?a:b;current=to;
-   const turn=chain.length>5&&col===5, x=chain.length<=5?col*2:turn?(forward?11:0):forward?1+col*2:9-col*2;
+   // Leave a full empty lane between rows. The vertical corner touches the
+   // outer half of the returning tile from above, instead of crowding the row.
+   const turn=chain.length>5&&col===5, x=chain.length<=5?col*2:turn?(forward?10:0):forward?col*2:9-col*2;
    items.push({from,to,x,y:row,vertical:turn,reverse:!forward&&!turn});
-   if(turn){row++;col=0;forward=!forward;}else col++;
+   if(turn){row+=2;col=0;forward=!forward;}else col++;
   }
-  return {items,cols:chain.length<=5?Math.max(2,chain.length*2):12,rows:Math.max(1,...items.map(p=>p.y+(p.vertical?2:1)))};
+  return {items,cols:chain.length<=5?Math.max(2,chain.length*2):11,rows:Math.max(1,...items.map(p=>p.y+(p.vertical?2:1)))};
  }
  function traditionalDominoChain(m){
   const wrap=el("div","ng-domino-felt-chain");const {items,cols,rows}=dominoChainLayout(m.chain,m.left);
