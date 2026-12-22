@@ -64,8 +64,10 @@
  const profileFooter=el("div","ng-profile-match-footer");profileFooter.hidden=true;
  const profileReturn=button("‹ Voltar à partida","ng-primary ng-profile-return",()=>closeProfile());profileReturn.setAttribute("aria-label","Voltar à partida sem sair do jogo");profileFooter.append(profileReturn);
  profileHeader.append(profileBack,profileBrand,profileClose);profilePanel.append(profileHeader,profileBody,profileFooter);profileLayer.append(profilePanel);
- overlay.append(pane,rankLayer,profileLayer);document.body.append(overlay);
+ const resultLayer=el("div","ng-finale-layer");resultLayer.hidden=true;resultLayer.setAttribute("role","dialog");resultLayer.setAttribute("aria-modal","true");resultLayer.setAttribute("aria-label","Resultado da partida");
+ overlay.append(pane,rankLayer,profileLayer,resultLayer);document.body.append(overlay);
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
+ let finaleKey="",finaleDismissed="",finaleBusy=false,finaleError="",finaleAction=null,finaleMessage=null;
  let profileVisible=false, profileSeq=0, profileOrigin=null, profileMode="", profileSearchTimer=null, directoryQuery="";
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
  // Arena audio (original synthesized sounds) and match-only extras.
@@ -79,7 +81,7 @@
  function beat(){if(!soundOK()||ctx?.state!=="running")return;const n=[261.63,329.63,392,493.88,293.66,349.23,440,523.25,220,329.63,440,493.88,196,293.66,392,440],i=step++%n.length,t=ctx.currentTime+.02;note(n[i],t,.36,"triangle",.085);if(i%4===0)note(n[i]/2,t,.66,"sine",.15);if(i%2===1)note(n[i]*2,t+.11,.12,"sine",.035);}
  function startAudio(opening=false){if(!soundOK()){audioUI();return;}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();gain=ctx.createGain();gain.gain.value=vol/100*.25;gain.connect(ctx.destination);}audioUI();Promise.resolve(ctx.resume()).then(()=>{if(!soundOK()||ctx.state!=="running")return;if(!music){step=0;beat();music=setInterval(beat,410);}if(opening)fx("open");audioUI();}).catch(()=>{});}catch(_){}}
  function stopAudio(){clearInterval(music);music=null;for(const o of voices){try{o.stop();}catch(_){}}voices.clear();audioUI();}
- function matchFx(prev,m,me){if(!m)return;if(m.status==="invited"&&prev?.id!==m.id)fx("invite");else if(m.status==="playing"&&(prev?.id!==m.id||prev?.status!=="playing"))fx("start");else if(m.status==="finished"&&prev?.id===m.id&&prev.status==="playing"){const k=m.winner===me?.id?"win":m.winner?"loss":"draw";fx(k);const pop=el("div","ng-arena-celebrate ng-arena-"+k,k==="win"?"🏆 VITÓRIA!":k==="draw"?"🤝 EMPATE":"👏 BOA PARTIDA!");pop.setAttribute("role","status");pane.append(pop);setTimeout(()=>pop.remove(),2300);}else if(m.status==="playing"&&prev?.id===m.id&&(prev.board!==m.board||prev.turn!==m.turn||JSON.stringify(prev.game_state)!==JSON.stringify(m.game_state)))fx("move");}
+ function matchFx(prev,m,me){if(!m)return;if(m.status==="invited"&&prev?.id!==m.id)fx("invite");else if(m.status==="playing"&&(prev?.id!==m.id||prev?.status!=="playing"))fx("start");else if(m.status==="finished"&&prev?.id===m.id&&prev.status==="playing"){const k=m.winner===me?.id?"win":m.winner?"loss":"draw";fx(k);}else if(m.status==="playing"&&prev?.id===m.id&&(prev.board!==m.board||prev.turn!==m.turn||JSON.stringify(prev.game_state)!==JSON.stringify(m.game_state)))fx("move");}
  audioUI();
   // Medals per modality use the server's finished-match data and persisted acknowledgements.
  const medalTiers=[{n:1,name:"Bronze",icon:"🥉",color:"bronze"},{n:5,name:"Prata",icon:"🥈",color:"silver"},{n:10,name:"Ouro",icon:"🥇",color:"gold"},{n:50,name:"Diamante",icon:"💎",color:"diamond"},{n:100,name:"Mestre",icon:"👑",color:"master"}];
@@ -88,7 +90,7 @@
  let medalStats=null,medalPending=[],medalChecked=0,medalBusy=false,medalDirty=true,medalPopup=null,medalTimer=null,medalAck=false;
  function removeMedalPopup(){clearTimeout(medalTimer);medalTimer=null;if(medalPopup)medalPopup.node.remove();medalPopup=null;}
  function resetMedals(){removeMedalPopup();medalStats=null;medalPending=[];medalChecked=0;medalBusy=false;medalDirty=true;medalAck=false;}
- function canShowMedal(){return opened&&joined&&allowed()&&!document.hidden&&view!=="chat"&&!rankVisible&&!profileVisible&&!!data?.me&&(!("nickname" in data.me)||!!data.me.nickname);}
+ function canShowMedal(){return resultLayer.hidden&&opened&&joined&&allowed()&&!document.hidden&&view!=="chat"&&!rankVisible&&!profileVisible&&!!data?.me&&(!("nickname" in data.me)||!!data.me.nickname);}
  function medalCard(g,wins){
   const card=el("article","ng-modality-medal-card"),header=el("div","ng-modality-medal-header");header.append(el("strong","",gameIcons[g]+" "+gameName(g)),el("small","",wins+" "+(wins===1?"vitória":"vitórias")));card.append(header);
   const row=el("div","ng-modality-medal-row");
@@ -193,11 +195,31 @@
   c.append(portrait(p,"ng-small"),profileName(p,p.id===data.me.id?"Você":p.name||"Jogador"));
   const stones=el("div","ng-domino-backs");stones.setAttribute("aria-label",String(p.count)+" pedras na mão");for(let i=0;i<Math.min(7,Number(p.count)||0);i++)stones.append(el("i"));c.append(stones,el("small","ng-domino-count",String(p.count)+" pedras"+(p.ready===false?" · ausente":"")));return c;
  }
+ // Persistent result layer: background polling never restarts the animation.
+ function turnBanner(mine,paused,rival,spectator=false){const mode=paused?"paused":spectator?"watch":mine?"mine":"other";const n=el("div","ng-turn-banner ng-turn-"+mode);n.setAttribute("role","status");n.append(el("span","ng-turn-icon",paused?"Ⅱ":spectator?"👁":mine?"⚡":"⏳"));const copy=el("div","ng-turn-copy");copy.append(el("strong","",paused?"PARTIDA PAUSADA":spectator?"ASSISTINDO":mine?"SUA VEZ DE JOGAR!":"VEZ DO ADVERSÁRIO"),el("small","",paused?"Aguarde a reconexão":spectator?"Vez de "+rival:mine?"Faça sua jogada":"Aguarde "+rival+" jogar"));n.append(copy);return n;}
+ function rematchAvailable(m){if(!m?.x||!m?.o||data?.must_resume)return false;const rival=m.x.id===data.me.id?m.o.id:m.x.id;return (data.tables||[]).some(d=>d.seats.every(s=>s.status==="free"&&s.player&&s.ready!==false)&&d.seats.some(s=>s.player?.id===data.me.id)&&d.seats.some(s=>s.player?.id===rival));}
+ const resultPhrases={win:["Aqui quem manda sou eu!","Respeita o pai, que o campeão chegou!","Aprendeu ou quer outra aula?"],loss:["Precisa melhorar muito pra ficar ruim!","Hoje não foi sua vez!","Pede revanche e tenta passar menos vergonha!"],draw:["Deu empate! Quero ver na revanche!","Ninguém manda aqui ainda!"]};
+ function resetFinale(){finaleKey="";finaleDismissed="";finaleBusy=false;finaleError="";finaleAction=null;finaleMessage=null;resultLayer.hidden=true;resultLayer.replaceChildren();syncModalLayers();}
+ function dismissFinale(){finaleDismissed=finaleKey;resultLayer.hidden=true;syncModalLayers();maybeShowMedal();}
+ function startFinaleRematch(m){if(finaleBusy||!rematchAvailable(m))return;finaleBusy=true;finaleError="";syncFinale();void request("rematch",{p_target:m.id});}
+ function syncFinale(){const group=view==="group",m=group?data?.group_match:view==="match"?data?.match:null;
+  if(!opened||!joined||!m||m.status!=="finished"||m.spectator||rankVisible||profileVisible){resultLayer.hidden=true;if(!m||m.status!=="finished"){finaleBusy=false;finaleError="";}syncModalLayers();return;}
+  const key=(group?"group:":"match:")+m.id;if(key===finaleDismissed){resultLayer.hidden=true;syncModalLayers();return;}
+  if(key!==finaleKey){finaleKey=key;finaleBusy=false;finaleError="";const kind=m.winner===data.me.id?"win":m.winner?"loss":"draw";
+   resultLayer.className="ng-finale-layer ng-finale-"+kind;const card=el("div","ng-finale-card"),confetti=el("div","ng-finale-confetti");confetti.setAttribute("aria-hidden","true");if(kind==="win")for(let i=0;i<30;i++){const c=el("i");c.style.setProperty("--x",((i*37)%100)+"%");c.style.setProperty("--delay",((i%7)*.08)+"s");c.style.setProperty("--drift",((i%5-2)*42)+"px");confetti.append(c);}
+   card.append(el("div","ng-finale-emblem",kind==="win"?"🏆":kind==="loss"?"💔":"🤝"),el("div","ng-finale-kicker",kind==="win"?"PARABÉNS!":kind==="loss"?"NÃO FOI DESSA VEZ!":"DEU EMPATE!"),el("h2","ng-finale-title",kind==="win"?"VOCÊ VENCEU!":kind==="loss"?"VOCÊ PERDEU!":"EMPATE!"),el("p","ng-finale-phrase",resultPhrases[kind][Math.floor(Math.random()*resultPhrases[kind].length)]),el("span","ng-finale-game",gameName(group?"domino":m.game)));
+   if(group){const winner=m.players?.find(p=>p.id===m.winner);if(kind==="loss"&&winner)card.append(el("p","ng-finale-detail",winner.name+" venceu a rodada."));finaleAction=button("↻ CONTINUAR NA MESA","ng-finale-primary",dismissFinale);finaleMessage=el("p","ng-finale-message","A próxima rodada começa automaticamente quando a mesa estiver pronta.");}
+   else{finaleAction=button("↻ JOGAR REVANCHE","ng-finale-primary",()=>startFinaleRematch(m));finaleMessage=el("p","ng-finale-message");}
+   finaleMessage.setAttribute("role","status");card.append(finaleAction,finaleMessage,button(group?"Ver mesa":"Ver tabuleiro","ng-finale-secondary",dismissFinale),button("Voltar à sala","ng-finale-secondary",()=>{dismissFinale();setView("room");}));resultLayer.replaceChildren(confetti,card);resultLayer.hidden=false;syncModalLayers();
+  }
+  if(!group&&finaleAction){const same=rematchAvailable(m);finaleAction.disabled=finaleBusy||!same;finaleAction.textContent=finaleBusy?"⏳ PREPARANDO REVANCHE…":"↻ JOGAR REVANCHE";finaleMessage.textContent=finaleBusy?"Aguarde a confirmação…":finaleError||(!same?"Os dois jogadores precisam estar livres na mesma mesa.":"");}
+  resultLayer.hidden=false;syncModalLayers();
+ }
  function renderGroupMatch(){
   const m=data.group_match;if(!m){body.append(el("p","ng-empty","Nenhuma partida de Dominó nesta mesa."),button("Voltar às mesas","ng-secondary",()=>setView("room")));return;}
   const match=el("section","ng-group-match ng-domino-full-game");const state=m.status,finished=state==="finished",spectator=!!m.spectator,playing=state==="playing",mine=!spectator&&m.turn===m.my_slot,revision=m.clock?.revision;
   const toolbar=el("div","ng-domino-toolbar");
-  const status=el("div","ng-group-state",spectator?"👀 Assistindo · próxima rodada":finished?(m.winner===data.me.id?"🏆 Você venceu!":m.winner?"🏆 "+(m.players.find(p=>p.id===m.winner)?.name||"Jogador")+" venceu!":"🤝 Empate!") :state==="cancelled"?"Partida encerrada sem pontuação":state==="paused"?"⏸ Partida pausada":mine?"Sua vez!":"Vez de "+(m.players.find(p=>p.slot===m.turn)?.name||"outro jogador"));toolbar.append(status);
+  const status=el("div","ng-group-state",spectator?"👀 Assistindo · próxima rodada":finished?(m.winner===data.me.id?"🏆 Você venceu!":m.winner?"🏆 "+(m.players.find(p=>p.id===m.winner)?.name||"Jogador")+" venceu!":"🤝 Empate!") :state==="cancelled"?"Partida encerrada sem pontuação":state==="paused"?"⏸ Partida pausada":mine?"Sua vez!":"Vez de "+(m.players.find(p=>p.slot===m.turn)?.name||"outro jogador"));toolbar.append(playing||state==="paused"?turnBanner(mine,state==="paused",m.players.find(p=>p.slot===m.turn)?.name||"outro jogador",spectator):status);
   if(playing||state==="paused"||finished)toolbar.append(clockCard(m));match.append(toolbar);
   const felt=el("div","ng-domino-felt");
   const sorted=[...m.players].sort((a,b)=>a.slot-b.slot),at=sorted.findIndex(p=>p.id===data.me.id),players=at<0?sorted:[...sorted.slice(at),...sorted.slice(0,at)];
@@ -273,7 +295,7 @@
  window.nrGamesConnectionLost=()=>{if(opened&&!workLostAt)workLostAt=Date.now();};
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
  function syncModalLayers(){
-  pane.inert=rankVisible||profileVisible;pane.setAttribute("aria-hidden",String(pane.inert));
+  pane.inert=rankVisible||profileVisible||!resultLayer.hidden;pane.setAttribute("aria-hidden",String(pane.inert));
   rankPanel.inert=profileVisible;rankPanel.setAttribute("aria-hidden",String(profileVisible));
  }
  function displayRanking(visible){
@@ -354,6 +376,7 @@
   return true;
  }
  function closeCurrent(){
+  if(!resultLayer.hidden){dismissFinale();return;}
   if(closeProfile())return;
   if(rankVisible){closeRanking();return;}
   if(closeChat())return;
@@ -364,7 +387,7 @@
   if(window.nrBattleActive)window.nrBattleStop?.();
   if(!opened&&!joined)return;
   if(reason)exitNotice=reason;lastServerContact=0;hiddenAt=0;workLostAt=0;
-  stopAudio();resetArena();resetMedals();resetClocks();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
+  stopAudio();resetArena();resetMedals();resetClocks();resetFinale();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
@@ -419,7 +442,7 @@
    lastServerContact=Date.now();const r=response.data;
    if(!r?.ok){
     if(r?.blocked){stop();return;}
-    showMessage(r?.message||"Não foi possível concluir.",true);return;
+    showMessage(r?.message||"Não foi possível concluir.",true);if(action==="rematch")finaleError=r?.message||"Não foi possível iniciar a revanche.";return;
    }
    const m=r.match,g=r.group_match,prevGroup=data?.group_match;
    const justSuspended=data?.match?.status==="playing"&&r.pending_matches?.some(p=>p.id===data.match.id);
@@ -440,9 +463,9 @@
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
    if(justSuspended)showMessage("Partida suspensa. O tabuleiro foi salvo e nenhum ponto foi alterado.");
   }catch(e){
-   if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);}
+   if(token===epoch&&joined){showMessage("Conexão instável. Reconectando…",true);if(action==="rematch")finaleError="Conexão instável. Tente novamente.";}
   }finally{
-   if(token===epoch&&joined){inFlight=false;waiting=false;draw();if(pending){const next=pending;pending=null;void request(next.action,next.params);}}
+   if(token===epoch&&joined){if(action==="rematch")finaleBusy=false;inFlight=false;waiting=false;draw();if(pending){const next=pending;pending=null;void request(next.action,next.params);}}
   }
  }
  function setView(v){
@@ -649,7 +672,7 @@
     let label;
     if(finished)label=m.winner===me.id?"🏆 Você venceu!":m.winner?"Boa partida! Seu adversário venceu.":"🤝 Empate!";
     else label=m.paused?"⏸ Partida pausada":myTurn?"Sua vez de jogar!":"Vez do adversário";
-    match.append(el("h3","ng-turn"+(finished?" ng-result":""),label));
+    match.append(finished?el("h3","ng-turn ng-result",label):turnBanner(myTurn,!!m.paused,(myMark==="X"?m.o:m.x)?.name||"adversário"));
     if(m.paused&&!finished)match.append(el("p","ng-muted","Seu adversário está indisponível. A partida fica salva."));
     if(m.game&&m.game!=="velha"){match.append(arcadeBoard(m,myMark,!finished&&!waiting&&!m.paused&&myTurn));}else{
     const board=el("div","ng-board");board.setAttribute("role","group");board.setAttribute("aria-label","Tabuleiro do jogo da velha");
@@ -855,7 +878,7 @@
  }
  function draw(force=false){
   if(!opened)return;
-  maybeShowMedal();
+  syncFinale();maybeShowMedal();
   const chatOpen=joined&&view==="chat",dominoFull=joined&&view==="group"&&!!data?.group_match;
   pane.classList.toggle("ng-domino-full",dominoFull);overlay.classList.toggle("ng-domino-screen",dominoFull);
   pane.classList.toggle("ng-chat-open",chatOpen);audioTools.hidden=chatOpen;
@@ -898,3 +921,4 @@
  // Compatível com sessão restaurada antes do carregamento deste arquivo.
  configure(window.nrGamesEligible===true);
 })();
+
