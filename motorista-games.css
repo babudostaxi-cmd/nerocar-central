@@ -627,3 +627,9 @@
 .ng-domino-full-game>.ng-actions button{min-height:35px!important;padding:6px!important}
 @media(max-width:380px){.ng-domino-felt{grid-template-columns:42px minmax(0,1fr) 42px;border-width:5px;padding:3px;min-height:225px}.ng-domino-place>small{font-size:8px}.ng-domino-tray .ng-domino-tile.ng-domino-pip-tile{width:32px!important;min-width:32px!important;min-height:62px!important}.ng-domino-tray .ng-domino-pip-tile>.ng-domino-half.ng-domino-pip-face{height:30px!important;min-height:30px!important;padding:3px!important}.ng-domino-tray .ng-domino-pip{width:5px;height:5px}}
 @media(orientation:landscape) and (max-height:550px){.ng-panel.ng-domino-full .ng-domino-full-game{display:grid;grid-template-columns:minmax(0,1fr) minmax(148px,26%);grid-template-rows:auto minmax(0,1fr) auto;gap:5px}.ng-domino-toolbar{grid-column:1/-1}.ng-domino-full-game>.ng-domino-felt{grid-column:1;grid-row:2/span 2;min-height:190px;height:100%;grid-template-rows:auto minmax(90px,1fr) auto}.ng-domino-full-game>.ng-domino-tray{grid-column:2;align-self:center}.ng-domino-full-game>.ng-domino-reactions{grid-column:2}.ng-domino-felt-center{gap:2px}.ng-domino-snake{width:min(100%,calc(var(--cols)*22px))}.ng-domino-place .ng-avatar{width:25px!important;height:25px!important;font-size:15px!important}.ng-domino-tray .ng-domino-tile.ng-domino-pip-tile{width:30px!important;min-width:30px!important;min-height:58px!important}.ng-domino-tray .ng-domino-pip-tile>.ng-domino-half.ng-domino-pip-face{height:28px!important;min-height:28px!important;padding:3px!important}.ng-domino-tray .ng-domino-pip{width:5px;height:5px}}
+
+/* Sideways return: one complete felt lane between connected horizontal rows. */
+.ng-domino-snake .ng-domino-path-tile{margin:.25px}
+@media(orientation:landscape) and (max-height:550px){
+ .ng-domino-snake{max-width:clamp(128px,calc((100dvh - 148px) * var(--cols) / var(--rows)),242px)}
+}
