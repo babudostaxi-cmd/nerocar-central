@@ -381,3 +381,56 @@
 .ng-panel .ng-rulebook>summary::-webkit-details-marker{display:none}
 .ng-rules-list{display:grid;gap:7px;padding:0 10px 9px}.ng-rule-card{display:grid;gap:4px;padding:7px;border:1px solid #3e4551;background:#171a22;border-radius:8px}.ng-rule-card h4{font-size:14px;color:#ffe09c;margin:0}.ng-rule-card p{margin:0;font-size:12px;line-height:1.45;color:#dce0e9;text-align:left}
 .ng-rule-card p+p{margin-top:2px}
+
+/* Nerocar Games: choose the game before entering the shared tables. */
+.ng-panel .ng-gallery-intro,.ng-panel .ng-gallery{display:grid;gap:8px}
+.ng-panel .ng-gallery-intro .ng-safety{margin:0;gap:3px;padding:8px 11px}
+.ng-panel .ng-gallery-intro .ng-safety strong{font-size:12px}
+.ng-panel .ng-gallery-intro .ng-safety span{font-size:11px}
+.ng-gallery-brand{box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 13px;border:1px solid #806321;border-radius:15px;background:linear-gradient(115deg,#3a2c12,#191b20 68%);box-shadow:inset 0 1px #ffe78d22}
+.ng-gallery-logo{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;color:#18170f;background:linear-gradient(135deg,#ffe37c,#f8b700);border-radius:12px;font-size:32px;font-weight:1000;letter-spacing:-3px;padding-right:3px;box-sizing:border-box;font-style:italic}
+.ng-gallery-brand-copy{display:grid;line-height:1.05;gap:2px}
+.ng-gallery-brand-copy small{color:#f3c849;font-size:11px;font-weight:900;letter-spacing:3px}
+.ng-gallery-brand-copy strong{color:#fff;font-size:27px;font-weight:950;letter-spacing:.7px}
+.ng-panel .ng-gallery-heading{font-size:16px;color:#f6eddb;margin:4px 1px 0;font-weight:850}
+.ng-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ng-panel button.ng-gallery-card{--game-accent:#50e0d6;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:7px!important;width:100%;min-height:0;min-width:0;text-align:left;border:1px solid #4c505c;border-radius:13px;background:linear-gradient(145deg,#292d38,#1c1f27);color:#fff;box-shadow:0 3px 8px #0003}
+.ng-panel button.ng-gallery-card-damas{--game-accent:#fbc65a}
+.ng-panel button.ng-gallery-card-domino{--game-accent:#9de78e}
+.ng-panel button.ng-gallery-card-conecta4{--game-accent:#94b7ff}
+.ng-panel button.ng-gallery-card:active{border-color:var(--game-accent);transform:scale(.98)}
+.ng-panel button.ng-gallery-card:focus-visible{outline:2px solid #ffd44e;outline-offset:1px}
+.ng-gallery-art{box-sizing:border-box;height:83px;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse at center,#174853,#152a33);border:1px solid #ffffff16;flex-shrink:0}
+.ng-gallery-art-damas{background:radial-gradient(ellipse at center,#65502d,#302618)}
+.ng-gallery-art-domino{background:radial-gradient(ellipse at center,#2e624b,#18372f);display:flex;align-items:center;justify-content:center;gap:5px}
+.ng-gallery-art-conecta4{background:radial-gradient(ellipse at center,#284d87,#212d4b)}
+.ng-gallery-tic{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:65px;height:65px;transform:rotate(-5deg)}
+.ng-gallery-tic i{display:grid;place-items:center;font-style:normal;font-weight:950;font-size:19px;line-height:1;border-radius:3px;background:#10272f;border:1px solid #ffffff20}
+.ng-gallery-tic .ng-gallery-x{color:#4ff2db}.ng-gallery-tic .ng-gallery-o{color:#ffcb55}
+.ng-gallery-checker{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);width:64px;height:64px;border:3px solid #b79555;border-radius:3px;overflow:hidden;transform:rotate(-7deg);box-shadow:0 3px 8px #0007}
+.ng-gallery-checker i{background:#e1ca9b;display:grid;place-items:center}
+.ng-gallery-checker i.ng-gallery-dark{background:#71502c}
+.ng-gallery-checker b{display:block;width:85%;height:85%;border-radius:50%;box-sizing:border-box;border:1px solid #fff4;box-shadow:0 1px 2px #0009}
+.ng-gallery-checker .ng-gallery-x{background:#34222b}.ng-gallery-checker .ng-gallery-o{background:#f7625f}
+.ng-gallery-domino{display:grid;grid-template-rows:1fr 1fr;width:31px;height:60px;box-sizing:border-box;padding:3px;background:#f8f1d6;border:1px solid #d5c9a8;border-radius:5px;transform:rotate(-12deg);box-shadow:0 3px 6px #0008}
+.ng-gallery-domino+.ng-gallery-domino{transform:rotate(12deg)}
+.ng-gallery-domino-face{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;place-items:center;padding:2px}
+.ng-gallery-domino-face+.ng-gallery-domino-face{border-top:1px solid #9b9276}
+.ng-gallery-domino-face i{width:4px;height:4px;border-radius:50%}
+.ng-gallery-domino-face .ng-dot{background:#171b1b}
+.ng-gallery-four{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);gap:2px;width:75px;height:65px;box-sizing:border-box;border-radius:5px;padding:4px;background:#356bc5;box-shadow:0 3px 8px #0005}
+.ng-gallery-four i{border-radius:50%;background:#12233d}
+.ng-gallery-four .ng-gallery-x{background:#ffcf49}.ng-gallery-four .ng-gallery-o{background:#f56569}
+.ng-gallery-copy{display:grid;gap:2px;min-width:0}
+.ng-gallery-copy strong{font-size:14px;color:#fff;font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+.ng-gallery-copy small{font-size:10px;color:#c6c9d4;line-height:1.2}
+.ng-gallery-go{font-size:11px;color:var(--game-accent);font-weight:850;margin-top:1px}
+.ng-gallery-selected{display:flex;align-items:center;gap:8px;border:1px solid #71602f;background:#252219;border-radius:12px;padding:7px;margin:6px 0}
+.ng-gallery-selected>.ng-gallery-art{width:53px;height:46px}
+.ng-gallery-selected>.ng-gallery-art>*{scale:.59}
+.ng-gallery-selected-copy{display:grid;gap:3px;flex:1;min-width:0}
+.ng-gallery-selected-copy small{font-size:9px;font-weight:800;color:#eac66f;letter-spacing:.7px}
+.ng-gallery-selected-copy strong{font-size:14px;color:#fff}
+.ng-panel .ng-gallery-selected button{padding:7px 8px!important;min-height:35px;font-size:11px;white-space:nowrap}
+.ng-panel .ng-gallery-challenge{width:100%;margin:5px 0!important}
+@media(max-width:350px){.ng-gallery-art{height:72px}.ng-gallery-copy strong{font-size:12px}.ng-gallery-copy small{font-size:9px}.ng-gallery-brand{padding:7px 10px}.ng-gallery-logo{width:39px;height:39px;font-size:27px}}
