@@ -3,6 +3,10 @@
  "use strict";
  const shortcut=document.getElementById("nrGamesAtalho");
  if(!shortcut)return;
+ const gameNames={velha:"Jogo da velha",damas:"Damas rápidas",domino:"Dominó",conecta4:"Conecte 4"};
+ const gameIcons={velha:"✕○",damas:"♛",domino:"⚃",conecta4:"●"};
+ const gameName=g=>gameNames[g]||gameNames.velha;
+ let selectedPiece=null,selectionKey="";
  const avatars=[
   {icon:"😎",name:"Piloto",color:"#e9b940"},
   {icon:"🤠",name:"Estradeiro",color:"#c19362"},
@@ -18,7 +22,7 @@
  const pane=el("section","ng-panel");pane.setAttribute("role","dialog");pane.setAttribute("aria-modal","true");pane.setAttribute("aria-label","Nerocar Games");
  const overlay=el("div","ng-overlay");overlay.hidden=true;
  const header=el("header","ng-header");
- const brand=el("div","ng-brand"),brandTitle=el("h2","","Jogo da velha");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),brandTitle);
+ const brand=el("div","ng-brand"),brandTitle=el("h2","","Sala de jogos");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),brandTitle);
  const close=button("×","ng-close",()=>closeCurrent());close.setAttribute("aria-label","Fechar jogos");
  header.append(brand,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
@@ -204,11 +208,11 @@
    if(m?.status==="finished"&&!justSuspended&&(data?.match?.status==="playing"||action==="resign_suspended")){closeProfile(false);view="match";resignConfirm=false;rankOffered=true;displayRanking(false);}
    if(justSuspended){closeProfile(false);view="room";resignConfirm=false;rankOffered=true;displayRanking(false);}
    if(action==="resume"||action==="resign_suspended")pendingResignId=null;
-   if(m?.id!==currentMatch)resignConfirm=false;
+   if(m?.id!==currentMatch){resignConfirm=false;selectedPiece=null;selectionKey="";}
    currentMatch=m?.id||"";
    data=r;
    if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
-   if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[]};lastRankAt=Date.now();}
+   if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[],arcade_rank:r.arcade_rank||{}};lastRankAt=Date.now();}
    // Offer the ranking once after entering the actual room, not during identification or a match.
    if(!rankOffered&&view==="room"&&data.me&&(!("nickname" in data.me)||data.me.nickname)){
     rankOffered=true;rankBody.scrollTop=0;displayRanking(true);
@@ -299,7 +303,12 @@
    else if(inviting)card.append(el("p","ng-table-status","Aguardando o aceite do desafio."));
    else if(self&&!myMatch&&!blocked){
     const actions=el("div","ng-actions");
-    if(tableReady&&other)actions.append(button("⚔ Desafiar","ng-primary",()=>request("invite",{p_target:other.player.id})));
+    if(tableReady&&other){
+     const games=el("div","ng-game-picker");games.append(el("strong","","Escolha o jogo"));
+     const choices=el("div","ng-game-options");
+     for(const g of ["velha","damas","domino","conecta4"]){const b=button(gameIcons[g]+"  "+gameName(g),"ng-game-option",()=>request(g==="velha"?"invite":"invite_"+g,{p_target:other.player.id}));b.disabled=waiting;choices.append(b);}
+     games.append(choices);card.append(games);
+    }
     actions.append(button("Levantar","ng-secondary",()=>request("stand")));card.append(actions);
     if(!other)card.append(el("p","ng-muted","Você está disponível. Aguarde alguém sentar."));
     else if(!tableReady)card.append(el("p","ng-muted","Aguardando os dois ficarem disponíveis."));
@@ -320,7 +329,7 @@
    const top=el("div","ng-pending-top");top.append(portrait(rival,"ng-small"));
    const info=el("div","ng-player-copy");info.append(profileName(rival),el("span","ng-muted",p.locked?"Sua partida obrigatória":"Aguardando o adversário"));top.append(info);
    const mini=el("div","ng-pending-board");mini.setAttribute("aria-label","Tabuleiro salvo");
-   for(const mark of (p.board||"---------"))mini.append(el("span",mark==="X"?"ng-x":mark==="O"?"ng-o":"",mark==="-"?"·":mark));top.append(mini);card.append(top);
+   if(!p.game||p.game==="velha"){for(const mark of (p.board||"---------"))mini.append(el("span",mark==="X"?"ng-x":mark==="O"?"ng-o":"",mark==="-"?"·":mark));top.append(mini);}else info.append(el("span","ng-game-label",gameName(p.game)));card.append(top);
    card.append(el("p","ng-muted",p.can_resume?"Os dois estão disponíveis. Retome de onde pararam.":"Aguarde os dois ficarem disponíveis. O tabuleiro e a vez estão salvos."));
    const actions=el("div","ng-actions");
    if(pendingResignId===p.id){
@@ -336,11 +345,47 @@
   body.append(section);return true;
  }
  function renderLobby(){body.append(button("💬 ABRIR CHAT GERAL","ng-chat-entry",()=>setView("chat")));renderPending();renderOnline();renderTables();}
+ function dominoTile(n){const a=Math.floor(n/7),b=n%7;const t=el("span","ng-domino-tile");for(const v of [a,b])t.append(el("span","ng-domino-half",String(v)));t.setAttribute("aria-label",a+" e "+b);return t;}
+ function arcadeBoard(m,mark,canMove){
+  const g=m.game,s=m.game_state||{},area=el("div","ng-arcade");const key=m.id+"|"+m.turn+"|"+JSON.stringify(s);
+  if(selectionKey!==key){selectionKey=key;selectedPiece=null;}
+  const play=p=>{selectedPiece=null;void request("move",{p_target:m.id,p_cell:p});};
+  if(g==="conecta4"){
+   const b=s.board||"------------------------------------------",grid=el("div","ng-connect-board");
+   grid.setAttribute("role","group");grid.setAttribute("aria-label","Tabuleiro Conecte 4");
+   for(let i=0;i<42;i++){const col=i%7,cell=b[i],win=(s.winning||[]).includes(i+1),tile=button("","ng-connect-cell "+(cell==="X"?"ng-piece-x":cell==="O"?"ng-piece-o":"")+(win?" ng-piece-win":""),()=>play(col+1));tile.disabled=!canMove||b[col]!=="-";tile.setAttribute("aria-label","Coluna "+(col+1)+(cell==="-"?", vazia":", "+cell));grid.append(tile);}
+   area.append(grid,el("p","ng-muted","Toque em uma coluna para soltar a peça. Alinhe quatro para vencer."));
+  }else if(g==="damas"){
+   const b=s.board||"-".repeat(64),legal=canMove?(s.legal||[]):[],forced=Number(s.forced||0);
+   if(forced&&canMove)selectedPiece=forced;
+   const grid=el("div","ng-damas-board");grid.setAttribute("role","group");grid.setAttribute("aria-label","Tabuleiro de Damas");
+   const sources=new Set(legal.map(p=>Math.floor(p/100))),targets=new Set(legal.filter(p=>Math.floor(p/100)===selectedPiece).map(p=>p%100));
+   for(let i=0;i<64;i++){const r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at);
+    const cell=button("","ng-damas-cell "+((r+c)%2?"ng-dark-square":"ng-light-square")+(valid?" ng-target":"")+(selectedPiece===at?" ng-selected-square":""),()=>{if(valid)play(selectedPiece*100+at);else if(source){selectedPiece=at;draw(true);}});
+    cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:""));
+    if(p&&p!=="-")cell.append(el("span","ng-damas-piece "+(p.toLowerCase()==="x"?"ng-piece-x":"ng-piece-o"),p===p.toUpperCase()?"♛":""));else if(valid)cell.append(el("span","ng-damas-target",""));
+    grid.append(cell);
+   }
+   area.append(grid,el("p","ng-muted",forced?"Continue a captura com a mesma peça.":"Capture quando possível. Damas rápidas: dama de alcance curto, captura obrigatória, sem regra de maior captura."));
+  }else if(g==="domino"){
+   const hand=Array.isArray(s.hand)?s.hand:[],chain=Array.isArray(s.chain)?s.chain:[],left=Number(s.left??-1),right=Number(s.right??-1),pile=Number(s.pile_count||0);
+   const fits=(n,end)=>end===-1||Math.floor(n/7)===end||n%7===end;
+   const stats=el("div","ng-domino-stats");stats.append(el("span","","Adversário: "+int(s.other_count)+" peças"),el("span","","Monte: "+pile));area.append(stats);
+   const ends=el("div","ng-domino-ends");ends.append(el("span","","Ponta esquerda: "+(left<0?"—":left)),el("span","","Ponta direita: "+(right<0?"—":right)));area.append(ends);
+   const row=el("div","ng-domino-chain");if(chain.length)for(const n of chain)row.append(dominoTile(n));else row.append(el("span","ng-muted","Mesa vazia • jogue a primeira peça"));area.append(row);
+   area.append(el("strong","","Suas peças"));const h=el("div","ng-domino-hand");
+   for(const n of hand){const tile=button("","ng-domino-button"+(selectedPiece===n?" ng-domino-selected":""),()=>{selectedPiece=n;draw(true);});tile.append(dominoTile(n));tile.disabled=!canMove||!fits(n,left)&&!fits(n,right);h.append(tile);}area.append(h);
+   const actions=el("div","ng-actions"),has=hand.some(n=>fits(n,left)||fits(n,right));
+   if(selectedPiece!==null&&hand.includes(selectedPiece)&&canMove){const a=button("← Esquerda","ng-primary",()=>play(selectedPiece*2+1));a.disabled=!fits(selectedPiece,left);const b=button("Direita →","ng-primary",()=>play(selectedPiece*2+2));b.disabled=!fits(selectedPiece,right);actions.append(a,b);}
+   if(canMove&&!has){actions.append(button(pile?"Comprar peça":"Passar vez","ng-primary",()=>play(pile?1000:1001)));}
+   area.append(actions,el("p","ng-muted","Encaixe uma peça em uma ponta. Se não houver encaixe, compre ou passe. Vence quem esvaziar a mão; no bloqueio, ganha quem tiver menos pontos."));
+  }return area;
+ }
  function renderMatch(){
   const m=data.match, me=data.me;
   if((!m||m.status==="finished")&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
   if(m&&["invited","playing","finished"].includes(m.status)){
-   const match=el("section","ng-match");
+   const match=el("section","ng-match");match.append(el("div","ng-game-title",gameIcons[m.game]||gameIcons.velha),el("h3","ng-game-name",gameName(m.game)));
    const x=playerTile(m.x,"X",m.status==="playing"&&m.turn==="X"),o=playerTile(m.o,"O",m.status==="playing"&&m.turn==="O");
    const players=el("div","ng-match-players");players.append(x,el("b","ng-vs","VS"),o);match.append(players);
    const myMark=m.x.id===me.id?"X":"O";
@@ -357,6 +402,7 @@
     else label=m.paused?"⏸ Partida pausada":myTurn?"Sua vez de jogar!":"Vez do adversário";
     match.append(el("h3","ng-turn"+(finished?" ng-result":""),label));
     if(m.paused&&!finished)match.append(el("p","ng-muted","Seu adversário está indisponível. A partida fica salva."));
+    if(m.game&&m.game!=="velha"){match.append(arcadeBoard(m,myMark,!finished&&!waiting&&!m.paused&&myTurn));}else{
     const board=el("div","ng-board");board.setAttribute("role","group");board.setAttribute("aria-label","Tabuleiro do jogo da velha");
     for(let i=0;i<9;i++){
      const cell=m.board[i],win=(m.winning_line||[]).includes(i+1);
@@ -365,7 +411,7 @@
      tile.setAttribute("aria-label","Casa "+(i+1)+(cell==="-"?", vazia":", "+cell));
      board.append(tile);
     }
-    match.append(board);
+    match.append(board);}
     if(finished){
      const total=int(data.my_progress?.games);
      match.append(el("p","ng-score-note",data.my_progress&&total<=30?(total===30?"🎉 Júnior desbloqueado! Próxima partida vale pontos.":"Classificatória · "+total+"/30 partidas · Sem pontos no ranking"):(m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":"+1 ponto no ranking")));
@@ -493,6 +539,7 @@
    const card=el("div","ng-profile-stat "+cls);card.append(el("strong","",String(int(value))),el("span","",label));stats.append(card);
   }
   profileBody.append(stats,renderProgress(m,own?"Minha carreira":"Carreira",own));
+  profileBody.append(heading("Por modalidade",""));const modes=el("div","ng-game-stats");for(const g of Object.keys(gameNames)){const st=m.by_game?.[g]||{};const card=el("div","ng-game-stat");card.append(el("strong","",gameIcons[g]+" "+gameName(g)),el("small","ng-muted",int(st.games)+" partidas • "+int(st.wins)+" V • "+int(st.draws)+" E • "+int(st.losses)+" D"),el("span","",int(st.wins)>=10?"🏆 Mestre da modalidade":int(st.wins)>=1?"🏅 Primeira vitória":"Primeira vitória a conquistar"));modes.append(card);}profileBody.append(modes);
   const achievements=el("div","ng-achievements");
   for(const [icon,label,done] of [["🏅","1 vitória",int(m.wins)>=1],["🏆","5 vitórias",int(m.wins)>=5],["👑","10 vitórias",int(m.wins)>=10]]){
    const card=el("div","ng-achievement"+(done?" ng-unlocked":""));card.append(el("span","",icon),el("strong","",label),el("small","",done?"Conquistada":"Bloqueada"));achievements.append(card);
@@ -529,6 +576,7 @@
    const r=el("div","ng-rank-row"+(p.id===data.me.id?" ng-me":"")+(p.medals?.level==="nerocar"?" ng-royal":""));const pos=el("span","ng-position",["🥇","🥈","🥉"][p.position-1]||String(p.position)+"º");r.append(pos,portrait(p,"ng-small"));
    const copy=el("div","ng-player-copy");copy.append(profileName(p),el("span","ng-muted",p.wins+"V · "+p.draws+"E · "+p.losses+"D"));if(p.medals?.level){copy.append(levelBadge(p.medals.level),ovrSmall(p.medals));}const medals=medalIcons(p.medals);if(medals.childNodes.length)copy.append(medals);const score=el("b","ng-points",String(p.points)+" pts");r.append(copy,score);rankBody.append(r);
   }
+  rankBody.append(heading("Ranking por jogo","Todas as partidas"),el("p","ng-muted","Estas tabelas por modalidade incluem todas as partidas; o ranking geral mantém a fase classificatória de 30 jogos."));for(const g of Object.keys(gameNames)){const det=el("details","ng-game-rank");det.append(el("summary","",gameIcons[g]+" "+gameName(g)));const rs=ranking.arcade_rank?.[g]||[];if(!rs.length)det.append(el("p","ng-muted","Sem partidas concluídas."));for(const p of rs){const row=el("div","ng-rank-row");row.append(el("span","ng-position",String(p.position)+"º"),portrait(p.player,"ng-small"),profileName(p.player),el("strong","ng-points",String(p.points)+" pts"));det.append(row);}rankBody.append(det);}
   rankBody.append(renderProgress(book));
   const current=Number(book.current_streak)||0,best=Number(book.best_streak)||0,titles=Number(book.monthly_titles)||0;
   rankBody.append(heading("Minhas medalhas",""));
@@ -551,7 +599,7 @@
   rankBody.append(heading("Últimas partidas",""));
   if(!ranking.history.length)rankBody.append(el("p","ng-muted","Sem partidas concluídas."));
   for(const h of ranking.history){
-   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(profileName(h.other),el("span","ng-muted",new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));rankBody.append(r);
+   const r=el("div","ng-history");r.append(portrait(h.other,"ng-small"));const a=el("div","ng-player-copy");a.append(profileName(h.other),el("span","ng-muted",gameName(h.game)+" • "+new Date(h.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})));r.append(a,el("b","ng-history-"+h.result,h.result==="win"?"Vitória":h.result==="draw"?"Empate":"Derrota"));rankBody.append(r);
   }
   rankBody.append(button("Atualizar ranking","ng-secondary",()=>request("ranking")));
  }
@@ -559,7 +607,7 @@
   if(!opened)return;
   const chatOpen=joined&&view==="chat";
   pane.classList.toggle("ng-chat-open",chatOpen);
-  brandTitle.textContent=chatOpen?"Chat geral":"Jogo da velha";
+  brandTitle.textContent=chatOpen?"Chat geral":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
   close.textContent=chatOpen?"‹":"×";
   close.title=chatOpen?"Voltar à sala":"Fechar jogos";
   close.setAttribute("aria-label",chatOpen?"Fechar chat e voltar à sala":"Fechar jogos");
@@ -571,7 +619,7 @@
   if(!joined){
    const intro=el("div","ng-intro");
    const art=el("div","ng-title-art");art.append(el("span","ng-x","X"),el("span","ng-o","O"),el("span","ng-x","X"));
-   intro.append(art,el("h3","","Desafie os motoristas"),el("p","","Escolha um personagem e dispute partidas de jogo da velha com seus colegas."));
+   intro.append(art,el("h3","","Desafie os motoristas"),el("p","","Escolha um personagem e dispute Jogo da Velha, Damas, Dominó ou Conecte 4 com seus colegas."));
    const safety=el("div","ng-safety");safety.append(el("strong","","Jogue somente estacionado"),el("span","","Ao receber uma corrida ou repasse, o jogo será pausado. A fila continua funcionando normalmente."));
    intro.append(safety,button("Estou estacionado • Entrar no jogo","ng-primary",()=>start("room")),button("💬 Estou estacionado • Abrir Chat Geral","ng-chat-entry",()=>start("chat")));body.append(intro);return;
   }
