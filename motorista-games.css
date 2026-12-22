@@ -434,3 +434,66 @@
 .ng-panel .ng-gallery-selected button{padding:7px 8px!important;min-height:35px;font-size:11px;white-space:nowrap}
 .ng-panel .ng-gallery-challenge{width:100%;margin:5px 0!important}
 @media(max-width:350px){.ng-gallery-art{height:72px}.ng-gallery-copy strong{font-size:12px}.ng-gallery-copy small{font-size:9px}.ng-gallery-brand{padding:7px 10px}.ng-gallery-logo{width:39px;height:39px;font-size:27px}}
+
+/* Arena: audio, score, reactions and landscape play */
+.ng-panel{position:relative}
+.ng-panel .ng-audio-tools[hidden]{display:none!important}
+.ng-panel .ng-audio-tools{display:flex;align-items:center;gap:5px;flex-shrink:0;padding:5px 6px;border:1px solid #68512d;background:#191a21;border-radius:13px}
+.ng-panel .ng-audio-toggle{font-size:17px;padding:3px!important;min-height:30px;width:30px!important;border:none;border-radius:8px;background:#342b19;color:#ffda69}
+.ng-panel .ng-audio-volume{appearance:none!important;width:51px!important;min-width:0!important;height:14px!important;padding:0!important;margin:0!important;background:transparent!important;accent-color:#ffd15a;box-shadow:none!important;border:0!important}
+.ng-audio-volume::-webkit-slider-runnable-track{height:4px;border-radius:10px;background:#74633b}
+.ng-audio-volume::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#ffd15a;margin-top:-4.5px}
+.ng-audio-volume::-moz-range-track{height:4px;background:#74633b;border-radius:10px}
+.ng-audio-volume::-moz-range-thumb{width:13px;height:13px;background:#ffd15a;border:0;border-radius:50%}
+.ng-audio-bars{display:flex;height:20px;align-items:center;gap:2px}
+.ng-audio-bars i{display:block;width:3px;height:4px;background:#f4c54a;border-radius:4px;transform-origin:center}
+.ng-sounding .ng-audio-bars i{animation:ng-eq .75s ease-in-out infinite alternate}
+.ng-sounding .ng-audio-bars i:nth-child(2){animation-delay:-.35s}.ng-sounding .ng-audio-bars i:nth-child(3){animation-delay:-.6s}.ng-sounding .ng-audio-bars i:nth-child(4){animation-delay:-.2s}
+@keyframes ng-eq{from{height:4px}to{height:19px}}
+.ng-arena-score{box-sizing:border-box;width:100%;border:1px solid #5d553e;border-radius:16px;padding:11px;background:linear-gradient(135deg,#1a2b35,#161822 48%,#302038);box-shadow:0 6px 18px #0006}
+.ng-arena-score-heading,.ng-arena-reaction-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.ng-arena-score-heading>strong{font-size:11px;letter-spacing:1.1px;color:#ffd66b}
+.ng-arena-live{font-size:11px;color:#aef9cb;white-space:nowrap}
+.ng-arena-score-row{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:8px;align-items:center;margin:8px 0}
+.ng-arena-score-side{display:grid;text-align:center;min-width:0;border:1px solid currentColor;border-radius:10px;background:#111827a6;padding:6px 4px}
+.ng-arena-side-x,.ng-arena-stat-x{color:#4ff2db}.ng-arena-side-o,.ng-arena-stat-o{color:#ff8df0}
+.ng-arena-score-side>span{font-size:12px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:700}
+.ng-arena-number{font-size:33px;line-height:1.08;font-weight:950;font-variant-numeric:tabular-nums}
+.ng-arena-score-side>small,.ng-arena-score-center>small{font-size:10px;color:#c6c3c9}
+.ng-arena-score-center{display:grid;justify-items:center;gap:2px;color:#fff}.ng-arena-score-center>strong{font-size:22px;font-variant-numeric:tabular-nums}
+.ng-arena-caption{font-size:10px;color:#bfbac5;text-align:center;margin:2px 0 7px!important}
+.ng-arena-live-stats{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;gap:8px;text-align:center;background:#0b0e176e;border-radius:9px;padding:7px}
+.ng-arena-live-stats b{font-size:19px;font-variant-numeric:tabular-nums}.ng-arena-live-stats span{font-size:11px;color:#dedbe4}
+.ng-arena-reactions{width:100%;box-sizing:border-box;border:1px solid #554664;border-radius:15px;background:linear-gradient(140deg,#251e32,#161922);padding:11px;display:grid;gap:9px}
+.ng-arena-reaction-top strong{font-size:14px;color:#f9ddff}.ng-arena-reaction-top small,.ng-arena-feedback,.ng-arena-reaction-hint{font-size:11px;color:#c8bcd3;margin:0}
+.ng-arena-reaction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ng-panel .ng-arena-reaction-choice{padding:8px!important;min-height:39px;background:#332945;color:#fff;border:1px solid #6f508c;border-radius:9px;font-weight:700;font-size:11px;white-space:normal;text-align:left;transition:transform .15s,background .15s}
+.ng-panel .ng-arena-reaction-choice:not(:disabled):active{transform:scale(.94);background:#594071}.ng-panel .ng-arena-reaction-choice:disabled{opacity:.55}
+.ng-arena-recent{display:grid;gap:6px}.ng-arena-meme{display:grid;grid-template-columns:35px 1fr;align-items:center;column-gap:8px;padding:7px 9px;border:1px solid #ad73d0;border-radius:10px;background:#402957;color:#fff;animation:ng-pop .25s ease-out}
+.ng-arena-meme-mine{border-color:#e1b64d;background:#3a301e}.ng-arena-emoji{font-size:25px;grid-row:span 2}.ng-arena-meme-copy{font-size:12px;font-weight:850}.ng-arena-meme small{font-size:10px;color:#ddd2e6}
+.ng-arena-celebrate,.ng-arena-reaction-pop{position:absolute;z-index:12;top:74px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;box-sizing:border-box;pointer-events:none;padding:14px 19px;border:1px solid #ffd36d;border-radius:13px;background:#211b0bf5;color:#ffe184;box-shadow:0 12px 50px #000a;font-weight:950;animation:ng-toast-in .35s ease-out;text-align:center}
+.ng-arena-reaction-pop{display:grid;gap:4px;background:#2d1948fa;border-color:#c388f5;color:#fff;font-size:14px}.ng-arena-reaction-pop small{font-size:11px;color:#e2cbed}.ng-arena-loss,.ng-arena-draw{background:#162b31f5;border-color:#91f4df;color:#c0fff3}
+@keyframes ng-toast-in{from{opacity:0;transform:translate(-50%,-12px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes ng-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@media(max-width:360px){.ng-panel .ng-audio-tools{gap:3px;padding:3px}.ng-panel .ng-audio-volume{width:42px!important}.ng-audio-bars{display:none}.ng-panel .ng-header h2{font-size:17px}}
+@media(orientation:landscape) and (max-height:700px) and (min-width:570px){
+ .ng-overlay>.ng-panel{width:min(100%,1000px);max-height:calc(100dvh - 6px)}
+ .ng-panel .ng-header{padding:7px 14px}.ng-panel .ng-header h2{font-size:19px}
+ .ng-panel .ng-body{padding:0 12px 12px}
+ .ng-panel .ng-arena-layout{display:grid;grid-template-columns:minmax(155px,1fr) minmax(220px,1.45fr) minmax(165px,1fr);gap:8px;align-items:start}
+ .ng-arena-layout>.ng-game-title,.ng-arena-layout>.ng-game-name{display:none}
+ .ng-arena-layout>.ng-match-players,.ng-arena-layout>.ng-arena-score,.ng-arena-layout>.ng-rulebook{grid-column:1}
+ .ng-arena-layout>.ng-turn{grid-column:2;grid-row:1;text-align:center}
+ .ng-arena-layout>.ng-board,.ng-arena-layout>.ng-arcade{grid-column:2;grid-row:2/span 5;width:100%;max-width:420px;justify-self:center}
+ .ng-arena-layout>.ng-arena-reactions{grid-column:3;grid-row:1/span 4}
+ .ng-arena-layout>.ng-actions,.ng-arena-layout>.ng-score-note,.ng-arena-layout>.ng-muted{grid-column:3}
+ .ng-arena-layout .ng-damas-board{max-width:min(100%,calc(100dvh - 140px));margin-inline:auto}
+ .ng-arena-layout .ng-connect-board{max-width:min(100%,calc(100dvh - 95px));margin-inline:auto}
+ .ng-arena-layout>.ng-board{max-width:min(100%,calc(100dvh - 125px))}
+ .ng-arena-layout .ng-match-players{gap:3px}.ng-arena-layout .ng-match-players .ng-player{min-width:0}
+ .ng-arena-layout .ng-arena-score-row{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:4px}
+ .ng-arena-layout .ng-arena-number{font-size:25px}.ng-arena-layout .ng-arena-reaction-grid{grid-template-columns:1fr}
+ .ng-arena-layout .ng-arena-reaction-choice{min-height:28px;padding:5px!important}
+ .ng-arena-layout>.ng-arcade .ng-muted{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.ng-audio-bars i,.ng-arena-meme,.ng-arena-celebrate,.ng-arena-reaction-pop{animation:none!important}.ng-arena-reaction-choice{transition:none!important}}

@@ -32,3 +32,9 @@ Passageiros e motoristas cadastrados podem compartilhar a sala de jogos. Escolha
 - Passageiros podem jogar enquanto aguardam; ao receber aviso de chegada, o jogo é pausado.
 - O chat geral continua exclusivo dos motoristas oficiais e reservas habilitados.
 - Não existem apostas em dinheiro. O perfil de jogos mostra somente apelido, avatar, modalidade de conta e conquistas.
+
+## Arena: áudio, placar e provocações
+- Ao abrir a galeria, começa uma trilha instrumental original com efeitos de convite, jogada, reação e resultado. Ajuste o volume ou silencie pelo controle no cabeçalho. O áudio pausa ao sair, entrar no chat ou perder a disponibilidade para jogar.
+- Cada modalidade mostra vitórias e empates acumulados entre os dois adversários, além do indicador da partida (capturas, símbolos, fichas ou peças na mão). As informações são sincronizadas com a atualização da sala (aproximadamente 3 segundos).
+- Toque numa das oito provocações prontas para enviar ao adversário. Há limite de cinco segundos entre envios e a reação recente fica visível por doze segundos. Não altera o ranking nem os pontos das corridas.
+- Em celular na horizontal, o tabuleiro recebe um layout de paisagem. Nas Damas, cada jogador vê suas próprias peças na parte inferior, mantendo as coordenadas de jogada originais.

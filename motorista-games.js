@@ -39,7 +39,12 @@
  const header=el("header","ng-header");
  const brand=el("div","ng-brand"),brandTitle=el("h2","","Sala de jogos");brand.append(el("span","ng-brand-small","NEROCAR GAMES"),brandTitle);
  const close=button("×","ng-close",()=>closeCurrent());close.setAttribute("aria-label","Fechar jogos");
- header.append(brand,close);
+ const audioTools=el("div","ng-audio-tools"),audioToggle=button("🔊","ng-audio-toggle",()=>{muted=!muted;if(!muted&&vol===0)vol=35;saveAudio();muted?stopAudio():startAudio();});
+ audioToggle.setAttribute("aria-label","Ativar ou silenciar som");
+ const bars=el("span","ng-audio-bars");bars.setAttribute("aria-hidden","true");for(let j=0;j<4;j++)bars.append(el("i",""));
+ const volumeInput=el("input","ng-audio-volume");volumeInput.type="range";volumeInput.min="0";volumeInput.max="100";volumeInput.step="5";volumeInput.setAttribute("aria-label","Volume dos jogos");volumeInput.title="Volume dos jogos";
+ volumeInput.addEventListener("input",()=>{vol=+volumeInput.value;muted=vol===0;saveAudio();muted?stopAudio():startAudio();});
+ audioTools.append(audioToggle,bars,volumeInput);header.append(brand,audioTools,close);
  const notice=el("p","ng-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
  const body=el("div","ng-body");pane.append(header,notice,body);
  const rankLayer=el("div","ng-rank-layer");rankLayer.hidden=true;
@@ -63,6 +68,52 @@
  let enabled=false,opened=false,joined=false,waiting=false,inFlight=false,pending=null,lastRankAt=0,epoch=0,timer=null,data=null,ranking=null,view="room",lastDraw="",currentMatch="",msg="",rankMode="weekly",resignConfirm=false,nicknameDraft=null,rankVisible=false,rankOffered=false,rankTab=null,pendingResignId=null;
  let profileVisible=false, profileSeq=0, profileOrigin=null, profileMode="", profileSearchTimer=null, directoryQuery="";
  const allowed=()=>enabled&&(typeof window.nrGamesWorkAllowed==="function"?window.nrGamesWorkAllowed():["waiting","outside"].includes(typeof nrEstadoFila!=="undefined"?nrEstadoFila:null)&&!document.body.classList.contains("modo-corrida")&&!document.getElementById("conta")?.classList.contains("hidden")&&(document.getElementById("nrRepReceber")?.classList.contains("hidden")!==false));
+ // Arena audio (original synthesized sounds) and match-only extras.
+ let vol=35,muted=false,ctx=null,gain=null,music=null,step=0,voices=new Set();
+ try{const p=JSON.parse(localStorage.getItem("ng-audio")||"null");if(p&&Number.isFinite(p.vol)){vol=Math.max(0,Math.min(100,p.vol));muted=!!p.muted;}}catch(_){}
+ const soundOK=()=>opened&&!document.hidden&&view!=="chat"&&!muted&&vol>0;
+ function saveAudio(){try{localStorage.setItem("ng-audio",JSON.stringify({vol,muted}));}catch(_){}}
+ function audioUI(){volumeInput.value=String(vol);audioToggle.textContent=muted||!vol?"🔇":"🔊";audioToggle.setAttribute("aria-pressed",String(!muted&&vol>0));audioTools.classList.toggle("ng-sounding",!!music&&soundOK());if(gain)gain.gain.setTargetAtTime(muted?0:vol/100*.25,ctx.currentTime,.025);}
+ function note(f,t,d,type="triangle",a=.2){if(!soundOK()||ctx?.state!=="running")return;try{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(gain);voices.add(o);o.onended=()=>{voices.delete(o);o.disconnect();g.disconnect();};o.start(t);o.stop(t+d+.03);}catch(_){}}
+ function fx(k){if(!soundOK()||ctx?.state!=="running")return;const p={open:[392,523.25,659.25,783.99],start:[523.25,659.25,783.99],move:[659.25,523.25],win:[523.25,659.25,783.99,1046.5],loss:[392,329.63,261.63],draw:[440,523.25],meme:[587.33,880,698.46],invite:[440,660,880]};(p[k]||p.move).forEach((f,i)=>note(f,ctx.currentTime+.02+i*.11,k==="win"?.38:.2,"triangle",.28));}
+ function beat(){if(!soundOK()||ctx?.state!=="running")return;const n=[261.63,329.63,392,493.88,293.66,349.23,440,523.25,220,329.63,440,493.88,196,293.66,392,440],i=step++%n.length,t=ctx.currentTime+.02;note(n[i],t,.36,"triangle",.085);if(i%4===0)note(n[i]/2,t,.66,"sine",.15);if(i%2===1)note(n[i]*2,t+.11,.12,"sine",.035);}
+ function startAudio(opening=false){if(!soundOK()){audioUI();return;}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx){ctx=new C();gain=ctx.createGain();gain.gain.value=vol/100*.25;gain.connect(ctx.destination);}audioUI();Promise.resolve(ctx.resume()).then(()=>{if(!soundOK()||ctx.state!=="running")return;if(!music){step=0;beat();music=setInterval(beat,410);}if(opening)fx("open");audioUI();}).catch(()=>{});}catch(_){}}
+ function stopAudio(){clearInterval(music);music=null;for(const o of voices){try{o.stop();}catch(_){}}voices.clear();audioUI();}
+ function matchFx(prev,m,me){if(!m)return;if(m.status==="invited"&&prev?.id!==m.id)fx("invite");else if(m.status==="playing"&&(prev?.id!==m.id||prev?.status!=="playing"))fx("start");else if(m.status==="finished"&&prev?.id===m.id&&prev.status==="playing"){const k=m.winner===me?.id?"win":m.winner?"loss":"draw";fx(k);const pop=el("div","ng-arena-celebrate ng-arena-"+k,k==="win"?"🏆 VITÓRIA!":k==="draw"?"🤝 EMPATE":"👏 BOA PARTIDA!");pop.setAttribute("role","status");pane.append(pop);setTimeout(()=>pop.remove(),2300);}else if(m.status==="playing"&&prev?.id===m.id&&(prev.board!==m.board||prev.turn!==m.turn||JSON.stringify(prev.game_state)!==JSON.stringify(m.game_state)))fx("move");}
+ audioUI();
+ const memes={gps:["🧭","Cadê o GPS dessa jogada?"],turbo:["🚕","Ativei o modo turbo!"],calma:["😎","Calma, motorista!"],recalculando:["🔄","Recalculando a rota…"],quase:["😂","Foi quase, hein?"],respeita:["🔥","Respeita o piloto!"],boa:["👏","Boa jogada!"],revanche:["🏁","Bora pra revanche?"]};
+ let arena=null,arenaId="",reading=false,sending=false,seq=0,feedback="",cooldown=0,seen=new Set();
+ function resetArena(){arena=null;arenaId="";reading=false;sending=false;seq++;feedback="";cooldown=0;seen=new Set();}
+ async function arenaRefresh(m,code=null){
+  if(!m||!opened||!joined||view!=="match"||!["invited","playing","finished"].includes(m.status))return;
+  if(arenaId!==m.id){resetArena();arenaId=m.id;}
+  if(code&&(sending||Date.now()<cooldown)||!code&&(reading||sending))return;
+  if(code)sending=true;else reading=true;const ticket=++seq,sid=epoch,id=m.id,old=JSON.stringify(arena);
+  if(code){feedback="Enviando…";draw(true);}
+  try{const response=await db.rpc("nerocar_games_arena",{p_match:id,p_reaction:code});if(sid!==epoch||id!==arenaId||ticket!==seq)return;
+   if(response.error||!response.data?.ok){if(code)feedback=response.data?.message||"Não foi possível enviar. Tente novamente.";return;}
+   const r=response.data;arena={score:r.score,reactions:r.reactions||[]};
+   for(const item of arena.reactions){const k=item.sender+"|"+item.at;if(seen.has(k))continue;seen.add(k);if(item.sender!==data?.me?.id&&memes[item.code]&&view==="match"){fx("meme");const pop=el("div","ng-arena-reaction-pop");pop.setAttribute("role","status");pop.append(el("b","",memes[item.code][0]+" "+memes[item.code][1]),el("small","",(item.sender===m.x.id?m.x.name:m.o.name)||"Adversário"));pane.append(pop);setTimeout(()=>pop.remove(),3200);}}
+   if(seen.size>60)seen=new Set(arena.reactions.map(i=>i.sender+"|"+i.at));
+   if(code){feedback=r.accepted?"Enviado!":"Aguarde 5 segundos entre provocações.";cooldown=Date.now()+5000;if(r.accepted)fx("meme");}
+  }catch(_){if(code&&sid===epoch&&id===arenaId)feedback="Conexão instável. Tente novamente.";}
+  finally{if(sid===epoch&&id===arenaId){if(code)sending=false;else reading=false;if(view==="match"&&(code||old!==JSON.stringify(arena)))draw(true);if(code)setTimeout(()=>{if(sid===epoch&&id===arenaId&&view==="match")draw(true);},5100);}}
+ }
+ function liveStats(m,mark){const s=m.game_state||{},g=m.game||"velha",count=(b,c)=>Array.from(b||"").filter(v=>v.toUpperCase()===c).length;
+  if(g==="damas"){const b=s.board;return {x:b?12-count(b,"O"):null,o:b?12-count(b,"X"):null,label:"Capturas"};}
+  if(g==="domino"){const own=Array.isArray(s.hand)?s.hand.length:null,other=s.other_count!=null&&Number.isFinite(+s.other_count)?+s.other_count:null;return {x:mark==="X"?own:other,o:mark==="O"?own:other,label:"Peças na mão (menos é melhor)"};}
+  const b=g==="conecta4"?s.board:m.board;return {x:b?count(b,"X"):null,o:b?count(b,"O"):null,label:g==="conecta4"?"Fichas no tabuleiro":"Símbolos no tabuleiro"};
+ }
+ function arenaScore(m,mark){const score=arenaId===m.id?arena?.score:null,live=liveStats(m,mark),box=el("section","ng-arena-score"),head=el("div","ng-arena-score-heading");head.append(el("strong","","PLACAR AO VIVO"),el("span","ng-arena-live",m.status==="finished"?"● Finalizado":m.paused?"● Pausado":m.status==="playing"?"● Em jogo":"● Convite"));box.append(head);
+  const row=el("div","ng-arena-score-row");function side(p,key){const c=el("div","ng-arena-score-side ng-arena-side-"+key);c.append(el("span","",p?.name||"Jogador"),el("strong","ng-arena-number",score?String(score[key]):"—"),el("small","","vitórias"));return c;}
+  const middle=el("div","ng-arena-score-center");middle.append(el("strong","",score?String(score.draws):"—"),el("small","","Empates"));row.append(side(m.x,"x"),middle,side(m.o,"o"));box.append(row,el("p","ng-arena-caption","Histórico entre os dois neste jogo"));
+  if(m.status!=="invited"){const d=el("div","ng-arena-live-stats");d.append(el("b","ng-arena-stat-x",live.x==null?"—":String(live.x)),el("span","",live.label),el("b","ng-arena-stat-o",live.o==null?"—":String(live.o)));box.append(d);}return box;
+ }
+ function arenaReactions(m){const section=el("section","ng-arena-reactions"),top=el("div","ng-arena-reaction-top");top.append(el("strong","","😜 Zoação da partida"),el("small","","Só na esportiva"));section.append(top);
+  const recent=el("div","ng-arena-recent");for(const item of arenaId===m.id?arena?.reactions||[]:[]){const r=memes[item.code];if(!r)continue;const p=item.sender===m.x.id?m.x:m.o,card=el("div","ng-arena-meme"+(item.sender===data.me.id?" ng-arena-meme-mine":""));card.append(el("span","ng-arena-emoji",r[0]),el("span","ng-arena-meme-copy",r[1]),el("small","",item.sender===data.me.id?"Você":p.name||"Adversário"));recent.append(card);}
+  if(recent.childElementCount)section.append(recent);else section.append(el("p","ng-arena-reaction-hint","Toque numa frase para enviar ao adversário."));
+  const grid=el("div","ng-arena-reaction-grid");for(const [code,r] of Object.entries(memes)){const b=button(r[0]+" "+r[1],"ng-arena-reaction-choice",()=>arenaRefresh(m,code));b.disabled=sending||Date.now()<cooldown||!!m.paused;grid.append(b);}section.append(grid);const hint=el("small","ng-arena-feedback",arenaId===m.id&&feedback?feedback:"Uma provocação a cada 5 segundos.");hint.setAttribute("role","status");section.append(hint);return section;
+ }
  const showMessage=(text="",bad=false)=>{msg=text;notice.textContent=text;notice.classList.toggle("ng-error",bad);notice.hidden=!text;};
  function profileTarget(node,p){
   if(!p?.id)return node;
@@ -166,7 +217,7 @@
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
-  closeProfile(false);window.nrGamesChat?.stop();
+  stopAudio();resetArena();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
   shortcut.setAttribute("aria-expanded","false");
@@ -178,7 +229,7 @@
  function open(){
   if(!allowed())return;
   opened=true;joined=false;data=null;ranking=null;resignConfirm=false;selectedGame=null;view="room";lastDraw="";rankOffered=false;rankTab=null;displayRanking(false);rankBody.scrollTop=0;
-  overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage("");draw(true);close.focus();
+  overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage("");draw(true);startAudio(true);close.focus();
  }
  shortcut.addEventListener("click",open);
  overlay.addEventListener("click",e=>{if(e.target===overlay)closeCurrent();});
@@ -188,18 +239,20 @@
  document.addEventListener("visibilitychange",()=>{
   if(!opened)return;
   if(document.hidden){
+   stopAudio();
    // Camera/gallery/microphone activity must return to the chat, preserving its draft.
    if(window.nrGamesChat?.keepOnBackground())return;
    closeProfile(false);
    if(closeChat(false))return;
    stop();
   }else if(joined&&allowed()&&!inFlight){
+   startAudio();
    void request("state",{},true);
   }
  });
  function start(initialView="room"){
   if(!allowed()||joined)return;
-  view=initialView==="chat"&&chatAllowed()?"chat":"room";
+  view=initialView==="chat"&&chatAllowed()?"chat":"room";if(view==="chat")stopAudio();else startAudio();
   if(view==="chat")rankOffered=true;
   joined=true;showMessage(view==="chat"?"Conectando ao chat…":"Conectando à sala…");draw(true);void request("state");
   timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
@@ -226,7 +279,7 @@
    if(m?.id!==currentMatch){resignConfirm=false;selectedPiece=null;selectionKey="";}
    if(m&&["invited","playing"].includes(m.status)&&m.id!==currentMatch)selectedGame=m.game||"velha";
    currentMatch=m?.id||"";
-   data=r;
+   matchFx(data?.match,m,r.me);data=r;if(view==="match"&&m){startAudio();void arenaRefresh(m);}
    if(action==="nickname"){nicknameDraft=null;showMessage("Apelido salvo.");}
    if(r.weekly){ranking={weekly:r.weekly,monthly:r.monthly||[],overall:r.overall,month_label:r.month_label||"",my_medals:r.my_medals||{},history:r.history||[],arcade_rank:r.arcade_rank||{}};lastRankAt=Date.now();}
    if(action!=="nickname"&&(!silent||msg==="Conectando à sala…"||msg==="Conexão instável. Reconectando…"))showMessage("");
@@ -241,7 +294,7 @@
   if(v==="chat"&&!chatAllowed())return;
   if(v==="rank"){rankOffered=true;rankBody.scrollTop=0;displayRanking(true);draw(true);void request("ranking");return;}
   if(rankVisible)displayRanking(false);
-  view=v;resignConfirm=false;showMessage("");draw(true);
+  view=v;if(v==="chat")stopAudio();else startAudio();resignConfirm=false;showMessage("");draw(true);if(v==="match"&&data?.match)void arenaRefresh(data.match);
  }
  function playerTile(p,mark,active){
   const n=el("div","ng-player "+(mark==="X"?"ng-side-x":"ng-side-o")+(active?" ng-player-active":""));n.append(portrait(p));
@@ -392,7 +445,7 @@
    if(forced&&canMove)selectedPiece=forced;
    const grid=el("div","ng-damas-board");grid.setAttribute("role","group");grid.setAttribute("aria-label","Tabuleiro de Damas");
    const sources=new Set(legal.map(p=>Math.floor(p/100))),targets=new Set(legal.filter(p=>Math.floor(p/100)===selectedPiece).map(p=>p%100));
-   for(let i=0;i<64;i++){const r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at);
+   for(let visual=0;visual<64;visual++){const i=mark==="O"?63-visual:visual,r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at);
     const cell=button("","ng-damas-cell "+((r+c)%2?"ng-dark-square":"ng-light-square")+(valid?" ng-target":"")+(selectedPiece===at?" ng-selected-square":""),()=>{if(valid)play(selectedPiece*100+at);else if(source){selectedPiece=at;draw(true);}});
     cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:""));
     if(p&&p!=="-")cell.append(el("span","ng-damas-piece "+(p.toLowerCase()==="x"?"ng-piece-x":"ng-piece-o"),p===p.toUpperCase()?"♛":""));else if(valid)cell.append(el("span","ng-damas-target",""));
@@ -417,10 +470,11 @@
   const m=data.match, me=data.me;
   if((!m||m.status==="finished")&&renderPending()&&(data.must_resume||!m)){body.append(button("Voltar à sala","ng-secondary",()=>setView("room")));return;}
   if(m&&["invited","playing","finished"].includes(m.status)){
-   const match=el("section","ng-match");match.append(el("div","ng-game-title",gameIcons[m.game]||gameIcons.velha),el("h3","ng-game-name",gameName(m.game)));
+   const match=el("section","ng-match ng-arena-layout");match.append(el("div","ng-game-title",gameIcons[m.game]||gameIcons.velha),el("h3","ng-game-name",gameName(m.game)));
    const x=playerTile(m.x,"X",m.status==="playing"&&m.turn==="X"),o=playerTile(m.o,"O",m.status==="playing"&&m.turn==="O");
    const players=el("div","ng-match-players");players.append(x,el("b","ng-vs","VS"),o);match.append(players,rulebook(m.game||"velha"));
    const myMark=m.x.id===me.id?"X":"O";
+   match.append(arenaScore(m,myMark));
    if(m.status==="invited"){
     const incoming=m.o.id===me.id;
     match.append(el("h3","ng-turn",incoming?"Convite para jogar!":"Aguardando aceite…"),el("p","ng-muted",incoming?"Seu adversário está esperando você.":"O convite expira em 90 segundos."));
@@ -444,6 +498,7 @@
      board.append(tile);
     }
     match.append(board);}
+     if(!m.paused)match.append(arenaReactions(m));
     if(finished){
      const total=int(data.my_progress?.games);
      match.append(el("p","ng-score-note",data.my_progress&&total<=30?(total===30?"🎉 Júnior desbloqueado! Próxima partida vale pontos.":"Classificatória · "+total+"/30 partidas · Sem pontos no ranking"):(m.winner===me.id?"+3 pontos no ranking":m.winner?"0 ponto":"+1 ponto no ranking")));
@@ -638,7 +693,7 @@
  function draw(force=false){
   if(!opened)return;
   const chatOpen=joined&&view==="chat";
-  pane.classList.toggle("ng-chat-open",chatOpen);
+  pane.classList.toggle("ng-chat-open",chatOpen);audioTools.hidden=chatOpen;
   brandTitle.textContent=chatOpen?"Chat geral":view==="match"&&data?.match?gameName(data.match.game):"Sala de jogos";
   close.textContent=chatOpen?"‹":"×";
   close.title=chatOpen?"Voltar à sala":"Fechar jogos";
