@@ -55,3 +55,5 @@ Cada jogo possui uma coleção independente de cinco medalhas: Bronze (1 vitóri
 ## Tolerância de ausência e cadeiras acessíveis
 - O botão Sentar tem alto contraste amarelo, área de toque mínima de 47 px e texto maior; a galeria de Dominó usa uma mesa por linha no retrato e duas no modo paisagem.
 - Minimizar o aplicativo não envia a ação de saída imediatamente. O áudio é suspenso e a presença fica válida por até 60 segundos desde a última resposta; retornar dentro desse intervalo solicita o estado atualizado da mesma partida. Sem resposta por 60 segundos, o jogador sai da sala e a partida é preservada/pausada. Enquanto o jogador estiver ausente dentro do limite, as regras de temporizador e jogadas automáticas permanecem válidas. Corridas, repasses e bloqueios continuam pausando o jogo imediatamente. Caso o Android encerre o WebView, a interface pode precisar ser reaberta para retomar a partida.
+
+- As pedras do dominó (incluindo mão, mesa e pontas) são exibidas com pintas tradicionais de zero a seis; a lógica e os identificadores numéricos internos permanecem inalterados.

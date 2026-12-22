@@ -175,7 +175,7 @@
   if(playing||state==="paused"||finished)match.append(clockCard(m));
   const lineup=el("div","ng-group-lineup");
   for(const p of m.players){const c=el("div","ng-group-player ng-group-color-"+p.slot+(playing&&m.turn===p.slot?" ng-group-turn":""));c.append(portrait(p,"ng-small"),profileName(p),el("strong","",String(p.count)+" pedras"),el("small","",p.id===data.me.id?"Você":p.ready===false?"Indisponível":p.slot===m.turn&&playing?"Jogando":"Aguardando"));lineup.append(c);}match.append(lineup);
-  const board=el("div","ng-group-board"),ends=el("div","ng-domino-ends");ends.append(el("span","","Esquerda: "+(m.left<0?"—":m.left)),el("span","","Direita: "+(m.right<0?"—":m.right)),el("span","","Monte: "+m.pile_count));board.append(ends);
+  const board=el("div","ng-group-board"),ends=el("div","ng-domino-ends");ends.append(dominoEnd("Esquerda",m.left),dominoEnd("Direita",m.right),el("span","","Monte: "+m.pile_count));board.append(ends);
   const chain=el("div","ng-domino-chain");for(const n of m.chain||[])chain.append(dominoTile(n));if(!m.chain?.length)chain.append(el("span","ng-muted","Mesa vazia"));board.append(chain);
   if(!spectator){const k=m.id+"|"+revision;if(groupKey!==k){groupKey=k;groupChoice=null;}const hand=m.hand||[],left=Number(m.left),right=Number(m.right),fits=(n,e)=>e===-1||Math.floor(n/7)===e||n%7===e,can=playing&&mine&&!waiting;
    board.append(el("strong","","Suas pedras"));const row=el("div","ng-domino-hand");for(const n of hand){const b=button("","ng-domino-button"+(groupChoice===n?" ng-domino-selected":""),()=>{groupChoice=n;draw(true);});b.append(dominoTile(n));b.disabled=!can||!fits(n,left)&&!fits(n,right);row.append(b);}board.append(row);
@@ -555,7 +555,12 @@
   body.append(rulebook(selectedGame));renderPending();renderOnline();if(selectedGame==="domino")renderGroupTables();else if(selectedGame)renderTables();
   else if(data.match&&["invited","playing"].includes(data.match.status))body.append(button("Voltar à partida","ng-primary ng-resume",()=>setView("match")));
  }
- function dominoTile(n){const a=Math.floor(n/7),b=n%7;const t=el("span","ng-domino-tile");for(const v of [a,b])t.append(el("span","ng-domino-half",String(v)));t.setAttribute("aria-label",a+" e "+b);return t;}
+ const dominoPipPatterns=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+ function dominoPipFace(value,mini=false){const n=Math.max(0,Math.min(6,Math.trunc(Number(value)||0))),face=el("span",mini?"ng-domino-pip-face ng-domino-pip-mini":"ng-domino-half ng-domino-pip-face");const pattern=dominoPipPatterns[n];
+  for(let i=1;i<=9;i++)face.append(el("i",pattern.includes(i)?"ng-domino-pip ng-domino-pip-on":"ng-domino-pip"));face.setAttribute("aria-hidden","true");return face;
+ }
+ function dominoTile(n){const a=Math.floor(n/7),b=n%7,t=el("span","ng-domino-tile ng-domino-pip-tile");t.append(dominoPipFace(a),dominoPipFace(b));t.setAttribute("role","img");t.setAttribute("aria-label","Pedra "+a+" e "+b);return t;}
+ function dominoEnd(label,value){const t=el("span","ng-domino-end-label");t.append(el("span","",label));if(value<0)t.append(el("b","","—"));else{const f=dominoPipFace(value,true);f.removeAttribute("aria-hidden");f.setAttribute("role","img");f.setAttribute("aria-label",String(value)+" pintas");t.append(f);}return t;}
  function arcadeBoard(m,mark,canMove){
   const g=m.game,s=m.game_state||{},area=el("div","ng-arcade");const key=m.id+"|"+m.turn+"|"+JSON.stringify(s);
   if(selectionKey!==key){selectionKey=key;selectedPiece=null;}
@@ -581,7 +586,7 @@
    const hand=Array.isArray(s.hand)?s.hand:[],chain=Array.isArray(s.chain)?s.chain:[],left=Number(s.left??-1),right=Number(s.right??-1),pile=Number(s.pile_count||0);
    const fits=(n,end)=>end===-1||Math.floor(n/7)===end||n%7===end;
    const stats=el("div","ng-domino-stats");stats.append(el("span","","Adversário: "+int(s.other_count)+" peças"),el("span","","Monte: "+pile));area.append(stats);
-   const ends=el("div","ng-domino-ends");ends.append(el("span","","Ponta esquerda: "+(left<0?"—":left)),el("span","","Ponta direita: "+(right<0?"—":right)));area.append(ends);
+   const ends=el("div","ng-domino-ends");ends.append(dominoEnd("Esquerda",left),dominoEnd("Direita",right));area.append(ends);
    const row=el("div","ng-domino-chain");if(chain.length)for(const n of chain)row.append(dominoTile(n));else row.append(el("span","ng-muted","Mesa vazia • jogue a primeira peça"));area.append(row);
    area.append(el("strong","","Suas peças"));const h=el("div","ng-domino-hand");
    for(const n of hand){const tile=button("","ng-domino-button"+(selectedPiece===n?" ng-domino-selected":""),()=>{selectedPiece=n;draw(true);});tile.append(dominoTile(n));tile.disabled=!canMove||!fits(n,left)&&!fits(n,right);h.append(tile);}area.append(h);
