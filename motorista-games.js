@@ -137,7 +137,7 @@
  function clockCard(m){const c=m.clock;if(!c)return el("p","ng-muted","Temporizador sincronizando…");const card=el("div","ng-turn-clock");card.dataset.clockMatch=m.id;const line=el("div","ng-clock-line");line.append(el("span","","⏱ Tempo da jogada"),el("strong","ng-clock-digits",clockSeconds(remainingFor(m))));const progress=el("div","ng-clock-track");progress.append(el("i","ng-clock-fill"));const foot=el("div","ng-clock-foot");foot.append(el("small","ng-clock-total","Partida: "+clockSeconds(c.elapsed_ms)),el("small","ng-clock-status",m.paused?"Pausado":m.status==="finished"?"Finalizado":"Ao vivo"));card.append(line,progress,foot);
   if(c.auto){const txt=c.auto==="pass"?"⏭ Tempo encerrado — passou a vez.":"🤖 Tempo encerrado — a máquina jogou.";card.append(el("small","ng-clock-auto",txt));}return card;
  }
- function refreshClockDisplay(){if(!opened||!joined||!data)return;const now=performance.now();
+ function refreshClockDisplay(){if(!opened||!joined||!data||document.hidden)return;const now=performance.now();
   for(const n of body.querySelectorAll("[data-start-table]")){const a=lobbyAnchors.get(Number(n.dataset.startTable));if(!a)continue;const left=Math.max(0,a.ms-(now-a.at));n.textContent=left>0?"Começa em "+clockSeconds(left):"Iniciando…";if(left===0&&!inFlight&&!document.hidden){const key="table:"+n.dataset.startTable+":"+Math.round(a.at+a.ms);if(clockRequested!==key){clockRequested=key;void request("state",{},true);}}}
   const m=view==="group"?data.group_match:view==="match"?data.match:null;if(!m?.clock)return;
   const c=m.clock,left=remainingFor(m),a=clockAnchor&&clockAnchor.id===m.id&&clockAnchor.revision===c.revision?clockAnchor:null;
@@ -156,9 +156,9 @@
   for(const t of [...desks].sort((a,b)=>Number(b.id===mine?.id)-Number(a.id===mine?.id)||a.id-b.id)){
    const count=t.seats.filter(s=>s.player).length,playing=["playing","paused","invited"].includes(t.status),self=t.seats.some(s=>s.player?.id===me),card=el("section","ng-group-table"+(self?" ng-group-table-mine":""));
    const top=el("div","ng-table-cap");top.append(el("h3","","Mesa "+String(t.id).padStart(2,"0")),el("span","ng-chip",count+"/4"));card.append(top);
-   const table=el("div","ng-four-seats");const center=el("div","ng-four-table-center");center.append(el("span","","⚅"),el("span","","DOMINÓ"));table.append(center);
+   const table=el("div","ng-four-seats ng-four-seats-clear");
    for(let i=0;i<4;i++){const s=t.seats[i],seat=el("div","ng-four-seat ng-four-seat-"+i);if(s.player){seat.append(portrait(s.player,"ng-small"),profileName(s.player),el("small","",s.player.id===me?(s.spectator?"Você • espectador":"Você"):s.spectator?"Aguardando":playing?"Jogando":"Pronto"));}
-    else{seat.append(el("span","ng-empty-chair","＋"));const b=button(playing?"Sentar e assistir":"Sentar","ng-seat-button",()=>request("group_sit",{p_cell:s.id}));b.disabled=!!(active||blocked||self||waiting);seat.append(b);}table.append(seat);}
+    else{const empty=el("span","ng-empty-chair","Cadeira "+(i+1)+" · vaga");seat.append(empty);const b=button(playing?"👀 Sentar e assistir":"＋ SENTAR","ng-seat-button ng-four-seat-cta",()=>request("group_sit",{p_cell:s.id}));b.setAttribute("aria-label","Sentar na cadeira "+(i+1)+" da mesa "+t.id+(playing?" para assistir":""));b.disabled=!!(active||blocked||self||waiting);seat.append(b);}table.append(seat);}
    card.append(table);
    if(t.start_ms!=null){const start=el("div","ng-group-start","Começa em "+clockSeconds(t.start_ms));start.dataset.startTable=String(t.id);card.append(start);}
    else card.append(el("p","ng-muted",playing?t.status==="paused"?"⏸ Partida pausada":"● Partida em andamento":count<2?"Aguardando mais jogadores":"Preparando partida…"));
@@ -235,7 +235,13 @@
  }
  function profileName(p,label=p?.name||"Jogador"){return profileTarget(el("strong","",label),p);}
  function portrait(p,size="",clickable=true){const a=avatars[(Number(p?.avatar)||1)-1]||avatars[0];const v=el("span","ng-avatar "+size,a.icon);v.style.setProperty("--ng-accent",a.color);v.setAttribute("aria-label",a.name);return clickable?profileTarget(v,p):v;}
- function status(){shortcut.disabled=!allowed();if(!allowed()&&opened)stop("Partida pausada para priorizar a corrida.");}
+ const IDLE_GRACE_MS=60000;
+ let lastServerContact=0,hiddenAt=0,workLostAt=0,exitNotice="";
+ const cameraDraft=()=>!!window.nrGamesChat?.keepOnBackground();
+ function timeoutExpired(now=Date.now()){return !!(joined&&lastServerContact&&now-lastServerContact>=IDLE_GRACE_MS||opened&&workLostAt&&now-workLostAt>=IDLE_GRACE_MS);}
+ function checkGrace(){if(!opened)return false;if(!allowed()){stop("Partida pausada para priorizar a corrida.");return false;}if(timeoutExpired()&&!cameraDraft()){stop("Sala desconectada após 60 segundos sem resposta. Sua partida foi preservada.");return false;}return true;}
+ function status(){shortcut.disabled=!allowed();if(allowed())workLostAt=0;else if(opened)stop("Partida pausada para priorizar a corrida.");}
+ window.nrGamesConnectionLost=()=>{if(opened&&!workLostAt)workLostAt=Date.now();};
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
  function syncModalLayers(){
   pane.inert=rankVisible||profileVisible;pane.setAttribute("aria-hidden",String(pane.inert));
@@ -326,6 +332,7 @@
  }
  function stop(reason=""){
   if(!opened&&!joined)return;
+  if(reason)exitNotice=reason;lastServerContact=0;hiddenAt=0;workLostAt=0;
   stopAudio();resetArena();resetMedals();resetClocks();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
   const wasJoined=joined;epoch++;opened=false;joined=false;waiting=false;inFlight=false;pending=null;lastRankAt=0;data=null;ranking=null;currentMatch="";resignConfirm=false;lastDraw="";view="room";nicknameDraft=null;pendingResignId=null;
   clearInterval(timer);timer=null;displayRanking(false);rankOffered=false;rankTab=null;rankBody.replaceChildren();rankBody.scrollTop=0;overlay.hidden=true;body.replaceChildren();showMessage("");
@@ -338,7 +345,7 @@
  function open(){
   if(!allowed())return;
   opened=true;joined=false;data=null;ranking=null;resignConfirm=false;selectedGame=null;view="room";lastDraw="";rankOffered=false;rankTab=null;displayRanking(false);rankBody.scrollTop=0;
-  overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage("");draw(true);startAudio(true);close.focus();
+  overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage(exitNotice);exitNotice="";draw(true);startAudio(true);close.focus();
  }
  shortcut.addEventListener("click",open);
  overlay.addEventListener("click",e=>{if(e.target===overlay)closeCurrent();});
@@ -348,23 +355,25 @@
  document.addEventListener("visibilitychange",()=>{
   if(!opened)return;
   if(document.hidden){
+   if(!hiddenAt)hiddenAt=Date.now();
    stopAudio();
-   // Camera/gallery/microphone activity must return to the chat, preserving its draft.
-   if(window.nrGamesChat?.keepOnBackground())return;
-   closeProfile(false);
-   if(closeChat(false))return;
-   stop();
-  }else if(joined&&allowed()&&!inFlight){
-   startAudio();
-   void request("state",{},true);
+   // Keep the current table, match, profile and chat draft during brief backgrounding.
+   // Heartbeats stop while hidden; the server expires presence after 60 seconds.
+   return;
   }
+  const keptDraft=cameraDraft();hiddenAt=0;
+  if(!allowed()){stop("Partida pausada para priorizar a corrida.");return;}
+  if(timeoutExpired()&&!keptDraft){stop("Sala desconectada após 60 segundos sem resposta. Sua partida foi preservada.");return;}
+  if(keptDraft&&joined)lastServerContact=Date.now();
+  startAudio();
+  if(joined&&!inFlight)void request("state",{},true);
  });
  function start(initialView="room"){
   if(!allowed()||joined)return;
   view=initialView==="chat"&&chatAllowed()?"chat":"room";if(view==="chat")stopAudio();else startAudio();
   if(view==="chat")rankOffered=true;
-  joined=true;showMessage(view==="chat"?"Conectando ao chat…":"Conectando à sala…");draw(true);void request("state");
-  timer=setInterval(()=>{if(!allowed()){stop();return;}if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
+  joined=true;lastServerContact=Date.now();showMessage(view==="chat"?"Conectando ao chat…":"Conectando à sala…");draw(true);void request("state");
+  timer=setInterval(()=>{if(!checkGrace())return;if(joined&&!inFlight&&!document.hidden)void request(rankVisible&&Date.now()-lastRankAt>15000?"ranking":"state",{},true);},3000);
   clearInterval(clockInterval);clockInterval=setInterval(refreshClockDisplay,200);
  }
  async function request(action,params={},silent=false){
@@ -376,7 +385,7 @@
    const response=action==="nickname"?await db.rpc("nerocar_games_set_nickname",{p_nickname:params.p_nickname}):await db.rpc("nerocar_games",{p_action:action,...params});
    if(token!==epoch||!joined){if(!joined)void db.rpc("nerocar_games",{p_action:"leave"});return;}
    if(response.error)throw new Error(response.error.message||"Falha de conexão");
-   const r=response.data;
+   lastServerContact=Date.now();const r=response.data;
    if(!r?.ok){
     if(r?.blocked){stop();return;}
     showMessage(r?.message||"Não foi possível concluir.",true);return;
@@ -472,7 +481,7 @@
      const chair=el("div","ng-chair ng-chair-empty");chair.setAttribute("aria-hidden","true");chair.append(el("i","ng-chair-back"),el("i","ng-chair-cushion"));spot.append(chair);
      if(locked||myMatch||blocked){spot.append(el("span","ng-seat-empty",locked?"Reservada":blocked?"Partida pendente":"Indisponível"));}
      else{
-      const sit=button("Sentar","ng-seat-button",()=>request("sit",{p_cell:s.id}));
+      const sit=button("＋ SENTAR","ng-seat-button ng-seat-cta",()=>request("sit",{p_cell:s.id}));
       sit.setAttribute("aria-label","Sentar na mesa "+d.id+", cadeira "+(i+1));spot.append(sit);
      }
     }

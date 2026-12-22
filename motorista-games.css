@@ -542,3 +542,19 @@
 @media(max-width:340px){.ng-group-table-grid{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:700px) and (min-width:570px){.ng-group-table-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ng-group-match{grid-template-columns:minmax(150px,1fr) minmax(230px,1.5fr) minmax(155px,1fr);align-items:start;gap:7px}.ng-group-match>.ng-heading,.ng-group-match>.ng-group-state,.ng-group-match>.ng-turn-clock,.ng-group-match>.ng-group-lineup{grid-column:1}.ng-group-match>.ng-group-board{grid-column:2;grid-row:1/span 5}.ng-group-match>.ng-arena-reactions{grid-column:3;grid-row:1/span 4}.ng-group-match>.ng-actions,.ng-group-match>.ng-group-start,.ng-group-match>.ng-muted{grid-column:3}.ng-group-match .ng-group-lineup{grid-template-columns:1fr}.ng-group-match .ng-arena-reaction-grid{grid-template-columns:1fr}.ng-group-match .ng-arena-reaction-choice{min-height:26px;padding:4px!important}}
 @media(prefers-reduced-motion:reduce){.ng-clock-urgent .ng-clock-digits{animation:none!important}.ng-clock-fill{transition:none!important}}
+
+/* High-contrast large seat targets; no table artwork covering the controls. */
+.ng-panel button.ng-seat-button,.ng-panel button.ng-four-seat-cta,.ng-panel button.ng-seat-cta{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:47px!important;width:100%!important;max-width:none!important;border:1px solid #ffe488!important;border-radius:11px!important;padding:10px 7px!important;background:linear-gradient(180deg,#ffe578,#edb83a)!important;color:#201700!important;font-size:13px!important;line-height:1.15!important;font-weight:950!important;letter-spacing:.15px;text-align:center;box-shadow:0 3px 0 #966c16!important;white-space:normal;cursor:pointer;touch-action:manipulation}
+.ng-panel button.ng-seat-button:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #966c16!important}
+.ng-panel button.ng-seat-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ng-panel button.ng-seat-button:disabled{background:#40444c!important;color:#d2d4d8!important;border-color:#696d75!important;box-shadow:none!important;opacity:.8}
+.ng-group-table-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.ng-group-table{padding:12px!important;background:linear-gradient(155deg,#202e36,#171c24 72%)!important;border-color:#766644!important;gap:10px!important}
+.ng-group-table .ng-table-cap h3{font-size:17px!important;color:#ffdfa0}.ng-group-table .ng-chip{font-size:13px!important}
+.ng-four-seats.ng-four-seats-clear{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;gap:8px!important;padding:0!important;min-height:0!important}
+.ng-four-seats-clear>.ng-four-seat{background:#101921;border:1px solid #465057;border-radius:12px;padding:9px 7px;gap:6px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:stretch;text-align:center;min-height:86px}
+.ng-four-seats-clear>.ng-four-seat:has(.ng-avatar){align-items:center;border-color:#648278;background:#203633}
+.ng-four-seats-clear .ng-empty-chair{width:auto;height:auto;border:0;background:none;color:#cbd5db;font-size:11px;font-weight:750;border-radius:0}
+.ng-four-seats-clear .ng-four-seat>strong{font-size:12px!important}.ng-four-seats-clear .ng-four-seat small{font-size:10px!important}
+.ng-group-table>.ng-muted{font-size:12px!important}.ng-group-start{font-size:14px!important;padding:9px 5px!important}
+@media(orientation:landscape) and (min-width:570px){.ng-group-table-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ng-four-seats-clear>.ng-four-seat{min-height:80px}}
