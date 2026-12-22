@@ -612,11 +612,12 @@ body.nr-cadastro-aberto{overflow:hidden}
 <div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
-<section id="nrMovimento" class="queue-card" hidden aria-label="Movimento e histórico da Nerocar">
-  <div class="nr-mov-heading"><div><h2>Movimento Nerocar</h2><p id="nrMovResumo">Consultando movimento…</p></div><span class="nr-mov-status" id="nrMovStatus" data-state="loading">Atualizando</span></div>
+<details id="nrMovimento" class="queue-card" hidden aria-label="Movimento e histórico da Nerocar">
+  <summary class="nr-mov-toggle"><span class="nr-mov-toggle-label">Movimento Nerocar</span><span class="nr-mov-toggle-arrow" aria-hidden="true">⌄</span></summary>
+  <div class="nr-mov-heading"><div><p id="nrMovResumo">Consultando movimento…</p></div><span class="nr-mov-status" id="nrMovStatus" data-state="loading">Atualizando</span></div>
   <div class="nr-mov-track" id="nrMovTrack" tabindex="0" aria-label="Deslize para ver a fila e as corridas recentes"></div>
   <div class="nr-mov-footer"><span>Deslize para acompanhar</span><div class="nr-mov-controls"><button type="button" id="nrMovAnterior" aria-label="Cartão anterior" disabled>‹</button><span id="nrMovContador">—</span><button type="button" id="nrMovProximo" aria-label="Próximo cartão" disabled>›</button></div></div>
-</section>
+</details>
 <button type="button" id="nrMacAtalho" class="secondary nr-atalho" hidden aria-haspopup="dialog"><span class="nr-atalho-icone" aria-hidden="true">◉</span><span class="nr-atalho-nome">NEROCAR MAÇANETA • TAXÍMETRO</span></button>
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
@@ -3764,6 +3765,13 @@ body.nr-fin-aberto{overflow:hidden}
 <script src="motorista-financeiro.js?v=1"></script>
 <style id="nr-movimento-style">
 #nrMovimento[hidden]{display:none!important}
+#nrMovimento:not([open]){padding:0!important}
+#nrMovimento .nr-mov-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:10px 12px;cursor:pointer;list-style:none;color:#f5f6fa;font-size:15px;font-weight:850;box-sizing:border-box}
+#nrMovimento[open] .nr-mov-toggle{padding:0 0 9px;min-height:28px;margin-bottom:8px;border-bottom:1px solid #333842}
+#nrMovimento .nr-mov-toggle::-webkit-details-marker{display:none}
+#nrMovimento .nr-mov-toggle-arrow{color:#ffd000;font-size:22px;line-height:1;transition:transform .18s}
+#nrMovimento[open] .nr-mov-toggle-arrow{transform:rotate(180deg)}
+#nrMovimento .nr-mov-toggle:focus-visible{outline:2px solid #ffd000;outline-offset:-2px;border-radius:12px}
 #conta #nrMacAtalho{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin:8px 0 0!important;padding:9px 12px;border:1px solid #725f21;background:#282515;color:#ffd000;border-radius:14px;font:800 13px/1.2 system-ui,sans-serif;box-shadow:none;box-sizing:border-box}
 #conta #nrMacAtalho[hidden]{display:none!important}
 #conta #nrMacAtalho .nr-atalho-icone{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#ffd000;color:#1a170b;font-size:23px}
@@ -3813,7 +3821,7 @@ body.nr-fin-aberto{overflow:hidden}
 @media(min-width:560px){#nrMovimento .nr-mov-card{flex-basis:64%}}
 @media(max-width:350px){#nrMovimento .nr-mov-card{padding:10px;flex-basis:90%}#nrMovimento .nr-mov-name{font-size:15px}#nrMovimento .nr-mov-status{font-size:9px}}
 </style>
-<script src="motorista-movimento.js?v=1"></script>
+<script src="motorista-movimento.js?v=2"></script>
 <link rel="stylesheet" href="motorista-games.css?v=13">
 <link rel="stylesheet" href="games-chat.css?v=6"><script src="games-chat.js?v=8"></script><script src="motorista-games.js?v=14"></script>
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
