@@ -25,14 +25,13 @@ dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a
 .apps .app-head{justify-content:center;align-items:center;flex-direction:column;gap:8px;text-align:center;min-height:146px;margin:0 0 15px}
 .apps .app-head>div .role{display:block}
 .apps .app-head .app-icon{width:76px;height:76px;flex-basis:76px}
-.driver .driver-brand{gap:5px}
-.driver-wordmark{display:block;width:min(100%,290px);height:110px;object-fit:cover;object-position:center;border-radius:13px;background:#050505}
-.driver-brand h2{margin:0;color:#c7fa15;font-size:23px;font-weight:850;letter-spacing:.01em}
+.driver-emblem{display:block;background:#050505 url("nerocar-motorista-logo.webp") no-repeat 10.7% 50% / 408% auto}
+.driver .role{color:#c7fa15}
 .apps .app p{flex:1;text-align:center;min-height:0;margin-bottom:9px}
 .apps .platforms{margin-top:4px}
 .driver{border-color:#53672c}
 .driver::after{background:linear-gradient(90deg,transparent,#bdf6098a,transparent)}
-@media(max-width:570px){.apps .app-head{min-height:0;margin-bottom:12px}.apps .app-head .app-icon{width:66px;height:66px;flex-basis:66px}.driver-wordmark{width:min(100%,260px);height:94px}.driver-brand h2{font-size:21px}.apps .app p{margin-bottom:12px}}
+@media(max-width:570px){.apps .app-head{min-height:0;margin-bottom:12px}.apps .app-head .app-icon{width:66px;height:66px;flex-basis:66px}.apps .app p{margin-bottom:12px}}
 </style>
 </head>
 <body>
@@ -42,7 +41,7 @@ dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a
 <section class="hero"><div class="hero-copy"><div class="eyebrow">Mobilidade em Nerópolis</div><h1>Seu caminho começa <span>aqui.</span></h1><p>Solicite uma viagem ou acesse a central do motorista da Nerocar, direto do seu celular.</p></div><div class="location">Nerópolis · Goiás</div></section>
 <section class="apps" id="aplicativos" aria-label="Aplicativos Nerocar">
 <article class="app passenger"><div class="app-head"><img class="app-icon" src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="80" height="80"><div><span class="role">Para passageiros</span><h2>Nerocar Passageiro</h2></div></div><p>Solicite sua corrida, acompanhe seu motorista e converse durante a viagem.</p><div class="platforms"><button class="platform" data-platform="android" data-role="passageiro"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="passageiro"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
-<article class="app driver"><div class="app-head driver-brand"><img class="driver-wordmark" src="nerocar-motorista-logo.webp" alt="Nerocar" width="1672" height="941"><h2>Motorista</h2></div><p>Entre na fila, receba solicitações e gerencie suas corridas na central.</p><div class="platforms"><button class="platform" data-platform="android" data-role="motorista"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="motorista"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
+<article class="app driver"><div class="app-head"><span class="app-icon driver-emblem" role="img" aria-label="Ícone Nerocar Motorista"></span><div><span class="role">Para motoristas</span><h2>Nerocar Motorista</h2></div></div><p>Entre na fila, receba solicitações e gerencie suas corridas na central.</p><div class="platforms"><button class="platform" data-platform="android" data-role="motorista"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="motorista"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
 </section>
 <div class="launch"><strong aria-hidden="true">15 JAN</strong><div class="date"><b>Lançamento na Google Play em 15 de janeiro de 2027.</b><br>No iPhone, instale o aplicativo pelo Safari.</div></div>
 </main>
