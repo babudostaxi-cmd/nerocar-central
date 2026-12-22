@@ -15,10 +15,10 @@ Passageiros e motoristas cadastrados podem compartilhar a sala de jogos. Escolha
 - Variante simplificada: não exige a maior sequência de captura. Empate após 80 jogadas sem captura.
 
 ## Dominó
-- Cada jogador recebe sete peças. A primeira peça pode ser qualquer uma.
+- Cada mesa tem quatro cadeiras e aceita 2, 3 ou 4 jogadores. Cada jogador recebe sete peças; o monte tem 14, 7 ou 0 pedras, respectivamente. A primeira peça pode ser qualquer uma.
 - Escolha uma peça que combine com uma das pontas da mesa e indique esquerda ou direita.
 - Se não tiver encaixe, compre do monte. Se estiver vazio, passe a vez.
-- Vence quem ficar sem peças. Se os dois ficarem bloqueados, ganha quem tiver a menor soma dos pontos restantes; valores iguais dão empate.
+- Vence quem ficar sem peças. Se todos ficarem bloqueados, ganha quem tiver a menor soma dos pontos restantes; valores iguais dão empate.
 
 ## Conecte 4
 - Toque numa coluna para soltar sua peça na casa livre mais baixa.
@@ -41,3 +41,13 @@ Passageiros e motoristas cadastrados podem compartilhar a sala de jogos. Escolha
 
 ## Medalhas por modalidade
 Cada jogo possui uma coleção independente de cinco medalhas: Bronze (1 vitória), Prata (5), Ouro (10), Diamante (50), Mestre (100). São 20 conquistas possíveis, calculadas pelas partidas concluídas de cada modalidade, incluindo as classificatórias. O perfil e o ranking exibem as medalhas e a próxima meta. Novas medalhas recebem aviso com confetes e som exclusivo; o aviso é confirmado ao tocar no botão ou após alguns segundos visível. A confirmação é salva no servidor. Medalhas obtidas antes da atualização ficam disponíveis sem repetir avisos antigos. Não há alteração nos rankings de jogos ou trabalho.
+
+## Temporizadores e Dominó com quatro cadeiras
+- Velha: 20 segundos, ao acabar passa a vez.
+- Damas: 45 segundos, a máquina escolhe uma jogada legal e completa capturas obrigatórias.
+- Dominó: 40 segundos, escolhe aleatoriamente uma pedra compatível; se não houver encaixe, compra até encontrar uma jogada ou passa quando o monte estiver vazio.
+- Conecte 4: 30 segundos, escolhe aleatoriamente uma coluna disponível.
+- Contagem e jogadas automáticas são autorizadas no servidor; o tempo de cada partida pausa em suspensões. As atualizações dependem das consultas da sala e não alteram o sistema de corridas.
+- Oito mesas de Dominó, quatro cadeiras cada. A partir de dois jogadores sentados e disponíveis, inicia-se uma espera de 30 segundos. Os disponíveis que sentarem antes do começo entram na rodada; quem chegar depois a uma cadeira vaga apenas assiste, sem acesso às mãos nem opção de jogar. Após o resultado, a próxima rodada começa com nova espera de 30 segundos se houver pelo menos dois disponíveis. A vitória em grupo vale um único resultado por jogador no ranking de Dominó e no ranking de jogos. As partidas antigas de dois jogadores são preservadas.
+- Em mesa pausada de grupo, os participantes podem encerrar sem pontuação. Em qualquer partida, a prioridade continua sendo a corrida.
+- Migrações em ordem: `nerocar-games-temporizadores.sql`, `nerocar-games-domino-grupo.sql`, `nerocar-games-domino-mesas-automaticas.sql`, `nerocar-games-domino-grupo-reacoes.sql`.
