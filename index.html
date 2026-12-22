@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
-<meta name="description" content="Acesse a Nerocar Viagens: solicite sua corrida ou entre como motorista. Disponível pelo navegador e na tela inicial do iPhone.">
+<meta name="description" content="Acesse a Nerocar Viagens: solicite sua corrida ou entre como motorista. Veja a data de lançamento na Google Play ou instale na tela inicial do iPhone.">
 <title>Nerocar Viagens | Mobilidade em Nerópolis</title>
 <link rel="icon" href="nerocar-passageiro-icon.png">
 <style>
@@ -19,6 +19,20 @@ dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a
 @media(max-width:790px){.shell{padding:0 20px}.hero{padding:36px 0 25px;display:block}.location{margin-top:14px}.app{padding:20px}.app h2{font-size:24px}.app-icon{width:66px;height:66px;flex-basis:66px;border-radius:16px}.platform{gap:7px;padding:10px 8px}.platform .symbol{width:26px;height:26px;flex-basis:26px}.platform b{font-size:12px}.app p{min-height:65px}}
 @media(max-width:570px){.shell{padding:0 15px}.nav{padding:15px 0}.logo{width:35px;height:35px;font-size:24px}.mark{gap:8px}.mark strong{font-size:20px}.mark small{font-size:9px}.navlink{font-size:11px;padding:9px 10px}.hero{padding:29px 0 22px}.hero h1{font-size:clamp(39px,11vw,53px);margin:10px 0}.hero p{font-size:15px;line-height:1.45}.location{font-size:12px;margin:10px 0 0}.apps{grid-template-columns:1fr;gap:12px;padding-bottom:15px}.app{padding:17px;border-radius:19px}.app-head{margin-bottom:11px;gap:12px}.app-icon{width:58px;height:58px;flex-basis:58px}.app p{min-height:0;margin-bottom:13px;font-size:14px}.app h2{font-size:23px}.primary{min-height:48px;padding:12px 15px}.platform{min-height:54px;padding:8px 10px}.platform b{font-size:13px}.platform .symbol{width:28px;height:28px;flex-basis:28px}.launch{padding:12px;gap:10px;margin-bottom:15px}.launch .date{font-size:12px}.launch strong{font-size:16px}footer{padding:17px 0 24px;display:block}footer span{display:block}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.primary{transition:none}}
+
+/* New Nerocar driver wordmark; app platform choices are the main actions. */
+.apps .app{display:flex;flex-direction:column}
+.apps .app-head{justify-content:center;align-items:center;flex-direction:column;gap:8px;text-align:center;min-height:146px;margin:0 0 15px}
+.apps .app-head>div .role{display:block}
+.apps .app-head .app-icon{width:76px;height:76px;flex-basis:76px}
+.driver .driver-brand{gap:5px}
+.driver-wordmark{display:block;width:min(100%,290px);height:110px;object-fit:cover;object-position:center;border-radius:13px;background:#050505}
+.driver-brand h2{margin:0;color:#c7fa15;font-size:23px;font-weight:850;letter-spacing:.01em}
+.apps .app p{flex:1;text-align:center;min-height:0;margin-bottom:9px}
+.apps .platforms{margin-top:4px}
+.driver{border-color:#53672c}
+.driver::after{background:linear-gradient(90deg,transparent,#bdf6098a,transparent)}
+@media(max-width:570px){.apps .app-head{min-height:0;margin-bottom:12px}.apps .app-head .app-icon{width:66px;height:66px;flex-basis:66px}.driver-wordmark{width:min(100%,260px);height:94px}.driver-brand h2{font-size:21px}.apps .app p{margin-bottom:12px}}
 </style>
 </head>
 <body>
@@ -27,10 +41,10 @@ dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a
 <main>
 <section class="hero"><div class="hero-copy"><div class="eyebrow">Mobilidade em Nerópolis</div><h1>Seu caminho começa <span>aqui.</span></h1><p>Solicite uma viagem ou acesse a central do motorista da Nerocar, direto do seu celular.</p></div><div class="location">Nerópolis · Goiás</div></section>
 <section class="apps" id="aplicativos" aria-label="Aplicativos Nerocar">
-<article class="app passenger"><div class="app-head"><img class="app-icon" src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="80" height="80"><div><span class="role">Para passageiros</span><h2>Nerocar Passageiro</h2></div></div><p>Solicite sua corrida, acompanhe seu motorista e converse durante a viagem.</p><a class="primary" href="cliente.html">Acessar pelo navegador <span class="arrow" aria-hidden="true">→</span></a><div class="platforms"><button class="platform" data-platform="android" data-role="passageiro"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="passageiro"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
-<article class="app driver"><div class="app-head"><img class="app-icon" src="nerocar-motorista-icon.png" alt="Ícone Nerocar Motorista" width="80" height="80"><div><span class="role">Para motoristas</span><h2>Nerocar Motorista</h2></div></div><p>Entre na fila, receba solicitações e gerencie suas corridas na central.</p><a class="primary" href="motorista.html">Acessar pelo navegador <span class="arrow" aria-hidden="true">→</span></a><div class="platforms"><button class="platform" data-platform="android" data-role="motorista"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="motorista"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
+<article class="app passenger"><div class="app-head"><img class="app-icon" src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="80" height="80"><div><span class="role">Para passageiros</span><h2>Nerocar Passageiro</h2></div></div><p>Solicite sua corrida, acompanhe seu motorista e converse durante a viagem.</p><div class="platforms"><button class="platform" data-platform="android" data-role="passageiro"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="passageiro"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
+<article class="app driver"><div class="app-head driver-brand"><img class="driver-wordmark" src="nerocar-motorista-logo.webp" alt="Nerocar" width="1672" height="941"><h2>Motorista</h2></div><p>Entre na fila, receba solicitações e gerencie suas corridas na central.</p><div class="platforms"><button class="platform" data-platform="android" data-role="motorista"><span class="symbol" aria-hidden="true">▶</span><span><small>Android</small><b>Google Play</b></span></button><button class="platform apple" data-platform="ios" data-role="motorista"><span class="symbol" aria-hidden="true">↥</span><span><small>iPhone / iPad</small><b>Instalar no iOS</b></span></button></div></article>
 </section>
-<div class="launch"><strong aria-hidden="true">15 JAN</strong><div class="date"><b>Lançamento na Google Play em 15 de janeiro de 2027.</b><br>Enquanto isso, utilize a versão web. No iPhone, instale pelo Safari.</div></div>
+<div class="launch"><strong aria-hidden="true">15 JAN</strong><div class="date"><b>Lançamento na Google Play em 15 de janeiro de 2027.</b><br>No iPhone, instale o aplicativo pelo Safari.</div></div>
 </main>
 <footer><span>© 2026 Nerocar Viagens · Nerópolis, GO</span><span>Motorista e passageiro, conectados em um só lugar.</span></footer>
 </div>
@@ -38,7 +52,7 @@ dialog{width:min(92vw,460px);max-height:90dvh;overflow:auto;border:1px solid #5a
 <script>
 (()=>{"use strict";const roles={passageiro:{name:"Nerocar Passageiro",path:"cliente.html"},motorista:{name:"Nerocar Motorista",path:"motorista.html"}};const dialog=document.getElementById("installDialog"),title=document.getElementById("dialogTitle"),content=document.getElementById("dialogContent");let trigger=null;
 function open(platform,role){const app=roles[role];if(!app)return;title.textContent=platform==="android"?app.name+" na Google Play":"Instalar "+app.name;
-if(platform==="android"){content.innerHTML='<p class="dialog-sub">A versão para Android na Google Play está prevista para o dia:</p><div class="datebox"><strong>15 de janeiro</strong><span>2027</span></div><p class="dialog-sub">Até o lançamento, você pode acessar o aplicativo pelo navegador.</p><div class="dialog-actions"><a class="primary" href="'+app.path+'">Acessar versão web <span aria-hidden="true">→</span></a></div>';}
+if(platform==="android"){content.innerHTML='<p class="dialog-sub">A versão para Android na Google Play está prevista para o dia:</p><div class="datebox"><strong>15 de janeiro</strong><span>2027</span></div><p class="dialog-sub">Aguarde a publicação oficial na Google Play.</p>';}
 else{content.innerHTML='<p class="dialog-sub">No iPhone ou iPad, adicione o aplicativo à tela inicial para abrir sem a barra do Safari.</p><ol class="steps"><li>Abra o aplicativo pelo <strong>Safari</strong> usando o botão abaixo.</li><li>Toque no botão <strong>Compartilhar</strong> <span class="share-symbol" aria-hidden="true">↥</span>.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Se aparecer, ative <strong>Abrir como App da Web</strong> e toque em <strong>Adicionar</strong>.</li><li>Abra o ícone Nerocar na sua tela inicial.</li></ol><div class="dialog-actions"><a class="primary" href="'+app.path+'">Abrir aplicativo <span aria-hidden="true">→</span></a><button class="secondary" type="button" id="cancelInstall">Voltar</button></div>';document.getElementById("cancelInstall").onclick=()=>dialog.close();}
 if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 }
