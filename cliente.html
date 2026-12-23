@@ -1780,6 +1780,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
  
   <header class="passageiro-topbar">
     <div class="nr2-home-brand"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#ddb457"/><path d="M14 33V15h5l15 18V15" fill="none" stroke="#101114" stroke-width="4" stroke-linejoin="round"/></svg><div>NERO<b>CAR</b><small>MOBILIDADE URBANA</small></div></div>
+  <button type="button" id="nrHomeMenuOpen" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrHomeDrawer"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg></button>
   <button type="button" class="nerocar-logout" aria-haspopup="dialog" aria-controls="nrSaidaDialog" onclick="sairConta()">
       Sair ⇥
     </button>
@@ -1801,9 +1802,12 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
   </details>
 
   <button type="button" id="nrGamesAtalho" data-ng-role="passenger" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-client-game-icon" aria-hidden="true">🎮</span><span><strong>Nerocar Games</strong><small>Jogue com passageiros e motoristas</small></span><span class="nr-client-game-arrow" aria-hidden="true">›</span></button>
+  <div id="nrHomeStage"><div id="nrHomeMap" aria-label="Mapa da sua região"></div><p id="nrHomeMapStatus" role="status">Carregando mapa…</p><button type="button" id="nrHomeLocate" aria-label="Centralizar na minha localização"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button></div>
+  <dialog id="nrHomeDrawer" aria-label="Menu Nerocar"><div class="nr-drawer-head"><strong>Minha Nerocar</strong><button type="button" id="nrHomeMenuClose" aria-label="Fechar menu">✕</button></div><button type="button" id="nrBloqueiosAbrir" data-role="passenger" aria-haspopup="dialog">Motoristas bloqueados <span>›</span></button></dialog>
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
+    <div id="nrHomeGreeting"><p>Olá, <span id="nrHomeFirstName">passageiro</span>!</p><strong>Seu próximo <span>destino?</span></strong></div>
     <details id="nrIndique" hidden style="margin:12px 14px;padding:15px;border:1px solid #665337;border-radius:16px;background:#171717">
      <summary style="color:#ddb457;font-weight:800;cursor:pointer"><span id="nrBonusTitulo">🎁 Indique e ganhe</span> <span id="nrBonusSaldo" style="float:right;font-size:13px">—</span></summary>
      <div id="nrBonusConvite" hidden><p id="nrBonusRegra" style="font-size:14px;line-height:1.5"></p>
@@ -1818,9 +1822,10 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
     <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
       onclick="alternarFormularioSolicitacao()" aria-expanded="false"
       aria-controls="conteudoSolicitacao">
-      <span aria-hidden="true">⇄</span> Solicitar uma corrida <span aria-hidden="true">→</span>
+      <span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></span> Para onde vamos? <span aria-hidden="true">→</span>
     </button>
 
+    <div id="nrHomeQuick"><button type="button" id="nrHomeFavorite"><span>☆</span> Favoritos</button><button type="button" id="nrHomeShared"><span>⇄</span> Caronas</button><button type="button" id="nrHomeGames" hidden><span>🎮</span> Games</button></div>
     <div id="conteudoSolicitacao" hidden>
 <div class="nr2-book-head nr2-book-head-fechavel nr-planner-head"><h2>Nova viagem</h2><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
     <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
@@ -4180,6 +4185,7 @@ function gpsObter(uid,force=false){
  }).finally(()=>{if(gpsJob===job)gpsJob=null;});
  return job.promise;
 }
+window.nrHomeGPS=(force=false)=>gpsObter(usuarioAtual?.id,force);
 window.nrPrepararGPS=()=>{
  const uid=usuarioAtual?.id;
  if(!uid||document.hidden||$('areaPassageiro').classList.contains('escondido')||$('telaSolicitacao').classList.contains('escondido')||(typeof corridaId!=='undefined'&&corridaId)||gpsWarmUid===uid)return;
@@ -4907,6 +4913,8 @@ window.nrGamesWorkAllowed=()=>!!usuarioAtual&&!!perfilPassageiro&&perfilPassagei
 if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blocked!==true;
 </script>
 <link rel="stylesheet" href="motorista-games.css?v=25"><script src="motorista-games.js?v=42"></script>
+<link rel="stylesheet" href="nerocar-passageiro-home.css?v=1"><script src="nerocar-passageiro-home.js?v=1"></script>
+<link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
 </body>
 </html>
 

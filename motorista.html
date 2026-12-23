@@ -603,6 +603,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 </form></details>
 <details class="nr-conta-item" id="nrSenhaPainel"><summary>🔒 Alterar senha</summary>
 <form id="nrSenhaForm"><label for="nrSenhaAtual">Senha atual</label><input id="nrSenhaAtual" type="password" autocomplete="current-password" required><label for="nrSenhaNova">Nova senha</label><input id="nrSenhaNova" type="password" autocomplete="new-password" minlength="6" required><label for="nrSenhaConf">Confirmar nova senha</label><input id="nrSenhaConf" type="password" autocomplete="new-password" minlength="6" required><button class="primary" id="nrSenhaSalvar" type="submit">SALVAR NOVA SENHA</button><p class="small" id="nrSenhaMsg" role="status"></p></form></details>
+<button type="button" id="nrBloqueiosAbrir" data-role="driver" aria-haspopup="dialog">Passageiros bloqueados <span>›</span></button>
 <div class="nr-conta-item nr-hist-entry"><button type="button" id="nrHistoricoAbrir" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrHistoricoPainel"><span>🕘 Histórico de corridas</span><span class="nr-hist-chevron" aria-hidden="true">›</span></button></div>
 </details>
 
@@ -3834,5 +3835,6 @@ body.nr-fin-aberto{overflow:hidden}
 <link rel="stylesheet" href="games-chat.css?v=6"><script src="games-chat.js?v=8"></script><script src="motorista-games.js?v=42"></script>
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
 <script src="nerocar-macaneta.js?v=2"></script>
+<link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
 </body>
 </html>

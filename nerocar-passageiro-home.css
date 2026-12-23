@@ -1,0 +1,53 @@
+/* Nerocar: painel de mobilidade com mapa e menu lateral próprio. */
+#nrHomeStage,#nrHomeGreeting,#nrHomeMenuOpen,#nrHomeQuick{display:none}
+#nrHomeDrawer:not([open]){display:none!important}
+#areaPassageiro.nr-home-ready.nr-home-mode{position:relative;padding:0;min-height:100vh;min-height:100dvh;background:#121316;display:flex;flex-direction:column;overflow:visible}
+#areaPassageiro.nr-home-mode>.passageiro-topbar{position:relative;display:flex!important;justify-content:space-between;align-items:center;height:64px;flex:0 0 64px;padding:8px 16px;background:#141518;border:0;gap:10px}
+#areaPassageiro.nr-home-mode .nr2-home-brand{margin:0 auto 0 0;font-size:20px;letter-spacing:-.5px}
+#areaPassageiro.nr-home-mode .nr2-home-brand svg{width:37px;height:37px}
+#areaPassageiro.nr-home-mode .nr2-home-brand small{font-size:8px;letter-spacing:1.5px}
+#nrHomeMenuOpen{width:46px;height:46px;margin:0;padding:11px;border:1px solid #504b40;border-radius:14px;background:#23252a;color:#f6cf68;box-shadow:none}
+#areaPassageiro.nr-home-mode #nrHomeMenuOpen{display:grid;place-items:center}
+#areaPassageiro.nr-home-mode>.passageiro-topbar>.nerocar-logout{display:none}
+#areaPassageiro.nr-home-mode>.nr2-home-heading,#areaPassageiro.nr-home-mode>.nr2-home-sub,#areaPassageiro.nr-home-mode>.nr2-hero-art{display:none!important}
+#areaPassageiro.nr-home-mode #nrHomeStage{display:block;position:relative;height:clamp(240px,54vh,530px);height:clamp(240px,54dvh,530px);flex:1 0 auto;background:#e6e1d4;overflow:hidden}
+#nrHomeMap{position:absolute;inset:0;background:#e6e1d4}
+#nrHomeMapStatus{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);margin:0;padding:9px 12px;border-radius:100px;background:#16181a;color:#fff2d2;font-weight:650;font-size:12px;box-shadow:0 3px 14px #0003;pointer-events:none}
+#nrHomeMapStatus:empty{display:none}
+#nrHomeLocate{position:absolute;right:16px;bottom:36px;display:grid;place-items:center;width:49px;height:49px;margin:0;padding:11px;border-radius:16px;background:#1c1d21;color:#ffda72;border:1px solid #f4cb64;box-shadow:0 4px 20px #0004}
+#areaPassageiro.nr-home-mode #telaSolicitacao{position:relative;background:#16171b;margin:-19px 0 0!important;padding:19px 18px max(12px,env(safe-area-inset-bottom))!important;border-radius:25px 25px 0 0;border-top:1px solid #4c4537;z-index:2;box-shadow:0 -10px 28px #0003}
+#areaPassageiro.nr-home-mode #nrHomeGreeting{display:block;margin:0 0 15px}
+#nrHomeGreeting p{margin:0 0 4px;font-size:13px;color:#c4c4c7;font-weight:600}
+#nrHomeGreeting strong{font-size:clamp(23px,6vw,30px);line-height:1.13;color:#f8f6f0;letter-spacing:-.9px;display:block}
+#nrHomeGreeting strong span{color:#f3c95e}
+#areaPassageiro.nr-home-mode #btnToggleSolicitacao{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:12px 14px!important;min-height:62px!important;width:100%;font-size:17px!important;font-weight:800;color:#17181b!important;background:linear-gradient(115deg,#ffe08b,#f0bc43)!important;border-radius:16px!important;box-shadow:0 5px 18px #0003!important}
+#areaPassageiro.nr-home-mode #btnToggleSolicitacao>span{background:transparent!important;box-shadow:none!important;color:#17181b!important}
+#areaPassageiro.nr-home-mode #btnToggleSolicitacao>span:first-child{width:28px;height:28px;display:grid;place-items:center}
+#areaPassageiro.nr-home-mode #nrHomeQuick{display:flex;gap:9px;margin-top:11px}
+#nrHomeQuick button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:12px;color:#f8e4b6;background:#25262a;border:1px solid #3c3d40;border-radius:12px;margin:0;padding:10px 5px;min-height:43px;box-shadow:none}
+#nrHomeQuick button[hidden]{display:none!important}
+#nrHomeQuick button span{font-size:17px;color:#ffcf62}
+#nrHomeDrawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(88vw,390px);max-width:none;height:100%;height:100dvh;max-height:none;padding:0 0 max(18px,env(safe-area-inset-bottom));border:0;border-right:1px solid #5a4d32;border-radius:0 22px 22px 0;background:#17181c;color:#f5f2eb;overflow:auto;overscroll-behavior:contain;box-shadow:8px 0 35px #0006}
+#nrHomeDrawer::backdrop{background:#0009;backdrop-filter:blur(2px)}
+#nrHomeDrawer[open]{animation:nrDrawerIn .2s ease-out}
+@keyframes nrDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+#nrHomeDrawer .nr-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px}
+#nrHomeDrawer .nr-drawer-head strong{font-weight:800;font-size:20px;color:#ffdb82}
+#nrHomeDrawer #nrHomeMenuClose{width:42px;height:42px;margin:0;border-radius:12px;padding:8px;background:#292b30;color:#f5f2eb;border:1px solid #45464a;box-shadow:none}
+#nrHomeDrawer #nrPerfilPassageiro{margin:4px 12px 10px!important;padding:0!important;background:#222329;border:1px solid #474236;border-radius:16px}
+#nrHomeDrawer #nrPerfilPassageiro summary{cursor:pointer}
+#nrHomeDrawer #nrPerfilPassageiro>summary{display:flex;align-items:center;gap:10px;padding:14px}
+#nrHomeDrawer #nomeUsuarioBarra{font-size:16px!important}
+#nrHomeDrawer #nrIndique{margin:10px 12px!important;background:#222329!important}
+#nrHomeDrawer .nr2-nav{flex-direction:column;margin:10px 12px;padding:4px;background:#222329;border:1px solid #3d3e42;border-radius:15px;gap:0}
+#nrHomeDrawer .nr2-nav button{display:flex;align-items:center;gap:12px;justify-content:flex-start;min-height:48px;padding:9px 12px;margin:0;text-align:left;font-size:14px;border-bottom:1px solid #3b3b40;border-radius:0}
+#nrHomeDrawer .nr2-nav button:last-child{border:0}
+#nrHomeDrawer .nr2-nav button span{display:grid;place-items:center;width:28px;font-size:22px}
+#nrHomeDrawer #areaCompartilhaCliente{margin:10px 12px!important;border-color:#4d4536!important;border-radius:15px!important}
+#nrHomeDrawer #btnToggleCompartilhaCliente{padding:13px!important}
+#nrHomeDrawer #btnToggleCompartilhaCliente span span:nth-child(2){font-size:18px!important}
+#nrHomeDrawer #btnToggleCompartilhaCliente span span:nth-child(3){font-size:12px!important}
+#nrHomeDrawer .nerocar-logout{width:calc(100% - 24px);margin:12px;border:1px solid #734a4c;border-radius:12px;background:#332426;color:#ffb5b5;padding:13px;box-shadow:none}
+#nrHomeDrawer #nrPushClienteEstado{margin:5px 14px!important}
+#areaPassageiro.nr-home-mode>#nrPushClienteEstado{display:none!important}
+@media(prefers-reduced-motion:reduce){#nrHomeDrawer[open]{animation:none}}

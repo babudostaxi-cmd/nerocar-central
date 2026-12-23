@@ -1,0 +1,15 @@
+#nrBloqueiosAbrir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 24px);padding:13px;margin:10px 12px;border:1px solid #665a3e;border-radius:13px;background:#24262b;color:#f4d68b;font-size:14px;font-weight:750;text-align:left;box-shadow:none}
+#nrBloqueiosDialog{width:min(94vw,490px);max-height:88vh;max-height:88dvh;padding:18px;border-radius:20px;border:1px solid #9c7b40;background:#17181c;color:#f5f2eb;overflow:auto;box-shadow:0 12px 40px #0008}
+#nrBloqueiosDialog:not([open]){display:none!important}
+#nrBloqueiosDialog::backdrop{background:#000b}
+#nrBloqueiosDialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#nrBloqueiosDialog header small{color:#e8bd5a;font-size:10px;font-weight:800;letter-spacing:1px}
+#nrBloqueiosDialog h2{font-size:22px;margin:3px 0}
+#nrBloqueiosDialog p{font-size:13px;line-height:1.5;color:#d2d0c8}
+#nrBloqueiosDialog #nrBloqueiosStatus{color:#ffda7c}
+#nrBloqueiosDialog h3{font-size:13px;color:#e8c579;margin:18px 0 6px}
+#nrBloqueiosDialog .nr-block-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:11px 9px;background:#24262a;border:1px solid #444348;border-radius:12px;margin:6px 0}
+#nrBloqueiosDialog .nr-block-row strong{font-size:14px;overflow-wrap:anywhere;min-width:0}
+#nrBloqueiosDialog button{width:auto;flex-shrink:0;margin:0;padding:10px 11px;min-height:42px;border-radius:10px;font-size:12px;background:#38302c;color:#ffcd9b;border:1px solid #765642;box-shadow:none}
+#nrBloqueiosDialog button.nr-unblock{background:#303526;color:#e7d995;border-color:#696744}
+#nrBloqueiosDialog #nrBloqueiosFechar{background:#27282c;color:#fff;border-color:#4b4b4f;font-size:17px}
