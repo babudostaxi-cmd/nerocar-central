@@ -1822,80 +1822,36 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
     <button type="button" id="btnToggleSolicitacao" class="solicitacao-titulo"
       onclick="alternarFormularioSolicitacao()" aria-expanded="false"
       aria-controls="conteudoSolicitacao">
-      <span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></span> Para onde vamos? <span aria-hidden="true">→</span>
+      <span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></span> Pra onde vamos? <span aria-hidden="true">→</span>
     </button>
 
     <div id="nrHomeQuick"><button type="button" id="nrHomeFavorite"><span>☆</span> Favoritos</button><button type="button" id="nrHomeShared"><span>⇄</span> Caronas</button><button type="button" id="nrHomeGames" hidden><span>🎮</span> Games</button></div>
-    <div id="conteudoSolicitacao" hidden>
-<div class="nr2-book-head nr2-book-head-fechavel nr-planner-head"><h2>Nova viagem</h2><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
-    <!-- Mantido oculto para o JavaScript continuar preenchendo o nome do passageiro -->
-    <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
-
-    <button type="button" id="nrAlterarModalidade" onclick="nrAbrirModalidade()">Alterar modalidade</button>
-    <dialog id="nrModalidadeDialog" aria-labelledby="nrModalidadeTitulo">
-      <h2 id="nrModalidadeTitulo">Como você quer viajar?</h2>
-      <p>Selecione a modalidade da corrida.</p>
-<div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
-      <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="nrEscolherModalidade('carro')">
-        <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ddb457" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 2-6h14l2 6v8h-3v-3H6v3H3zM3 11h18M6 13h2m8 0h2"/></svg></span>
-        <strong>CARRO</strong>
-        <small>Tarifa calculada pela rota</small>
-      </button>
-      <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="nrEscolherModalidade('moto')">
-        <span class="modalidade-emoji" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ddb457" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="17" r="4"/><circle cx="19" cy="17" r="4"/><path d="m5 17 5-8h5l4 8M10 9l4 8H5m10-8-2-5h4"/></svg></span>
-        <strong>MOTO</strong>
-        <small>Tarifa calculada pela rota</small>
-      </button>
-    </div>
-<button type="button" class="secundario" id="nrModalidadeCancelar" onclick="nrCancelarModalidade()">Cancelar</button></dialog>
-    <select id="modalidadeCorrida" aria-hidden="true" tabindex="-1">
-      <option value="carro" selected>Carro</option>
-      <option value="moto">Moto</option>
-    </select>
-
-    <!-- A origem continua disponível para GPS, mapa, cotação e solicitação. -->
-    <textarea id="endereco" maxlength="500" autocomplete="off" hidden tabindex="-1" aria-hidden="true"></textarea>
-    <div id="sugestoesEndereco" class="sugestoes-endereco"></div>
-    <div class="campo-nerocar campo-autocomplete nr-dest-field">
-      <span class="nr-dest-icon" aria-hidden="true"></span>
-      <input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Para onde vamos?" aria-label="Para onde vamos?">
-      <span class="nr-dest-chevron" aria-hidden="true">›</span>
-      <div id="sugestoesDestino" class="sugestoes-endereco"></div>
-    </div>
-    <input id="referencia" type="hidden" value="">
-    <section id="nrParadasBox" hidden aria-label="Paradas adicionais">
-      <div id="nrParadasLista"></div>
-      <button type="button" id="nrAddParada"><span class="nr-stop-plus" aria-hidden="true">+</span><span>Adicionar parada<small>Até 3 paradas · R$ 3,00 cada</small></span><span class="nr-dest-chevron" aria-hidden="true">›</span></button>
-    </section>
-    <button type="button" id="nrFavSalvar" hidden>☆ Salvar nos favoritos</button>
-    <div id="nrPickupSummary" class="nr-pickup-summary" data-state="idle">
-      <span class="nr-pickup-icon" aria-hidden="true"></span>
-      <div class="nr-pickup-copy"><strong id="nrOrigemResumo">Embarque automático</strong><p id="nrGpsStatus" role="status" aria-live="polite">Usando sua localização atual</p></div>
-      <button type="button" id="nrAjustarOrigem" aria-haspopup="dialog">Ajustar</button>
-      <button type="button" id="nrGpsBtn" onclick="nrUsarGPS(true)" hidden aria-label="Tentar obter minha localização novamente">Tentar GPS</button>
-    </div>
-<div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" style="height:260px;border-radius:14px;margin:12px 0;z-index:1;background:#232323"></div></div>
-
-<p id="rotaInfo" role="status" style="font-size:13px;color:#f5f2eb"></p>
-    <div class="tarifa-nerocar">
-      <div class="tarifa-carro" id="iconeTarifaCorrida">🚘</div>
-
-      <div class="tarifa-info">
-        Valor calculado da corrida
-        <span class="tarifa-valor" id="valorTarifaCorrida" aria-live="polite">—</span>
-        <span id="textoModalidadeTarifa">Modalidade: Carro</span>
-        <span id="nrTaxaParadasCotacao" style="display:block;font-size:13px;color:#ddb457"></span>
-        <span id="nrBonusCotacao" style="display:block;font-size:13px;color:#87dda8"></span>
+    <div id="conteudoSolicitacao" hidden aria-label="Planeje sua corrida">
+      <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" aria-label="Mapa da sua viagem"></div></div>
+      <div id="nrViagemFicha">
+        <div class="nr-planner-head"><div><h2>Planeje sua corrida</h2><span id="rotaInfo" role="status"></span></div><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Fechar e voltar para a tela inicial">✕</button></div>
+        <span id="nomePassageiroSolicitacao" class="escondido">Carregando...</span>
+        <select id="modalidadeCorrida" aria-hidden="true" tabindex="-1"><option value="carro" selected>Carro</option><option value="moto">Moto</option></select>
+        <textarea id="endereco" maxlength="500" autocomplete="off" hidden tabindex="-1" aria-hidden="true"></textarea><div id="sugestoesEndereco" class="sugestoes-endereco"></div>
+        <div id="nrPickupSummary" class="nr-pickup-summary" data-state="idle">
+          <span class="nr-pickup-icon" aria-hidden="true"></span>
+          <div class="nr-pickup-copy"><strong id="nrOrigemResumo">Embarque automático</strong><p id="nrGpsStatus" role="status" aria-live="polite">Usando sua localização atual</p></div>
+          <button type="button" id="nrAjustarOrigem" aria-haspopup="dialog" aria-label="Editar local de embarque">Editar</button>
+          <button type="button" id="nrGpsBtn" onclick="nrUsarGPS(true)" hidden aria-label="Tentar obter minha localização novamente">Tentar GPS</button>
+        </div>
+        <div class="campo-nerocar campo-autocomplete nr-dest-field"><span class="nr-dest-icon" aria-hidden="true"></span><div class="nr-trip-destination"><label for="destinoRota">Destino</label><input id="destinoRota" autocomplete="off" maxlength="500" placeholder="Pra onde vamos?" aria-label="Pra onde vamos?"></div><button id="nrEditarDestino" type="button" aria-label="Editar destino">Editar</button><div id="sugestoesDestino" class="sugestoes-endereco"></div></div>
+        <input id="referencia" type="hidden" value="">
+        <section id="nrParadasBox" hidden aria-label="Paradas adicionais"><div id="nrParadasLista"></div><button type="button" id="nrAddParada"><span class="nr-stop-plus" aria-hidden="true">+</span><span>Adicionar parada<small>Até 3 paradas · R$ 3,00 cada</small></span></button></section>
+        <button type="button" id="nrFavSalvar" hidden>☆ Salvar nos favoritos</button>
+        <h3 class="nr-vehicle-title">Escolha seu veículo</h3>
+        <div class="modalidade-opcoes" role="group" aria-label="Escolha Carro ou Moto">
+          <button type="button" class="modalidade-opcao ativa" id="opcaoCorridaCarro" aria-pressed="true" onclick="selecionarModalidadeCorrida('carro')"><span class="modalidade-emoji" aria-hidden="true">🚘</span><span class="nr-vehicle-copy"><strong>Carro</strong></span><span class="nr-vehicle-price" id="nrPrecoCarro">—</span><span class="nr-vehicle-check" aria-hidden="true"></span></button>
+          <button type="button" class="modalidade-opcao" id="opcaoCorridaMoto" aria-pressed="false" onclick="selecionarModalidadeCorrida('moto')"><span class="modalidade-emoji" aria-hidden="true">🏍️</span><span class="nr-vehicle-copy"><strong>Moto</strong></span><span class="nr-vehicle-price" id="nrPrecoMoto">—</span><span class="nr-vehicle-check" aria-hidden="true"></span></button>
+        </div>
+        <div id="nrTaxaParadasCotacao" class="nr-trip-note"></div><div id="nrBonusCotacao" class="nr-trip-note nr-trip-bonus"></div>
+        <button id="btnSolicitar" type="button" onclick="nrConfirmarTarifa()" disabled>SOLICITAR CORRIDA</button>
+        <div id="mensagemInicial" class="aviso" role="status">Escolha seu destino para calcular a viagem.</div>
       </div>
-    </div>
-
-    <button id="btnSolicitar" type="button" onclick="document.getElementById('areaCompartilhaCliente').style.display='none'; clicarSolicitarCorrida()">
-      <span aria-hidden="true">🚘</span> <span>SOLICITAR CORRIDA</span> <span aria-hidden="true">→</span>
-    </button>
-
-    <div id="mensagemInicial" class="aviso">
-      Escolha seu destino para calcular a viagem.
-    </div>
     </div>
 
   </section>
@@ -2146,56 +2102,30 @@ const dadosMotorista=document.getElementById("dadosMotorista");
 const areaChat=document.getElementById("areaChat");
 const mensagens=document.getElementById("mensagens");
 const btnSolicitar=document.getElementById("btnSolicitar");
+let nrEnviandoCorrida=false;
 const btnNovaCorrida=document.getElementById("btnNovaCorrida");
 
-function alternarFormularioSolicitacao(){
+function alternarFormularioSolicitacao(abrirBusca=true){
  const conteudo=document.getElementById("conteudoSolicitacao");
  const botao=document.getElementById("btnToggleSolicitacao");
- if(!conteudo || !botao) return;
- const vaiAbrir=conteudo.hidden;
- conteudo.hidden=!vaiAbrir;
- botao.setAttribute("aria-expanded",String(vaiAbrir));
-
- // Ao abrir, leva o passageiro ate o botao de envio no fim do formulario.
- if(vaiAbrir){
-  botao.style.setProperty("display","none","important");
-  const areaCompartilha=document.getElementById("areaCompartilhaCliente");
-  if(areaCompartilha)areaCompartilha.style.setProperty("display","none","important");
-
-  conteudo.scrollIntoView({behavior:"instant",block:"start"});
-  nrModalidadeEscolhida=false;
-  setTimeout(nrAbrirModalidade,0);
- }
+ if(!conteudo || !botao || nrEnviandoCorrida)return;
+ if(!conteudo.hidden){fecharFormularioSolicitacao();return;}
+ conteudo.hidden=false;
+ botao.setAttribute("aria-expanded","true");
+ botao.style.setProperty("display","none","important");
+ window.nrAbrirPlanejamento?.(abrirBusca);
 }
-
 function fecharFormularioSolicitacao(){
+ if(nrEnviandoCorrida)return;
  const conteudo=document.getElementById("conteudoSolicitacao");
  const botao=document.getElementById("btnToggleSolicitacao");
  const areaCompartilha=document.getElementById("areaCompartilhaCliente");
- const modalModalidade=document.getElementById("nrModalidadeDialog");
- const dialogOrigem=document.getElementById("nrOrigemFlutuante");
- const dialogDestino=document.getElementById("nrDestinoFlutuante");
-
- if(typeof fecharEscolha==="function"){
-  try{fecharEscolha();}catch(e){}
- }
- if(modalModalidade?.open)modalModalidade.close();
- if(dialogOrigem?.open)dialogOrigem.close();
- if(dialogDestino?.open)dialogDestino.close();
+ window.nrFecharPlanejamento?.();
  if(conteudo)conteudo.hidden=true;
- if(botao){
-  botao.setAttribute("aria-expanded","false");
-  botao.style.removeProperty("display");
- }
- if(areaCompartilha){
-  areaCompartilha.classList.remove("escondido");
-  areaCompartilha.hidden=false;
-  areaCompartilha.style.removeProperty("display");
- }
- const topo=document.querySelector('.nr2-home-heading')||document.getElementById('telaSolicitacao');
- if(topo)topo.scrollIntoView({behavior:"smooth",block:"start"});
+ if(botao){botao.setAttribute("aria-expanded","false");botao.style.removeProperty("display");}
+ if(areaCompartilha){areaCompartilha.classList.remove("escondido");areaCompartilha.hidden=false;areaCompartilha.style.removeProperty("display");}
+ window.scrollTo(0,0);
 }
-
 
 /* =========================================
    MURAL NEROCAR COMPARTILHA
@@ -2578,6 +2508,7 @@ function nrConcluirSaida(){
  telaAuth.classList.remove("escondido");
  nrFecharSaida();
  nrLimparAposSaida("rota",()=>window.nrLimparRota?.());
+ nrLimparAposSaida("solicitação",()=>{document.getElementById('conteudoSolicitacao').hidden=true;const b=document.getElementById('btnToggleSolicitacao');b.style.removeProperty('display');b.setAttribute('aria-expanded','false');});
  nrLimparAposSaida("bônus",()=>window.nrBonusOcultar?.());
  nrLimparAposSaida("aviso de chegada",()=>fecharAvisoChegada());
  nrLimparAposSaida("perfil",()=>{document.getElementById("nrPerfilPassageiro").open=false;});
@@ -3063,38 +2994,21 @@ function atualizarEtapas(status){
 
 /* MODALIDADE E TARIFA DA CORRIDA */
 function selecionarModalidadeCorrida(modalidade){
+ if(nrEnviandoCorrida||!['carro','moto'].includes(modalidade))return;
  document.getElementById("modalidadeCorrida").value=modalidade;
  atualizarTarifaCorrida();
 }
-
 function atualizarTarifaCorrida(){
  const modalidade=document.getElementById("modalidadeCorrida").value;
- const ehMoto=modalidade==="moto";
- const carro=document.getElementById("opcaoCorridaCarro");
- const moto=document.getElementById("opcaoCorridaMoto");
- carro.classList.toggle("ativa",!ehMoto);
- moto.classList.toggle("ativa",ehMoto);
- carro.setAttribute("aria-pressed",String(!ehMoto));
- moto.setAttribute("aria-pressed",String(ehMoto));
- document.getElementById("iconeTarifaCorrida").textContent=ehMoto?"🏍️":"🚘";
- if(window.nrModalidadeAlterada)window.nrModalidadeAlterada();
- document.getElementById("textoModalidadeTarifa").textContent="Modalidade: "+(ehMoto?"Moto":"Carro");
+ for(const [m,id] of [['carro','opcaoCorridaCarro'],['moto','opcaoCorridaMoto']]){
+  const b=document.getElementById(id);b.classList.toggle("ativa",m===modalidade);b.setAttribute("aria-pressed",String(m===modalidade));
+ }
+ window.nrModalidadeAlterada?.();
 }
-
 /* SOLICITAR CORRIDA */
 
-function clicarSolicitarCorrida(){
- // Oculta o bloco Nerocar Compartilha assim que o passageiro toca em SOLICITAR CORRIDA.
- const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
- if(areaCompartilhaCliente){
-  areaCompartilhaCliente.style.display="none";
-  areaCompartilhaCliente.classList.add("escondido");
- }
- solicitarCorrida();
-}
-
 async function solicitarCorrida(){
- if(!nrModalidadeEscolhida){nrAbrirModalidade();return;} 
+ if(nrEnviandoCorrida)return;
  if(!usuarioAtual||!perfilPassageiro){
   notificar("Faça login","Entre na sua conta antes de solicitar uma corrida.","erro",false);
   return;
@@ -3111,6 +3025,8 @@ async function solicitarCorrida(){
  }
  const cotacao = window.nrCotacaoValida?.();
  if(!cotacao){notificar("Calcule o valor","Escolha seu destino e aguarde o cálculo da tarifa.","erro",false);return;}
+ nrEnviandoCorrida=true;
+ document.getElementById("nrViagemFicha").inert=true;
  btnSolicitar.disabled=true;
  btnSolicitar.textContent="SOLICITANDO...";
 
@@ -3215,8 +3131,9 @@ async function solicitarCorrida(){
   }
 
  }finally{
-  btnSolicitar.disabled=false;
-  btnSolicitar.textContent="SOLICITAR CORRIDA";
+  nrEnviandoCorrida=false;
+  document.getElementById("nrViagemFicha").inert=false;
+  window.nrAtualizarTarifas?.();
  }
 }
 
@@ -4055,7 +3972,7 @@ setInterval(()=>perfil(),1500);window.addEventListener('focus',()=>perfil(true))
 (()=>{
 
 const $=id=>document.getElementById(id), fields=[$('endereco'),$('destinoRota')], lists=[$('sugestoesEndereco'),$('sugestoesDestino')];
-let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quote=null, revision=0, timers=[], searches=[0,0];
+let points=[null,null], markers=[null,null], map=null,line=null, pick=null, quotes={}, quoteErrors={}, quoteLoading=false, revision=0, timers=[], searches=[0,0];
 let stops=[],stopMarkers=[];
 let gpsRequest=0, gpsManual=false, gpsState="idle", gpsError=null;
 let gpsFix=null,gpsJob=null,gpsWarmUid=null,gpsGeneration=0;
@@ -4193,8 +4110,23 @@ window.nrPrepararGPS=()=>{
  gpsObter(uid).catch(()=>{ /* A solicitação mostra o motivo se a próxima captura falhar. */ });
 };
 const info=t=>$('rotaInfo').textContent=t;
-function precoTexto(texto,carregando=false){const el=$('valorTarifaCorrida');el.classList.toggle('nr-carregando',carregando);el.textContent=texto;}
-function invalidate(){revision++;quote=null;$('nrBonusCotacao').textContent='';$('nrTaxaParadasCotacao').textContent='';precoTexto('—');if(line&&map){line.setMap(null);line=null;}}
+const moneyTrip=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const modalidadeAtual=()=>$('modalidadeCorrida').value;
+function validQuote(m){const q=quotes[m];return ready()&&q&&q.uid===usuarioAtual?.id&&q.vehicle_type===m&&Date.parse(q.expires_at)>Date.now()?q:null;}
+function renderQuotes(){
+ for(const [m,id] of [['carro','nrPrecoCarro'],['moto','nrPrecoMoto']]){
+  const q=validQuote(m), el=$(id);
+  el.textContent=q?moneyTrip(Math.max(0,Number(q.fare)-q.bonus_desconto)):quoteLoading?'Calculando…':quoteErrors[m]?'Indisponível':quotes[m]?'Expirou':'—';
+  el.classList.toggle('nr-price-unavailable',!q);el.title=quoteErrors[m]||'';
+ }
+ const q=validQuote(modalidadeAtual()), btn=$('btnSolicitar');
+ $('nrTaxaParadasCotacao').textContent=q&&Number(q.adicional_paradas)>0?'Adicional de '+stops.length+(stops.length===1?' parada: ':' paradas: ')+moneyTrip(q.adicional_paradas):'';
+ $('nrBonusCotacao').textContent=q&&q.bonus_desconto>0?'Tarifa: '+moneyTrip(q.fare)+' · Crédito: −'+moneyTrip(q.bonus_desconto):'';
+ if(nrEnviandoCorrida){btn.disabled=true;return;}
+ btn.disabled=quoteLoading||!ready();
+ btn.textContent=quoteLoading?'CALCULANDO TARIFAS…':q?'SOLICITAR '+(modalidadeAtual()==='moto'?'MOTO':'CARRO'):ready()?'ATUALIZAR VALORES':'ESCOLHA O DESTINO';
+}
+function invalidate(){revision++;quotes={};quoteErrors={};quoteLoading=false;renderQuotes();if(line&&map){line.setMap(null);line=null;}}
 function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
 function atualizarPlanejamento(){
  const destinoPronto=!!points[1]&&points[1].address===fields[1].value;
@@ -4204,26 +4136,30 @@ function atualizarPlanejamento(){
  const origemPronta=!!points[0]&&points[0].address===fields[0].value;
  const estado=gpsState==='locating'?'locating':origemPronta?(gpsManual?'manual':'resolved'):gpsState;
  $('nrPickupSummary').dataset.state=estado;
- $('nrOrigemResumo').textContent=estado==='locating'?'Localizando embarque…':origemPronta?(gpsManual?'Local de embarque':'Embarque automático'):estado==='error'?'Localização indisponível':'Embarque automático';
+ $('nrOrigemResumo').textContent=estado==='locating'?'Localizando embarque…':estado==='error'?'Localização indisponível':'Local de embarque';
  const status=$('nrGpsStatus');
  status.textContent=estado==='locating'?'Você já pode escolher o destino':origemPronta?((!gpsManual&&points[0].accuracy>40?'Aproximado (± '+Math.ceil(points[0].accuracy)+' m) · ':'')+points[0].address):estado==='error'?gpsMensagem(gpsError):'Usando sua localização atual';
  status.title=status.textContent;
  $('nrGpsBtn').hidden=estado!=='error'&&estado!=='manual'&&!(estado==='resolved'&&points[0]?.accuracy>40);
- $('nrAjustarOrigem').textContent='Ajustar';
+ $('nrAjustarOrigem').textContent='Editar';
+ if(!nrEnviandoCorrida&&!ready())$('mensagemInicial').textContent=destinoPronto?'Confirme seu embarque para calcular as tarifas.':'Escolha seu destino para calcular a viagem.';
+ renderQuotes();
 }
 let mapPromise=null, gpsBias=null;
 const escolhaPainel=$('nrEscolhaMapaPainel'), escolhaFundo=$('nrEscolhaMapaFundo'), escolhaAviso=$('nrEscolhaMapaAviso');
 let escolhaSeq=0, bloqueados=[], stopMapPick=null;
 function fecharEscolha(){
+ const wasChoosing=!escolhaFundo.hidden;
  escolhaSeq++;pick=null;stopMapPick=null;escolhaFundo.hidden=true;escolhaAviso.hidden=true;escolhaPainel.classList.remove('nr-escolhendo');escolhaFundo.style.display='none';escolhaAviso.style.display='none';
  for(const el of bloqueados)el.inert=false;bloqueados=[];
+ if(wasChoosing&&map)requestAnimationFrame(()=>google.maps.event.trigger(map,'resize'));
 }
 function abrirEscolha(i){
  $('nrEscolhaMapaTitulo').textContent=i==='stop'?'MARCAR PARADA':i?'MARCAR DESTINO':'MARCAR ORIGEM';
  $('nrEscolhaMapaTexto').textContent=i==='stop'?'Toque no mapa para selecionar o local da parada.':i?'Toque no mapa para selecionar seu destino.':'Toque no mapa para selecionar seu local de embarque.';
  escolhaAviso.hidden=false;escolhaFundo.hidden=false;escolhaPainel.classList.add('nr-escolhendo');escolhaFundo.style.removeProperty('display');escolhaAviso.style.removeProperty('display');
  for(let el=escolhaPainel;el&&el!==document.body;el=el.parentElement){for(const sibling of el.parentElement.children){if(sibling!==el&&sibling!==escolhaFundo&&!sibling.inert&&!['SCRIPT','STYLE','LINK'].includes(sibling.tagName)){sibling.inert=true;bloqueados.push(sibling);}}}
- escolhaPainel.scrollIntoView({block:'center',behavior:'instant'});
+ if(map)requestAnimationFrame(()=>google.maps.event.trigger(map,'resize'));
 }
 $('nrEscolhaMapaCancelar').onclick=()=>{const parada=pick==='stop';fecharEscolha();if(!parada)info('Seleção cancelada.');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!escolhaFundo.hidden)fecharEscolha();});
@@ -4253,6 +4189,7 @@ fields[1].setAttribute('aria-haspopup','dialog');
 function fecharDestino(){if(!destinoDialog.open)return;searches[1]++;clearTimeout(timers[1]);sessions[1]=null;lists[1].style.display='none';destinoBusca.blur();destinoDialog.close();}
 function abrirDestino(){if(destinoDialog.open)return;destinoBusca.value=fields[1].value;destinoStatus.textContent='Digite pelo menos 3 caracteres.';destinoDialog.showModal();destinoBusca.focus();destinoBusca.select();if(destinoBusca.value.length>=3)destinoBusca.dispatchEvent(new Event('input'));}
 fields[1].addEventListener('click',abrirDestino);
+$('nrEditarDestino').onclick=abrirDestino;
 fields[1].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirDestino();}});
 $('nrDestinoFechar').onclick=fecharDestino;
 destinoDialog.addEventListener('cancel',e=>{e.preventDefault();fecharDestino();});
@@ -4342,18 +4279,61 @@ $('nrParadaBusca').addEventListener('input',()=>{limparParadaFavoritos();clearTi
  for(const item of suggestions){const pred=item.placePrediction;if(!pred)continue;const b=document.createElement('button');b.type='button';b.textContent=pred.text.toString();b.style.cssText='padding:10px;margin:5px 0;background:#292929;color:#fff;text-align:left;font-size:13px';b.onclick=async()=>{const choose=++stopSeq;list.replaceChildren();try{const place=pred.toPlace();await place.fetchFields({fields:['location']});if(choose!==stopSeq||!stopDialog.open||!place.location)return;salvarParada({address:pred.text.toString(),lat:place.location.lat(),lon:place.location.lng()},editStop);}catch(e){if(choose===stopSeq)msg.textContent='Não foi possível localizar o endereço.';}};list.append(b);}
  msg.textContent=list.childElementCount?'Selecione o endereço • Google Maps':'Nenhum endereço encontrado.';
  }catch(e){if(seq===stopSeq)msg.textContent='Não foi possível buscar endereços.';}},450);});
-window.nrCalcular=async()=>{if(!ready()){info('Escolha o destino e confirme seu local de embarque.');return;}invalidate();const rev=revision, modality=$('modalidadeCorrida').value, uid=usuarioAtual?.id;precoTexto('Calculando preço...',true);info('Calculando rota e tarifa...');try{const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{vehicle_type:modality,pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))}});if(rev!==revision||uid!==usuarioAtual?.id)return;if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo');if(stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
-const painel=await window.nrBonusAtualizar();
-if(rev!==revision||uid!==usuarioAtual?.id)return;
-if(!painel?.success)throw Error('Não foi possível conferir seu crédito. Tente novamente.');
-const bonus=Math.min(Number(data.fare),Number(painel.saldo)||0);
-quote={...data,uid,bonus_desconto:Math.round(bonus*100)/100};
-precoTexto(Number(data.fare-bonus).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}));
-const taxaParadas=Number(data.adicional_paradas||0);
-$('nrTaxaParadasCotacao').textContent=taxaParadas>0?'Adicional de '+stops.length+(stops.length===1?' parada: ':' paradas: ')+taxaParadas.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
-$('nrBonusCotacao').textContent=bonus>0?'Tarifa: '+Number(data.fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' • Crédito: −'+bonus.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';info(`${data.distance_km} km • ${data.route_duration_minutes} min${data.regiao_especial?' • '+data.regiao_especial:''}${Number(data.extra_fare)>0?' • Adicional: '+Number(data.extra_fare).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):''}`);await initMap();if(rev===revision&&map&&data.geometry){refreshStopMarkers();line=nrPolyline(map,data.geometry);if(pick===null)nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));}}catch(e){if(rev===revision){precoTexto('—');info(e.message||'Erro ao calcular.');}}finally{if(rev===revision&&$('valorTarifaCorrida').classList.contains('nr-carregando'))precoTexto('—');}};
-window.nrCotacaoValida=()=>ready()&&quote&&quote.uid===usuarioAtual?.id&&quote.vehicle_type===$('modalidadeCorrida').value&&Date.parse(quote.expires_at)>Date.now()?quote:null;
-window.nrModalidadeAlterada=()=>{invalidate();if(ready())window.nrCalcular();};
+async function drawQuote(q,rev){
+ if(!q)return;
+ info(`${q.distance_km} km · ${q.route_duration_minutes} min${q.regiao_especial?' · '+q.regiao_especial:''}${Number(q.extra_fare)>0?' · Adicional: '+moneyTrip(q.extra_fare):''}`);
+ await initMap();
+ if(rev!==revision||!map||q!==validQuote(modalidadeAtual())||!q.geometry)return;
+ if(line)line.setMap(null);refreshStopMarkers();line=nrPolyline(map,q.geometry);
+ if(pick===null)nrBounds(map,line.getPath().getArray().map(p=>[p.lat(),p.lng()]));
+}
+window.nrCalcular=async()=>{
+ if(!ready()){info('Escolha o destino e confirme seu local de embarque.');renderQuotes();return;}
+ invalidate();const rev=revision,uid=usuarioAtual?.id;
+ const payload={pickup_address:points[0].address,pickup_latitude:points[0].lat,pickup_longitude:points[0].lon,destination_address:points[1].address,destination_latitude:points[1].lat,destination_longitude:points[1].lon,stops:stops.map(p=>({...p}))};
+ const current=()=>rev===revision&&uid===usuarioAtual?.id;
+ quoteLoading=true;$('mensagemInicial').textContent='';renderQuotes();info('Calculando rota e tarifas…');
+ try{
+  const [results,painel]=await Promise.all([
+   Promise.allSettled(['carro','moto'].map(async modality=>{
+    const {data,error}=await db.functions.invoke('calcular-tarifa',{body:{...payload,vehicle_type:modality}});
+    if(error||!data?.success)throw Error(data?.message||error?.message||'Falha no cálculo.');
+    if(data.vehicle_type&&data.vehicle_type!==modality)throw Error('Modalidade divergente.');
+    if(!data.cotacao_id||!Number.isFinite(Number(data.fare))||Number(data.fare)<0||!(Date.parse(data.expires_at)>Date.now()))throw Error('Cotação inválida ou expirada.');
+    if(payload.stops.length&&(!Array.isArray(data.paradas)||data.paradas.length!==payload.stops.length))throw Error('As paradas não foram incluídas. Tente novamente.');
+    return {...data,vehicle_type:modality};
+   })),
+   window.nrBonusAtualizar()
+  ]);
+  if(!current())return;
+  if(!painel?.success)throw Error('Não foi possível conferir seu crédito. Tente novamente.');
+  ['carro','moto'].forEach((m,i)=>{
+   const result=results[i];
+   if(result.status==='fulfilled'){
+    const data=result.value, bonus=Math.max(0,Math.min(Number(data.fare),Number(painel.saldo)||0));
+    quotes[m]={...data,uid,bonus_desconto:Math.round(bonus*100)/100};
+   }else quoteErrors[m]=result.reason?.message||'Tarifa indisponível.';
+  });
+  const q=validQuote(modalidadeAtual());
+  if(q)drawQuote(q,rev).catch(()=>{});
+  else info(quoteErrors[modalidadeAtual()]||'Escolha uma opção disponível ou atualize as tarifas.');
+ }catch(e){if(current()){quoteErrors={carro:e.message||'Falha no cálculo.',moto:e.message||'Falha no cálculo.'};info(e.message||'Não foi possível calcular as tarifas.');}}
+ finally{if(current()){quoteLoading=false;renderQuotes();}}
+};
+window.nrCotacaoValida=()=>validQuote(modalidadeAtual());
+window.nrAtualizarTarifas=renderQuotes;
+window.nrModalidadeAlterada=()=>{
+ renderQuotes();
+ const q=validQuote(modalidadeAtual());
+ if(q)drawQuote(q,revision).catch(()=>{});
+ else if(!quoteLoading&&ready())info(quoteErrors[modalidadeAtual()]||'Atualize o valor desta modalidade.');
+};
+window.nrConfirmarTarifa=()=>{
+ if(nrEnviandoCorrida||quoteLoading||!ready())return;
+ if(!validQuote(modalidadeAtual())){window.nrCalcular();return;}
+ solicitarCorrida();
+};
+setInterval(()=>{if(!$('conteudoSolicitacao').hidden&&!quoteLoading&&!nrEnviandoCorrida)renderQuotes();},1000);
 window.nrLimparRota=()=>{closeStop();stops=[];renderStops();refreshStopMarkers();fecharOrigem();fecharDestino();fecharEscolha();window.nrCancelarGPS();gpsManual=false;gpsState='idle';gpsError=null;gpsBias=null;gpsFix=null;gpsGeneration++;gpsJob=null;gpsWarmUid=null;gpsNativoAtivo?.cancel();invalidate();points=[null,null];searches=searches.map(x=>x+1);fields.forEach(f=>f.value='');lists.forEach(l=>l.style.display='none');markers.forEach(m=>{if(m&&map)m.setMap(null);});markers=[null,null];info('');atualizarPlanejamento();};
 window.nrCancelarGPS=(focar=false)=>{
  gpsManual=true;gpsRequest++;gpsError=null;if(gpsNativoAtivo){gpsGeneration++;gpsJob=null;gpsNativoAtivo.cancel();}gpsState=points[0]?'manual':'error';$('nrGpsBtn').disabled=false;atualizarPlanejamento();
@@ -4401,7 +4381,7 @@ const favKey=()=> 'nerocar:favoritos:v1:'+usuarioAtual?.id;
 function favRead(){try{const a=JSON.parse(localStorage.getItem(favKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.nome==='string'&&typeof x.address==='string'&&Number.isFinite(x.lat)&&Number.isFinite(x.lon)&&Math.abs(x.lat)<=90&&Math.abs(x.lon)<=180):[];}catch{return [];}}
 function favWrite(a){try{localStorage.setItem(favKey(),JSON.stringify(a));return true;}catch{$('nrFavMsg').textContent='Não foi possível salvar os favoritos neste aparelho.';return false;}}
 function favAtivo(){return !!usuarioAtual?.id&&!$('areaPassageiro').classList.contains('escondido')&&!$('telaSolicitacao').classList.contains('escondido');}
-function favForm(){if($('conteudoSolicitacao').hidden)$('btnToggleSolicitacao').click();}
+function favForm(){if($('conteudoSolicitacao').hidden)alternarFormularioSolicitacao(false);}
 function favRender(){$('nrFavEditor').hidden=true;$('nrFavLista').hidden=false;$('nrFavNovo').hidden=false;favPending=null;const list=$('nrFavLista');list.replaceChildren();const a=favRead();$('nrFavMsg').textContent=a.length?'Toque em um endereço para usar como destino.':'Nenhum endereço favorito. Adicione seu primeiro destino.';a.forEach((x,i)=>{const row=document.createElement('div');row.className='nr-fav-row';const use=document.createElement('button');use.type='button';use.className='nr-fav-use';const name=document.createElement('strong');name.textContent=x.nome;const addr=document.createElement('small');addr.textContent=x.address;use.append(name,addr);use.onclick=()=>{if(!favAtivo()||favUid!==usuarioAtual.id)return;favDialog.close();favForm();select(1,{address:x.address,lat:x.lat,lon:x.lon});};const edit=document.createElement('button');edit.type='button';edit.textContent='Editar nome';edit.onclick=()=>{if(favUid!==usuarioAtual?.id)return;favEdit(x,i);};const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.onclick=()=>{if(favUid!==usuarioAtual?.id)return;if(del.dataset.confirm!=='1'){del.dataset.confirm='1';del.textContent='Confirmar exclusão';return;}if(favWrite(favRead().filter((_,j)=>j!==i)))favRender();};row.append(use,edit,del);list.append(row);});}
 let favPending=null;
 function favEdit(p,index=-1){
@@ -4471,9 +4451,14 @@ setInterval(()=>{if(favDialog.open&&(!favAtivo()||favUid!==usuarioAtual?.id)){fa
 
 atualizarPlanejamento();
 window.nrPrepararGPS();
-$('btnToggleSolicitacao').addEventListener('click',()=>{
- if(!$('conteudoSolicitacao').hidden){window.nrUsarGPS();initMap();}
-});
+window.nrAbrirPlanejamento=(abrirBusca=true)=>{
+ $('nrViagemFicha').scrollTop=0;
+ window.nrUsarGPS();
+ initMap().then(m=>{if(!m||$('conteudoSolicitacao').hidden)return;google.maps.event.trigger(m,'resize');const q=validQuote(modalidadeAtual());if(q)drawQuote(q,revision).catch(()=>{});else if(points.some(Boolean))nrBounds(m,points.filter(Boolean).map(x=>[x.lat,x.lon]));});
+ if(ready()&&!validQuote(modalidadeAtual())&&!quoteLoading)window.nrCalcular();
+ if(abrirBusca&&!points[1])abrirDestino();
+};
+window.nrFecharPlanejamento=()=>{fecharEscolha();fecharOrigem();fecharDestino();closeStop();};
 // Ao voltar das configurações de permissão, faça uma tentativa única se a origem ainda estiver vazia.
 let ultimoRetornoGPS=0;
 function nrRetomarGPS(){
@@ -4774,24 +4759,7 @@ form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=t
 #nrOrigemFlutuante #sugestoesEndereco{position:static!important;width:100%;max-height:none;overflow:visible;background:#232323;color:#f5f2eb;border:0;box-shadow:none;margin:0}
 #nrOrigemFlutuante .sugestao-endereco{color:#f5f2eb;background:#232323;border-bottom:1px solid #41403a;padding:14px 10px;min-height:44px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
 #nrOrigemFlutuante #nrOrigemMapa{width:100%;min-height:44px;background:#232323;color:#ddb457;border:1px solid #78613a;border-radius:12px;margin-top:12px;font-size:13px}
-</style><style>
-#nrModalidadeDialog{width:calc(100% - 32px);max-width:420px;background:#232323;color:#f5f2eb;border:1px solid #665337;border-radius:20px;padding:18px;max-height:85vh;overflow:auto}
-#nrModalidadeDialog::backdrop{background:#000c}
-#nrModalidadeDialog h2{margin:0 0 8px}#nrModalidadeDialog p{font-size:13px;color:#bdb9b0;margin:0 0 12px}
-#nrModalidadeDialog .modalidade-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
-#nrModalidadeDialog .modalidade-opcao{min-height:105px;margin:0}
-#nrModalidadeDialog .modalidade-opcao small{font-size:11px}
-#nrAlterarModalidade{display:block;width:auto;margin:4px 0 8px;padding:6px 10px;background:#232323;color:#ddb457;border:1px solid #665337;font-size:11px;border-radius:8px}
 </style><script>
-let nrModalidadeEscolhida=false;
-function nrModalidadeVisivel(){return !document.getElementById('conteudoSolicitacao').hidden && !document.getElementById('telaSolicitacao').classList.contains('escondido') && !document.getElementById('areaPassageiro').classList.contains('escondido');}
-function nrAbrirModalidade(){const d=document.getElementById('nrModalidadeDialog');if(!nrModalidadeVisivel()||d.open)return;if(document.querySelector('dialog[open]'))return;d.showModal();}
-function nrEscolherModalidade(m){selecionarModalidadeCorrida(m);nrModalidadeEscolhida=true;document.getElementById('nrAlterarModalidade').textContent=(m==='moto'?'Moto':'Carro')+' · Alterar';document.getElementById('nrModalidadeDialog').close();}
-function nrCancelarModalidade(){document.getElementById('nrModalidadeDialog').close();}
-const nrModalObs=new MutationObserver(()=>{if(!nrModalidadeVisivel()){nrModalidadeEscolhida=false;const d=document.getElementById('nrModalidadeDialog');if(d.open)d.close();document.getElementById('nrAlterarModalidade').textContent='Escolher modalidade';}});
-for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])nrModalObs.observe(document.getElementById(id),{attributes:true,attributeFilter:['hidden','class']});
-document.addEventListener('close',e=>{if(e.target.id!=='nrModalidadeDialog'&&!nrModalidadeEscolhida)setTimeout(nrAbrirModalidade,0);},true);
-</script><script>
 (()=>{function retomar(){if(document.hidden||!corridaId||!passageiroToken||!intervaloAcompanhamento)return;acompanharCorrida();}window.addEventListener('focus',retomar);window.addEventListener('online',retomar);document.addEventListener('visibilitychange',retomar);})();
 </script>
 <style id="nerocar-preto-dourado">
@@ -4915,6 +4883,59 @@ if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blo
 <link rel="stylesheet" href="motorista-games.css?v=25"><script src="motorista-games.js?v=42"></script>
 <link rel="stylesheet" href="nerocar-passageiro-home.css?v=1"><script src="nerocar-passageiro-home.js?v=1"></script>
 <link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
+<style id="nr-trip-sheet">
+/* Ficha de viagem única: mapa visível + endereços e tarifas reais. */
+#areaPassageiro #telaSolicitacao #btnToggleSolicitacao{background:linear-gradient(135deg,#efd08a,#ddb457 55%,#b98a3b)!important;color:#171300!important;border:1px solid #c6a05a!important}
+#areaPassageiro #telaSolicitacao #conteudoSolicitacao:not([hidden]){position:fixed;inset:0;margin:0 auto;width:min(100%,500px);height:100%;height:100dvh;padding:0;z-index:1000;box-sizing:border-box;display:flex;flex-direction:column;background:#d8d6cd;overflow:hidden;isolation:isolate}
+#areaPassageiro #telaSolicitacao #conteudoSolicitacao[hidden]{display:none!important}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel{position:relative;display:flex;flex-direction:column;flex:0 0 clamp(160px,36dvh,360px);min-height:0;overflow:hidden;background:#e8e5dc;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel #rotaMapa{flex:1 1 0;width:100%;height:auto!important;min-height:0!important;margin:0!important;border-radius:0!important;background:#e8e5dc!important}
+#areaPassageiro #telaSolicitacao #nrViagemFicha{position:relative;flex:1 1 0;min-height:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;margin:-18px 0 0;z-index:2;padding:12px 16px max(18px,env(safe-area-inset-bottom));background:#151515;color:#f5f2eb;border:1px solid #39352c;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px #0005;scrollbar-width:thin}
+#areaPassageiro #telaSolicitacao .nr-planner-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px;padding:0}
+#areaPassageiro #telaSolicitacao .nr-planner-head h2{font-size:21px;letter-spacing:-.5px;margin:0;color:#f5f2eb}
+#areaPassageiro #telaSolicitacao #rotaInfo{display:block;color:#bdb9b0;font-size:11px!important;line-height:1.35;margin:3px 0 0}
+#areaPassageiro #telaSolicitacao #rotaInfo:empty{display:none}
+#areaPassageiro #telaSolicitacao #btnFecharSolicitacao{width:38px;height:38px;min-height:38px;flex:0 0 38px;margin:0;padding:0;border-radius:12px;background:#262626;color:#ddb457;border:1px solid #494234;box-shadow:none}
+#areaPassageiro #telaSolicitacao #nrPickupSummary,#areaPassageiro #telaSolicitacao .nr-dest-field{display:flex;min-height:57px;margin:7px 0;padding:8px 10px;gap:9px;background:#222222;border:1px solid #3d3b35;border-radius:13px;box-shadow:none;box-sizing:border-box}
+#areaPassageiro #telaSolicitacao .nr-pickup-copy strong,#areaPassageiro #telaSolicitacao .nr-trip-destination label{display:block;font-size:11px!important;font-weight:600;color:#bdb9b0;margin:0 0 2px;padding:0;line-height:1.2}
+#areaPassageiro #telaSolicitacao #nrGpsStatus{font-size:13px!important;line-height:1.3;color:#f5f2eb;margin:0!important}
+#areaPassageiro #telaSolicitacao .nr-pickup-icon{border-color:#ddb457;width:18px;height:18px;flex-basis:18px}
+#areaPassageiro #telaSolicitacao .nr-pickup-icon::after{background:#ddb457;inset:4px}
+#areaPassageiro #telaSolicitacao .nr-trip-destination{flex:1;min-width:0}
+#areaPassageiro #telaSolicitacao .nr-trip-destination input{display:block;width:100%;min-height:24px;margin:0;padding:0;border:0;background:transparent;font-size:15px!important;font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+#areaPassageiro #telaSolicitacao #nrEditarDestino,#areaPassageiro #telaSolicitacao #nrAjustarOrigem{width:auto;min-width:45px;min-height:36px;margin:0!important;padding:5px 2px!important;border:0;background:transparent;color:#ddb457;font-size:12px!important;box-shadow:none}
+#areaPassageiro #telaSolicitacao #nrParadasBox{margin:2px 0;padding:0}
+#areaPassageiro #telaSolicitacao #nrAddParada{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:auto;min-height:36px;margin:0 0 0 auto;padding:4px 0;border:0;background:none;color:#ddb457;box-shadow:none;font-size:12px}
+#areaPassageiro #telaSolicitacao #nrAddParada small{font-size:10px}
+#areaPassageiro #telaSolicitacao #nrAddParada .nr-stop-plus{width:22px;height:22px;flex-basis:22px;font-size:17px;background:#343027;color:#ddb457}
+#areaPassageiro #telaSolicitacao #nrFavSalvar{min-height:30px;margin:0;padding:4px 0;color:#ddb457;font-size:11px}
+#areaPassageiro #telaSolicitacao .nr-vehicle-title{font-size:15px;font-weight:750;margin:10px 0 7px;color:#f5f2eb;letter-spacing:.1px}
+#areaPassageiro #telaSolicitacao .modalidade-opcoes{display:flex;flex-direction:column;gap:7px;margin:0}
+#areaPassageiro #telaSolicitacao .modalidade-opcao{display:grid;grid-template-columns:42px minmax(64px,1fr) minmax(70px,auto) 18px;align-items:center;text-align:left;gap:8px;min-height:61px;margin:0;padding:8px 10px;border:1px solid #41403a;border-radius:13px;color:#f5f2eb;background:#222222;box-shadow:none}
+#areaPassageiro #telaSolicitacao .modalidade-opcao.ativa{background:#29261f;border:1px solid #ddb457;box-shadow:inset 3px 0 #ddb457}
+#areaPassageiro #telaSolicitacao .modalidade-emoji{font-size:29px;grid-row:auto;text-align:center}
+#areaPassageiro #telaSolicitacao .nr-vehicle-copy{min-width:0}
+#areaPassageiro #telaSolicitacao .nr-vehicle-copy strong{display:block;font-size:15px;letter-spacing:0}
+#areaPassageiro #telaSolicitacao .nr-vehicle-copy small{display:block;margin-top:2px;font-size:11px;color:#bdb9b0}
+#areaPassageiro #telaSolicitacao .nr-vehicle-price{font-size:clamp(18px,5.5vw,24px);font-weight:850;text-align:right;line-height:1.1;white-space:nowrap;color:#f5f2eb;font-variant-numeric:tabular-nums}
+#areaPassageiro #telaSolicitacao .nr-price-unavailable{font-size:11px;color:#bdb9b0;font-weight:600}
+.nr-vehicle-check{display:block;width:16px;height:16px;border:1px solid #7a756a;border-radius:50%;box-sizing:border-box}
+.modalidade-opcao.ativa .nr-vehicle-check{border:5px solid #ddb457;background:#181818}
+.nr-trip-note{font-size:11px;color:#ddb457;margin:6px 0 0;line-height:1.35}
+.nr-trip-note:empty{display:none}
+.nr-trip-note.nr-trip-bonus{color:#87dda8}
+#areaPassageiro #telaSolicitacao #btnSolicitar{margin:9px 0 0;padding:10px 8px;min-height:46px;border-radius:13px;letter-spacing:.3px;box-shadow:none!important}
+#areaPassageiro #telaSolicitacao #btnSolicitar:disabled{opacity:.63}
+#areaPassageiro #telaSolicitacao #mensagemInicial{margin:5px 0 0;color:#bdb9b0;font-size:11px;line-height:1.3}
+#nrEscolhaMapaFundo:not([hidden]){background:transparent;pointer-events:none}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel.nr-escolhendo{flex:1 1 0;z-index:3;background:#151515;border-radius:0;box-shadow:none}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel.nr-escolhendo #rotaMapa{height:auto!important;flex:1 1 0}
+#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel.nr-escolhendo + #nrViagemFicha{position:absolute;inset:auto 0 0;visibility:hidden;pointer-events:none;height:60%;overflow:hidden}
+#nrDestinoFlutuante,#nrOrigemFlutuante,#nrParadaDialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,500px);max-width:100%;max-height:70vh;max-height:70dvh;border-radius:24px 24px 0 0;background:#151515;padding:16px 16px max(18px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0005}
+#nrDestinoFlutuante::backdrop,#nrOrigemFlutuante::backdrop,#nrParadaDialog::backdrop{background:#0003}
+@media(max-height:660px){#areaPassageiro #telaSolicitacao #nrEscolhaMapaPainel{flex-basis:28dvh}}
+@media(max-width:350px){#areaPassageiro #telaSolicitacao #nrViagemFicha{padding-inline:10px}#areaPassageiro #telaSolicitacao .modalidade-opcao{grid-template-columns:31px minmax(52px,1fr) minmax(65px,auto) 16px;gap:6px}}
+</style>
 </body>
 </html>
 
