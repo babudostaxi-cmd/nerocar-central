@@ -4183,7 +4183,7 @@ function select(i,p){
 const destinoDialog=document.createElement('dialog');
 destinoDialog.id='nrDestinoFlutuante';
 destinoDialog.setAttribute('aria-labelledby','nrDestinoTitulo');
-destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrDestinoFavoritos" style="margin:8px 0;background:#232323;color:#ddb457;border:1px solid #665337">★ Endereços favoritos</button><div id="nrDestinoFavLista" hidden style="max-height:35vh;overflow:auto"></div><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
+destinoDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrDestinoTitulo">Para onde vamos?</h2><button type="button" id="nrDestinoFechar" aria-label="Fechar">✕</button></div><input id="nrDestinoBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o destino"><p id="nrDestinoStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrDestinoResultados"></div><button type="button" id="nrDestinoFavoritos" style="margin:8px 0;background:#232323;color:#ddb457;border:1px solid #665337">★ Endereços favoritos</button><div id="nrDestinoFavLista" hidden style="max-height:35vh;overflow:auto"></div><button type="button" id="nrDestinoMapa">Selecionar destino no mapa</button>`;
 document.body.append(destinoDialog);
 const destinoBusca=$('nrDestinoBusca'), destinoStatus=$('nrDestinoStatus');
 $('nrDestinoResultados').append(lists[1]);
@@ -4204,7 +4204,7 @@ for(const id of ['conteudoSolicitacao','telaSolicitacao','areaPassageiro'])desti
 const origemDialog=document.createElement('dialog');
 origemDialog.id='nrOrigemFlutuante';
 origemDialog.setAttribute('aria-labelledby','nrOrigemTitulo');
-origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><button type="button" id="nrOrigemFavoritos" style="margin:8px 0;background:#232323;color:#ddb457;border:1px solid #665337">★ Endereços favoritos</button><div id="nrOrigemFavLista" hidden style="max-height:35vh;overflow:auto"></div><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
+origemDialog.innerHTML=`<div class="nr-dest-head"><h2 id="nrOrigemTitulo">Onde vamos buscar você?</h2><button type="button" id="nrOrigemFechar" aria-label="Fechar">✕</button></div><input id="nrOrigemBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite a origem"><p id="nrOrigemStatus" role="status">Digite pelo menos 3 caracteres.</p><div id="nrOrigemResultados"></div><button type="button" id="nrOrigemFavoritos" style="margin:8px 0;background:#232323;color:#ddb457;border:1px solid #665337">★ Endereços favoritos</button><div id="nrOrigemFavLista" hidden style="max-height:35vh;overflow:auto"></div><button type="button" id="nrOrigemMapa">Selecionar origem no mapa</button>`;
 document.body.append(origemDialog);
 const origemBusca=$('nrOrigemBusca'), origemStatus=$('nrOrigemStatus');
 $('nrOrigemResultados').append(lists[0]);
@@ -4225,7 +4225,7 @@ window.nrMarcar=async i=>{fecharEscolha();if(i===0)window.nrCancelarGPS();docume
 const stopDialog=document.createElement('dialog');
 stopDialog.id='nrParadaDialog';stopDialog.setAttribute('aria-labelledby','nrParadaTitulo');
 
-stopDialog.innerHTML='<div class="nr-dest-head"><h2 id="nrParadaTitulo">Adicionar parada</h2><button type="button" id="nrParadaFechar" aria-label="Fechar">✕</button></div><input id="nrParadaBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o endereço da parada"><div class="nr-stop-actions"><button type="button" id="nrParadaMapa">📍 Selecionar no mapa</button><button type="button" id="nrParadaFavoritos" aria-expanded="false" aria-controls="nrParadaFavLista">★ Favoritos</button></div><div id="nrParadaFavLista" hidden></div><p id="nrParadaStatus" role="status"></p><div id="nrParadaResultados"></div>';
+stopDialog.innerHTML='<div class="nr-dest-head"><h2 id="nrParadaTitulo">Adicionar parada</h2><button type="button" id="nrParadaFechar" aria-label="Fechar">✕</button></div><input id="nrParadaBusca" type="search" autocomplete="off" maxlength="500" placeholder="Digite o endereço da parada"><p id="nrParadaStatus" role="status"></p><div id="nrParadaResultados"></div><div class="nr-stop-actions"><button type="button" id="nrParadaMapa">📍 Selecionar no mapa</button><button type="button" id="nrParadaFavoritos" aria-expanded="false" aria-controls="nrParadaFavLista">★ Favoritos</button></div><div id="nrParadaFavLista" hidden></div>';
 document.body.append(stopDialog);
 let stopSeq=0, stopTimer=null, stopSession=null, editStop=-1;
 function limparParadaFavoritos(){$('nrParadaFavLista').hidden=true;$('nrParadaFavLista').replaceChildren();$('nrParadaFavoritos').setAttribute('aria-expanded','false');}
