@@ -4117,12 +4117,13 @@ const modalidadeAtual=()=>$('modalidadeCorrida').value;
 function validQuote(m){const q=quotes[m];return ready()&&q&&q.uid===usuarioAtual?.id&&q.vehicle_type===m&&Date.parse(q.expires_at)>Date.now()?q:null;}
 function renderQuotes(){
  const available=[];
+ const origemPronta=readyPoint(0),destinoPronto=readyPoint(1);
  for(const [m,id,buttonId] of [['carro','nrPrecoCarro','opcaoCorridaCarro'],['moto','nrPrecoMoto','opcaoCorridaMoto']]){
   const q=validQuote(m),el=$(id),button=$(buttonId),sending=nrEnviandoCorrida&&modalidadeAtual()===m;
-  const price=q?moneyTrip(Math.max(0,Number(q.fare)-q.bonus_desconto)):quoteLoading?'Calculando…':quoteErrors[m]?'Indisponível':quotes[m]?'Expirou':'—';
+  const price=q?moneyTrip(Math.max(0,Number(q.fare)-q.bonus_desconto)):quoteLoading?'Calculando…':!origemPronta?'Definir embarque':!destinoPronto?'Definir destino':'Atualizar tarifa';
   el.textContent=sending?'Buscando…':price;
   el.classList.toggle('nr-price-unavailable',!q||sending);el.title=quoteErrors[m]||'';
-  button.disabled=nrEnviandoCorrida||quoteLoading||!q;button.classList.toggle('nr-sending',sending);
+  button.disabled=nrEnviandoCorrida||quoteLoading;button.classList.toggle('nr-sending',sending);
   button.setAttribute('aria-label',(m==='carro'?'Carro':'Moto')+' · '+(sending?'Procurando motorista':price)+(q&&!sending?' · solicitar corrida':''));
   if(q)available.push(q);
  }
@@ -4133,7 +4134,8 @@ function renderQuotes(){
  $('btnFecharSolicitacao').disabled=nrEnviandoCorrida;
 }
 function invalidate(){revision++;quotes={};quoteErrors={};quoteLoading=false;renderQuotes();if(line&&map){line.setMap(null);line=null;}}
-function ready(){return points.every((p,i)=>p&&p.address===fields[i].value);}
+function readyPoint(i){return !!points[i]&&points[i].address===fields[i].value;}
+function ready(){return readyPoint(0)&&readyPoint(1);}
 function atualizarPlanejamento(){
  const destinoPronto=!!points[1]&&points[1].address===fields[1].value;
  $('nrParadasBox').hidden=!destinoPronto;
@@ -4147,8 +4149,8 @@ function atualizarPlanejamento(){
  status.textContent=estado==='locating'?'Localizando…':origemPronta?((!gpsManual&&points[0].accuracy>40?'Aproximado · ':'')+points[0].address):estado==='error'?(Number(gpsError?.code)===1?'Permita GPS ou edite o embarque':'Informe seu endereço'):'Usar localização atual';
  status.title=estado==='error'?gpsMensagem(gpsError):status.textContent;
  $('nrGpsBtn').hidden=estado!=='error'&&estado!=='manual'&&!(estado==='resolved'&&points[0]?.accuracy>40);
- $('nrAjustarOrigem').textContent='Editar';
- if(!nrEnviandoCorrida&&!ready())$('mensagemInicial').textContent=destinoPronto?'Informe o embarque para ver os preços.':'Escolha o destino para ver os preços.';
+ $('nrAjustarOrigem').textContent=origemPronta?'Editar':'Informar';
+ if(!nrEnviandoCorrida&&!ready())$('mensagemInicial').textContent=destinoPronto?'Toque em uma categoria para informar o embarque e ver os preços.':'Escolha o destino para ver os preços.';
  renderQuotes();
 }
 let mapPromise=null, gpsBias=null;
@@ -4340,9 +4342,11 @@ window.nrModalidadeAlterada=()=>{
  else if(!quoteLoading&&ready())info(quoteErrors[modalidadeAtual()]||'Atualize o valor desta modalidade.');
 };
 window.nrSolicitarModalidade=m=>{
- if(nrEnviandoCorrida||corridaId||quoteLoading||!ready()||$('conteudoSolicitacao').hidden||!favAtivo()||!['carro','moto'].includes(m))return;
- // Um toque só confirma um preço válido e visível. Nunca envie uma cotação expirada ou diferente.
- if(!validQuote(m)){renderQuotes();return;}
+ if(nrEnviandoCorrida||corridaId||quoteLoading||$('conteudoSolicitacao').hidden||!favAtivo()||!['carro','moto'].includes(m))return;
+ if(!readyPoint(0)){abrirOrigem();if(!origemBusca.value)origemStatus.textContent='Informe o endereço de embarque para ver os preços.';return;}
+ if(!readyPoint(1)){abrirDestino();return;}
+ // Um toque só confirma um preço válido e visível. Sem cotação, apenas recalcule.
+ if(!validQuote(m)){window.nrCalcular();return;}
  selecionarModalidadeCorrida(m);
  if(!validQuote(m)){renderQuotes();return;}
  solicitarCorrida();
@@ -4938,7 +4942,7 @@ if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blo
 #areaPassageiro #telaSolicitacao .nr-vehicle-copy{min-width:0}
 #areaPassageiro #telaSolicitacao .nr-vehicle-copy strong{display:block;font-size:15px;font-weight:750;letter-spacing:-.2px}
 #areaPassageiro #telaSolicitacao .nr-vehicle-price{font-size:clamp(19px,6.4vw,27px);font-weight:850;text-align:right;line-height:1;white-space:nowrap;color:#ffdf91;font-variant-numeric:tabular-nums;letter-spacing:-.8px}
-#areaPassageiro #telaSolicitacao .nr-price-unavailable{font-size:12px;color:#bfb8ac;font-weight:650;letter-spacing:0}
+#areaPassageiro #telaSolicitacao .nr-price-unavailable{font-size:12px;color:#e5ba5a;font-weight:650;letter-spacing:0;white-space:normal;text-align:right;max-width:98px}
 #areaPassageiro #telaSolicitacao .nr-vehicle-arrow{font-size:28px;color:#e5ba5a;line-height:1;text-align:right}
 #areaPassageiro #telaSolicitacao .modalidade-opcao:disabled .nr-vehicle-arrow{color:#625b50}
 .nr-trip-note{font-size:11px;color:#ddb457;margin:6px 0 0;line-height:1.35}
