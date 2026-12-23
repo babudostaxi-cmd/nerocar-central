@@ -294,7 +294,7 @@
  const cameraDraft=()=>!!window.nrGamesChat?.keepOnBackground();
  function timeoutExpired(now=Date.now()){return !!(joined&&lastServerContact&&now-lastServerContact>=IDLE_GRACE_MS||opened&&workLostAt&&now-workLostAt>=IDLE_GRACE_MS);}
  function checkGrace(){if(!opened)return false;if(!allowed()){stop("Partida pausada para priorizar a corrida.");return false;}if(timeoutExpired()&&!cameraDraft()){stop("Sala desconectada após 60 segundos sem resposta. Sua partida foi preservada.");return false;}return true;}
- function status(){if(!allowed()&&window.nrBattleActive)window.nrBattleStop?.();shortcut.disabled=!allowed();if(allowed())workLostAt=0;else if(opened)stop("Partida pausada para priorizar a corrida.");}
+ function status(){if(!allowed()&&window.nrBattleActive)window.nrBattleStop?.();if(!allowed()&&window.nrRunnerActive)window.nrRunnerStop?.();shortcut.disabled=!allowed();if(allowed())workLostAt=0;else if(opened)stop("Partida pausada para priorizar a corrida.");}
  window.nrGamesConnectionLost=()=>{if(opened&&!workLostAt)workLostAt=Date.now();};
  function configure(v){enabled=!!v;shortcut.hidden=!enabled;status();}
  function syncModalLayers(){
@@ -388,7 +388,7 @@
   stop();shortcut.focus();
  }
  function stop(reason=""){
-  if(window.nrBattleActive)window.nrBattleStop?.();
+  if(window.nrBattleActive)window.nrBattleStop?.();if(window.nrRunnerActive)window.nrRunnerStop?.();
   if(!opened&&!joined)return;
   if(reason)exitNotice=reason;lastServerContact=0;hiddenAt=0;workLostAt=0;
   stopAudio();resetArena();resetMedals();resetClocks();resetFinale();pane.querySelectorAll(".ng-arena-celebrate,.ng-arena-reaction-pop").forEach(n=>n.remove());closeProfile(false);window.nrGamesChat?.stop();
@@ -401,7 +401,7 @@
  window.nrGamesStatus=status;
  window.nrGamesStop=stop;
  function open(){
-  if(!allowed()||window.nrBattleActive)return;
+  if(!allowed()||window.nrBattleActive||window.nrRunnerActive)return;
   opened=true;joined=false;data=null;ranking=null;resignConfirm=false;selectedGame=null;view="room";lastDraw="";rankOffered=false;rankTab=null;displayRanking(false);rankBody.scrollTop=0;
   overlay.hidden=false;shortcut.setAttribute("aria-expanded","true");showMessage(exitNotice);exitNotice="";draw(true);startAudio(true);close.focus();
  }
@@ -606,6 +606,8 @@
   for(const g of ["velha","damas","domino","conecta4"]){const b=button("","ng-gallery-card ng-gallery-card-"+g,()=>{selectedGame=g;if(!joined)start("room");else{body.scrollTop=0;draw(true);}});b.setAttribute("aria-label",(!joined&&!clientMode?"Estou estacionado, jogar ":"Jogar ")+gameName(g));b.disabled=waiting;b.append(gameArt(g));const copy=el("span","ng-gallery-copy");copy.append(el("strong","",gameName(g)),el("small","",desc[g]));const go=el("span","ng-gallery-go","Jogar ›");go.setAttribute("aria-hidden","true");b.append(copy,go);grid.append(b);}
   const battle=button("","ng-gallery-card",async()=>{if(!allowed()||waiting||data?.must_resume||["playing","invited"].includes(data?.match?.status)||data?.group_match&&!data.group_match.spectator&&gameActive(data.group_match)){showMessage("Finalize sua partida antes de entrar no Battle.");return;}battle.disabled=true;try{if(!window.nrBattleOpen)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="nerocar-battle.js?v=13";script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error("Battle indisponível"));};document.head.append(script);});if(!allowed()||!opened)return;stop();window.nrBattleOpen({db,allowed,onClose:open});}catch(e){showMessage("Não foi possível abrir o Nerocar Battle. Tente novamente.");}finally{battle.disabled=false;}});
   battle.style.cssText="grid-column:1/-1;min-height:92px;background:linear-gradient(110deg,#18293e,#293b5f);border:2px solid #ffd43b;color:white";const ba=el("span","","⚔️");ba.style.cssText="font-size:38px;padding:8px";const bc=el("span","ng-gallery-copy");bc.append(el("strong","","NEROCAR BATTLE"),el("small","","Batalha online • até 4 × 4 • 10 personagens"));battle.append(ba,bc,el("span","ng-gallery-go","Jogar ›"));grid.append(battle);
+  const runner=button("","ng-gallery-card",async()=>{if(!allowed()||waiting||data?.must_resume||["playing","invited"].includes(data?.match?.status)||data?.group_match&&!data.group_match.spectator&&gameActive(data.group_match)){showMessage("Finalize sua partida antes de entrar no Dino Turbo.");return;}runner.disabled=true;try{if(!window.nrRunnerOpen)await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="nerocar-runner.js?v=1";script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error("Dino Turbo indisponível"));};document.head.append(script);});if(!allowed()||!opened)return;stop();window.nrRunnerOpen({db,allowed,onClose:open});}catch(e){showMessage("Não foi possível abrir o Dino Turbo. Tente novamente.");}finally{runner.disabled=false;}});
+  runner.style.cssText="grid-column:1/-1;min-height:92px;background:linear-gradient(125deg,#183c35,#172c41);border:2px solid #ffd43b;color:white";const ra=el("span","","🦖");ra.style.cssText="font-size:38px;padding:8px";const rc=el("span","ng-gallery-copy");rc.append(el("strong","","NERO DINO TURBO"),el("small","","Corredor infinito • dispute o recorde geral"));runner.append(ra,rc,el("span","ng-gallery-go","Jogar ›"));grid.append(runner);
   section.append(grid);return section;
  }
  function renderLobby(){
