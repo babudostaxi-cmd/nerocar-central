@@ -1,7 +1,7 @@
 /* Rozemar Ligeirinho — original Nerocar endless runner. */
 (()=>{
 "use strict";
-const rozSprite=new Image();rozSprite.src="rozemar-ligeirinho.webp?v=1";
+const rozSprite=new Image();rozSprite.src="rozemar-corrida-frames.webp?v=1";
 const MAX=180000,STEP=20,nextSeed=s=>(s*48271)%2147483647;
 function course(seed){let rng=nextSeed(seed),cross=125+rng%50;return {next(){const item={tick:cross,type:rng%3};rng=nextSeed(rng);cross+=Math.max(42,95-Math.floor(cross/1000))+rng%24;return item}}}
 function clears(t,last){return t-last>=5&&t-last<=25}
@@ -43,9 +43,9 @@ window.nrRunnerOpen=({db,allowed,onClose})=>{
   for(let i=0;i<10;i++){const x=((i*107-tick*.35)%1070+1070)%1070-120;const ht=34+((i*37)%88);rect(x,ground-42-ht,77,ht,"#263b4c");for(let j=0;j<3;j++)rect(x+8+j*21,ground-34-ht,9,10,"#e4ba6455")}
   rect(0,ground-42,w,42,"#30423c");rect(0,ground,w,78,"#263546");rect(0,ground,w,5,"#ffda4b");rect(0,ground+67,w,3,"#dce6ea");for(let i=0;i<10;i++){const x=((i*100-tick*5)%1000+1000)%1000-100;rect(x,ground+38,48,5,"#ffe26b")}
   g.fillStyle="#e9ebdf";g.font="900 17px system-ui";g.fillText("NEROCAR",22,28);
-  const age=tick-lastJump,dy=age>=0&&age<32?Math.sin(age/32*Math.PI)*118:0,x=112,bob=phase==="playing"&&!dy?Math.abs(Math.sin(tick*.48))*4:0,y=ground-dy-bob;g.save();
-  g.fillStyle="#10192355";g.beginPath();g.ellipse(x,ground+1,Math.max(10,30-dy*.12),5,0,0,Math.PI*2);g.fill();g.translate(x,y);if(phase==="playing"&&!dy){for(let i=0;i<3;i++)rect(-44-i*15,-18-i*9,15+i*3,2,"#ffda4655");}g.rotate(dy?-.07:Math.sin(tick*.48)*.045);
-  if(rozSprite.complete&&rozSprite.naturalWidth){const height=112,width=height*rozSprite.naturalWidth/rozSprite.naturalHeight;g.drawImage(rozSprite,-width/2,-height,width,height);}
+  const age=tick-lastJump,dy=age>=0&&age<32?Math.sin(age/32*Math.PI)*118:0,x=112,y=ground-dy;g.save();
+  g.fillStyle="#10192355";g.beginPath();g.ellipse(x,ground+1,Math.max(10,30-dy*.12),5,0,0,Math.PI*2);g.fill();g.translate(x,y);if(phase==="playing"&&!dy){for(let i=0;i<3;i++)rect(-44-i*15,-18-i*9,15+i*3,2,"#ffda4655");}
+  if(rozSprite.complete&&rozSprite.naturalWidth){const h=124,frame=dy>0?3:phase==="playing"?Math.floor(tick/5)%8:phase==="ended"?Math.floor(tick/5)%8:0;const cellW=rozSprite.naturalWidth/8,cellH=rozSprite.naturalHeight,w=h*cellW/cellH;g.drawImage(rozSprite,frame*cellW,0,cellW,cellH,-w/2,-h+3,w,h);}
   else{g.fillStyle="#ffd438";g.beginPath();g.arc(0,-72,19,0,Math.PI*2);g.fill();rect(-14,-53,28,35,"#121820");rect(-12,-50,24,7,"#ffd438");rect(-15,-20,12,19,"#232b34");rect(4,-20,12,19,"#232b34");}
   g.restore();
   for(const o of obstacles){const v=4+Math.min(5,tick/3500),ox=x+(o.tick-tick)*v;if(ox>w+60||ox<-60)continue;if(o.type===0){g.fillStyle="#ff822c";g.beginPath();g.moveTo(ox,ground-48);g.lineTo(ox-19,ground);g.lineTo(ox+19,ground);g.fill();rect(ox-10,ground-24,20,6,"#f7eee0");rect(ox-24,ground-5,48,6,"#121c24")}else if(o.type===1){rect(ox-19,ground-40,38,32,"#ffcb45");rect(ox-22,ground-42,44,8,"#1b2835");for(let i=0;i<3;i++)rect(ox-17+i*12,ground-28,6,14,"#182535");rect(ox-16,ground-8,6,9,"#acb6bc");rect(ox+11,ground-8,6,9,"#acb6bc")}else{g.fillStyle="#111a24";g.beginPath();g.ellipse(ox,ground-7,24,10,0,0,Math.PI*2);g.fill();g.strokeStyle="#dca958";g.lineWidth=3;g.stroke()}}
