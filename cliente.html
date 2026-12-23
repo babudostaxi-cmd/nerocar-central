@@ -1514,26 +1514,26 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </style>
 <script>
 const NR_GOOGLE_PUBLIC_KEY='AIzaSyDaCeV0dMuSiCKFU6osGlE3TjmLlJimbXw';
-let nrGooglePromise, nrGoogleAuthFailed=false;
+let nrGooglePromise, nrGoogleAuthFailed=false,nrGoogleAttempt=0;
 function nrGoogleErro(msg){
  console.error('[NEROCAR GOOGLE]',msg);
- for(const id of ['rotaInfo','nrGpsStatus','nrLiveInfo']){const el=document.getElementById(id);if(el)el.textContent=msg;}
+ for(const id of ['rotaInfo','nrLiveInfo']){const el=document.getElementById(id);if(el)el.textContent=msg;}
 }
-window.gm_authFailure=function(){nrGoogleAuthFailed=true;nrGoogleErro('Google Maps: autenticação recusada. Confira a chave, as APIs permitidas e o domínio no Google Cloud.');};
+window.gm_authFailure=function(){nrGoogleAuthFailed=true;nrGoogleErro('Google Maps: autenticação recusada. Confira a chave, as APIs permitidas e o domínio no Google Cloud.');window.dispatchEvent(new Event('nerocar:mapauthfailure'));};
 function nrGoogle(){
  if(nrGoogleAuthFailed)return Promise.reject(Error('Google Maps: autenticação recusada.'));
  if(nrGooglePromise)return nrGooglePromise;
  if(NR_GOOGLE_PUBLIC_KEY.startsWith('COLE_AQUI'))return Promise.reject(Error('Configure a chave pública Google no HTML.'));
  nrGooglePromise=new Promise((resolve,reject)=>{
- const script=document.createElement('script');
- const fail=msg=>{clearTimeout(timer);nrGoogleErro(msg);reject(Error(msg));};
+ const script=document.createElement('script'),callback='nrGoogleReady'+(++nrGoogleAttempt);
+ const fail=msg=>{clearTimeout(timer);window[callback]=()=>{};script.remove();nrGoogleErro(msg);reject(Error(msg));};
  const timer=setTimeout(()=>fail('Google Maps: tempo limite de carregamento. Recarregue a página.'),20000);
- window.nrGoogleReady=()=>{clearTimeout(timer);if(nrGoogleAuthFailed){fail('Google Maps: autenticação recusada.');return;}resolve();};
+ window[callback]=()=>{clearTimeout(timer);if(nrGoogleAuthFailed){fail('Google Maps: autenticação recusada.');return;}resolve();};
  script.async=true;
- script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:NR_GOOGLE_PUBLIC_KEY,loading:'async',callback:'nrGoogleReady',language:'pt-BR',region:'BR',v:'weekly'});
+ script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key:NR_GOOGLE_PUBLIC_KEY,loading:'async',callback,language:'pt-BR',region:'BR',v:'weekly'});
  script.onerror=()=>fail('Google Maps: falha ao baixar a API. Verifique a conexão.');
  document.head.append(script);
- });return nrGooglePromise;
+ });const pending=nrGooglePromise;pending.catch(()=>{if(!nrGoogleAuthFailed&&nrGooglePromise===pending)nrGooglePromise=null;});return pending;
 }
 const nrLL=a=>({lat:a[0],lng:a[1]});
 async function nrMapCreate(id,center,zoom){await nrGoogle();const {Map}=await google.maps.importLibrary('maps');return new Map(document.getElementById(id),{center:nrLL(center),zoom,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,gestureHandling:'cooperative'});}
@@ -4881,7 +4881,7 @@ window.nrGamesWorkAllowed=()=>!!usuarioAtual&&!!perfilPassageiro&&perfilPassagei
 if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blocked!==true;
 </script>
 <link rel="stylesheet" href="motorista-games.css?v=25"><script src="motorista-games.js?v=42"></script>
-<link rel="stylesheet" href="nerocar-passageiro-home.css?v=1"><script src="nerocar-passageiro-home.js?v=1"></script>
+<link rel="stylesheet" href="nerocar-passageiro-home.css?v=1"><script src="nerocar-passageiro-home.js?v=2"></script>
 <link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
 <style id="nr-trip-sheet">
 /* Ficha de viagem única: mapa visível + endereços e tarifas reais. */
