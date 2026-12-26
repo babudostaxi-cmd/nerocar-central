@@ -4574,6 +4574,58 @@ window.nrAbrirPlanejamento=(abrirBusca=true)=>{
  // A busca inicial já é aberta isoladamente pela tela inicial.
 };
 window.nrFecharPlanejamento=()=>{fecharEscolha();fecharOrigem();fecharDestino();closeStop();};
+
+// Recebimento de destino via Android: somente preenche a ficha, jamais solicita corrida.
+let nrDestinoCompartilhadoJob=null;
+function nrDestinoPodeReceber(){
+ return favAtivo()&&!nrEnviandoCorrida&&!corridaId&&$('telaPagamento').classList.contains('escondido')&&escolhaFundo.hidden;
+}
+window.nrCancelarDestinoCompartilhado=id=>{
+ const j=nrDestinoCompartilhadoJob;
+ if(j?.id===id&&j.status==='loading')j.status='cancelled';
+};
+window.nrReceberDestinoCompartilhado=(id,payload,replace=false)=>{
+ if(typeof id!=='string'||id.length<12||id.length>80||!payload||typeof payload!=='object')return 'invalid';
+ const coords=payload.kind==='coords'&&typeof payload.lat==='number'&&typeof payload.lon==='number'&&Number.isFinite(payload.lat)&&Number.isFinite(payload.lon)&&Math.abs(payload.lat)<=90&&Math.abs(payload.lon)<=180;
+ const query=payload.kind==='query'&&typeof payload.query==='string'&&payload.query.trim().length>=3&&payload.query.length<=220&&!payload.query.includes('://');
+ if(!coords&&!query)return 'invalid';
+ const prior=nrDestinoCompartilhadoJob;
+ if(prior?.id===id)return prior.status;
+ if(!nrDestinoPodeReceber())return 'wait';
+ const open=document.querySelector('dialog[open]');
+ if(open&&open!==destinoDialog)return 'wait';
+ const editing=!!points[1]||!!fields[1].value.trim()||(destinoDialog.open&&!!destinoBusca.value.trim());
+ if(editing&&!replace)return 'draft';
+ if(prior?.status==='loading')prior.status='cancelled';
+ if(query){
+  fecharDestino();
+  abrirDestino($('conteudoSolicitacao').hidden);
+  destinoBusca.value=payload.query.trim();
+  destinoBusca.dispatchEvent(new Event('input'));
+  nrDestinoCompartilhadoJob={id,status:'search'};
+  return 'search';
+ }
+ fecharDestino();
+ clearTimeout(timers[1]);
+ const seq=++searches[1],uid=usuarioAtual?.id,oldPoint=points[1],oldValue=fields[1].value;
+ const j={id,status:'loading'};
+ nrDestinoCompartilhadoJob=j;
+ const lat=payload.lat,lon=payload.lon;
+ info('Identificando o destino compartilhado…');
+ (async()=>{
+  let address=lat.toFixed(6)+', '+lon.toFixed(6);
+  try{address=await Promise.race([nrReverse(lat,lon),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])||address;}catch(e){}
+  if(nrDestinoCompartilhadoJob!==j||j.status!=='loading')return;
+  const dialog=document.querySelector('dialog[open]');
+  if(uid!==usuarioAtual?.id||!nrDestinoPodeReceber()||seq!==searches[1]||points[1]!==oldPoint||fields[1].value!==oldValue||dialog){
+   j.status='cancelled';return;
+  }
+  select(1,{lat,lon,address});
+  j.status='ok';
+ })().catch(()=>{if(nrDestinoCompartilhadoJob===j)j.status='cancelled';});
+ return 'loading';
+};
+
 // Ao voltar das configurações de permissão, faça uma tentativa única se a origem ainda estiver vazia.
 let ultimoRetornoGPS=0;
 function nrRetomarGPS(){
