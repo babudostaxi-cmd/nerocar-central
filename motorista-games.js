@@ -5,12 +5,12 @@
  if(!shortcut)return;
  const clientMode=shortcut.dataset.ngRole==="passenger";
  const chatAllowed=()=>!clientMode&&data?.me?.role!=="passenger";
- const gameNames={velha:"Jogo da velha",damas:"Damas rápidas",domino:"Dominó",conecta4:"Conecte 4"};
+ const gameNames={velha:"Jogo da velha",damas:"Damas brasileiras",domino:"Dominó",conecta4:"Conecte 4"};
  const gameIcons={velha:"✕○",damas:"♛",domino:"⚃",conecta4:"●"};
  const gameName=g=>gameNames[g]||gameNames.velha;
  const gameRules={
   velha:["Objetivo: alinhe 3 símbolos iguais na horizontal, vertical ou diagonal.","Toque em uma casa vazia na sua vez. Cada jogador coloca X ou O.","Se as nove casas forem preenchidas sem uma linha vencedora, haverá empate. O tempo é de 20 segundos por jogada; ao terminar, passa a vez."],
-  damas:["Objetivo: capture todas as peças do adversário ou deixe-o sem jogadas.","Peças comuns andam uma casa diagonal para frente. Capturas pulam por cima de uma peça rival, inclusive para trás, quando a casa seguinte está livre.","Capture obrigatoriamente quando possível e continue com a mesma peça se houver outra captura. Ao alcançar a última fileira, vira dama de alcance curto, que anda uma casa diagonal em ambos os sentidos.","Na variante rápida não é exigida a maior sequência de captura. Após 80 jogadas sem captura, a partida termina empatada. O tempo é de 45 segundos; ao terminar, a máquina realiza uma jogada legal."],
+  damas:["Objetivo: capture todas as peças do adversário ou deixe-o sem jogadas.","Peças comuns andam uma casa na diagonal para frente e capturam tanto para frente quanto para trás.","A captura é obrigatória. Havendo várias opções, é preciso capturar a maior quantidade possível de peças, continuando com a mesma peça até completar a sequência.","A dama percorre quantas casas livres quiser na diagonal, nos dois sentidos. Ao capturar, pode parar em uma casa livre depois da peça adversária, respeitando a maior sequência.","As peças capturadas ficam no tabuleiro até o fim da sequência. A peça comum só vira dama se terminar a jogada na última fileira.","Há empate por três repetições da mesma posição ou 20 jogadas consecutivas de dama por jogador sem captura nem movimento de peça comum. O tempo é de 45 segundos por jogada; ao terminar, a máquina realiza uma jogada legal."],
   domino:["Mesa de quatro cadeiras: com 2, 3 ou 4 jogadores, cada um recebe sete pedras; sobram 14, 7 ou 0 no monte.","Com pelo menos dois sentados, a rodada inicia automaticamente em 30 segundos. Quem sentar depois acompanha a mesa e joga somente na rodada seguinte.","Objetivo: seja o primeiro a jogar todas as suas sete peças.","Escolha uma peça que combine com uma das pontas da mesa, depois toque em Esquerda ou Direita. A primeira peça pode ser qualquer uma.","Se não houver encaixe, compre do monte; se o monte estiver vazio, passe a vez. Se todos ficarem bloqueados, ganha quem somar menos pontos nas pedras restantes; valores iguais dão empate. O tempo é de 40 segundos; ao terminar, a máquina joga, compra ou passa conforme as regras."],
   conecta4:["Objetivo: coloque quatro peças da sua cor em linha, horizontal, vertical ou diagonal.","Toque em uma coluna: sua peça cai na posição livre mais baixa.","Não é possível jogar numa coluna cheia. Se o tabuleiro encher sem vencedor, haverá empate. O tempo é de 30 segundos; ao terminar, a máquina escolhe uma coluna disponível."]
  };
@@ -263,7 +263,7 @@
   finally{if(sid===epoch&&id===arenaId){if(code)sending=false;else reading=false;if(view==="match"&&(code||old!==JSON.stringify(arena)))draw(true);if(code)setTimeout(()=>{if(sid===epoch&&id===arenaId&&view==="match")draw(true);},5100);}}
  }
  function liveStats(m,mark){const s=m.game_state||{},g=m.game||"velha",count=(b,c)=>Array.from(b||"").filter(v=>v.toUpperCase()===c).length;
-  if(g==="damas"){const b=s.board;return {x:b?12-count(b,"O"):null,o:b?12-count(b,"X"):null,label:"Capturas"};}
+  if(g==="damas"){const b=s.board,taken=Array.isArray(s.taken)?s.taken:[],pending=c=>taken.filter(i=>b?.[Number(i)-1]?.toUpperCase()===c).length;return {x:b?12-count(b,"O")+pending("O"):null,o:b?12-count(b,"X")+pending("X"):null,label:"Capturas"};}
   if(g==="domino"){const own=Array.isArray(s.hand)?s.hand.length:null,other=s.other_count!=null&&Number.isFinite(+s.other_count)?+s.other_count:null;return {x:mark==="X"?own:other,o:mark==="O"?own:other,label:"Peças na mão (menos é melhor)"};}
   const b=g==="conecta4"?s.board:m.board;return {x:b?count(b,"X"):null,o:b?count(b,"O"):null,label:g==="conecta4"?"Fichas no tabuleiro":"Símbolos no tabuleiro"};
  }
@@ -633,17 +633,17 @@
    for(let i=0;i<42;i++){const col=i%7,cell=b[i],win=(s.winning||[]).includes(i+1),tile=button("","ng-connect-cell "+(cell==="X"?"ng-piece-x":cell==="O"?"ng-piece-o":"")+(win?" ng-piece-win":""),()=>play(col+1));tile.disabled=!canMove||b[col]!=="-";tile.setAttribute("aria-label","Coluna "+(col+1)+(cell==="-"?", vazia":", "+cell));grid.append(tile);}
    area.append(grid,el("p","ng-muted","Toque em uma coluna para soltar a peça. Alinhe quatro para vencer."));
   }else if(g==="damas"){
-   const b=s.board||"-".repeat(64),legal=canMove?(s.legal||[]):[],forced=Number(s.forced||0);
+   const b=s.board||"-".repeat(64),legal=canMove?(s.legal||[]):[],forced=Number(s.forced||0),taken=new Set((s.taken||[]).map(Number)),modern=s.rules==="br64";
    if(forced&&canMove)selectedPiece=forced;
    const grid=el("div","ng-damas-board");grid.setAttribute("role","group");grid.setAttribute("aria-label","Tabuleiro de Damas");
    const sources=new Set(legal.map(p=>Math.floor(p/100))),targets=new Set(legal.filter(p=>Math.floor(p/100)===selectedPiece).map(p=>p%100));
    for(let visual=0;visual<64;visual++){const i=mark==="O"?63-visual:visual,r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at);
     const cell=button("","ng-damas-cell "+((r+c)%2?"ng-dark-square":"ng-light-square")+(valid?" ng-target":"")+(selectedPiece===at?" ng-selected-square":""),()=>{if(valid)play(selectedPiece*100+at);else if(source){selectedPiece=at;draw(true);}});
-    cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:""));
-    if(p&&p!=="-")cell.append(el("span","ng-damas-piece "+(p.toLowerCase()==="x"?"ng-piece-x":"ng-piece-o"),p===p.toUpperCase()?"♛":""));else if(valid)cell.append(el("span","ng-damas-target",""));
+    cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:"")+(taken.has(at)?", capturada":source?", jogada disponível":""));if(modern&&source&&selectedPiece!==at)cell.style.boxShadow="inset 0 0 0 2px #e9bb3a";
+    if(p&&p!=="-"){const piece=el("span","ng-damas-piece "+(p.toLowerCase()==="x"?"ng-piece-x":"ng-piece-o"),p===p.toUpperCase()?"♛":"");if(taken.has(at)){piece.style.opacity=".38";piece.style.filter="grayscale(.7)";}cell.append(piece);}else if(valid)cell.append(el("span","ng-damas-target",""));
     grid.append(cell);
    }
-   area.append(grid,el("p","ng-muted",forced?"Continue a captura com a mesma peça.":"Capture quando possível. Damas rápidas: dama de alcance curto, captura obrigatória, sem regra de maior captura."));
+   area.append(grid,el("p","ng-muted",forced?"Continue a sequência obrigatória com a mesma peça.":modern?"Capture a maior quantidade possível de peças. A dama percorre toda a diagonal.":"Partida anterior: captura obrigatória, dama de alcance curto."));
   }else if(g==="domino"){
    const hand=Array.isArray(s.hand)?s.hand:[],chain=Array.isArray(s.chain)?s.chain:[],left=Number(s.left??-1),right=Number(s.right??-1),pile=Number(s.pile_count||0);
    const fits=(n,end)=>end===-1||Math.floor(n/7)===end||n%7===end;
