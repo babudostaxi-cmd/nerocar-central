@@ -623,6 +623,19 @@
  }
  function dominoTile(n){const a=Math.floor(n/7),b=n%7,t=el("span","ng-domino-tile ng-domino-pip-tile");t.append(dominoPipFace(a),dominoPipFace(b));t.setAttribute("role","img");t.setAttribute("aria-label","Pedra "+a+" e "+b);return t;}
  function dominoEnd(label,value){const t=el("span","ng-domino-end-label");t.append(el("span","",label));if(value<0)t.append(el("b","","—"));else{const f=dominoPipFace(value,true);f.removeAttribute("aria-hidden");f.setAttribute("role","img");f.setAttribute("aria-label",String(value)+" pintas");t.append(f);}return t;}
+ function damasIsCapture(board,move,mark,taken){
+  // Only server-approved moves are examined; a long king move across empty squares is not a capture.
+  const from=Math.floor(move/100)-1,to=move%100-1;
+  if(from<0||from>=64||to<0||to>=64||from===to)return false;
+  const r=Math.floor(from/8),c=from%8,rr=Math.floor(to/8),cc=to%8;
+  if(Math.abs(rr-r)!==Math.abs(cc-c))return false;
+  const dr=Math.sign(rr-r),dc=Math.sign(cc-c),enemy=mark==="X"?"o":"x";
+  for(let y=r+dr,x=c+dc;y!==rr;y+=dr,x+=dc){
+   const at=y*8+x;
+   if(board[at]?.toLowerCase()===enemy&&!taken.has(at+1))return true;
+  }
+  return false;
+ }
  function arcadeBoard(m,mark,canMove){
   const g=m.game,s=m.game_state||{},area=el("div","ng-arcade");const key=m.id+"|"+m.turn+"|"+JSON.stringify(s);
   if(selectionKey!==key){selectionKey=key;selectedPiece=null;}
@@ -637,9 +650,18 @@
    if(forced&&canMove)selectedPiece=forced;
    const grid=el("div","ng-damas-board");grid.setAttribute("role","group");grid.setAttribute("aria-label","Tabuleiro de Damas");
    const sources=new Set(legal.map(p=>Math.floor(p/100))),targets=new Set(legal.filter(p=>Math.floor(p/100)===selectedPiece).map(p=>p%100));
-   for(let visual=0;visual<64;visual++){const i=mark==="O"?63-visual:visual,r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at);
+   const captureSources=new Set(legal.filter(p=>damasIsCapture(b,p,mark,taken)).map(p=>Math.floor(p/100)));
+   if(captureSources.size){
+    const warning=el("div","ng-damas-capture-warning");warning.setAttribute("role","status");
+    warning.style.cssText="display:flex;align-items:center;gap:10px;padding:11px 13px;margin:0 0 10px;border:1px solid #e9bb3a;border-radius:12px;background:#30270e;color:#ffe18a;text-align:left;line-height:1.4";
+    const symbol=el("span","","⚠");symbol.setAttribute("aria-hidden","true");symbol.style.cssText="font-size:24px;line-height:1;flex-shrink:0";
+    const message=el("div","");const title=el("strong","",forced?"Continue a captura!":"Captura obrigatória!");title.style.display="block";
+    const detail=el("small","",forced?"Capture com a mesma pedra até completar a sequência.":captureSources.size===1?"Você tem uma pedra para capturar. Toque na pedra destacada.":"Você tem capturas disponíveis. Escolha uma das pedras destacadas.");detail.style.cssText="display:block;color:#e7d7a6;margin-top:3px;font-size:12px";
+    message.append(title,detail);warning.append(symbol,message);area.append(warning);
+   }
+   for(let visual=0;visual<64;visual++){const i=mark==="O"?63-visual:visual,r=Math.floor(i/8),c=i%8,at=i+1,p=b[i],valid=targets.has(at),source=sources.has(at),captureSource=captureSources.has(at);
     const cell=button("","ng-damas-cell "+((r+c)%2?"ng-dark-square":"ng-light-square")+(valid?" ng-target":"")+(selectedPiece===at?" ng-selected-square":""),()=>{if(valid)play(selectedPiece*100+at);else if(source){selectedPiece=at;draw(true);}});
-    cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:"")+(taken.has(at)?", capturada":source?", jogada disponível":""));if(modern&&source&&selectedPiece!==at)cell.style.boxShadow="inset 0 0 0 2px #e9bb3a";
+    cell.disabled=!canMove||(!source&&!valid);cell.setAttribute("aria-label","Casa "+at+(p!=="-"?", peça "+p:"")+(taken.has(at)?", capturada":captureSource?", captura obrigatória":source?", jogada disponível":""));if(captureSource&&selectedPiece!==at)cell.style.boxShadow="inset 0 0 0 4px #ffce00,inset 0 0 16px rgba(255,206,0,.3)";else if(modern&&source&&selectedPiece!==at)cell.style.boxShadow="inset 0 0 0 2px #e9bb3a";
     if(p&&p!=="-"){const piece=el("span","ng-damas-piece "+(p.toLowerCase()==="x"?"ng-piece-x":"ng-piece-o"),p===p.toUpperCase()?"♛":"");if(taken.has(at)){piece.style.opacity=".38";piece.style.filter="grayscale(.7)";}cell.append(piece);}else if(valid)cell.append(el("span","ng-damas-target",""));
     grid.append(cell);
    }
