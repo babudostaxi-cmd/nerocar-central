@@ -1642,14 +1642,52 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 <style>
 #areaPassageiro .nr2-nav #nrGrupoClientesAtalho .nr-whats-atalho{display:flex;align-items:center;justify-content:center;height:29px;color:#68d99a!important}
 #nrGrupoClientesAtalho .nr-whats-atalho svg{display:block}
-#notificacao #nrToastGrupoClientes[hidden]{display:none!important}
-#notificacao.sem-motorista-toast #nrToastGrupoClientes{grid-column:1/-1;grid-row:2}
-#notificacao #nrToastGrupoClientes,#telaSolicitacao #mensagemInicial .nr-grupo-clientes-cta{width:100%;display:block;background:#25d366;color:#102318;font-weight:800;border:1px solid #25d366;box-shadow:none;border-radius:12px;min-height:46px;font-size:13px;padding:12px 10px;text-align:center;line-height:1.25;margin:0}
-#telaSolicitacao #mensagemInicial .nr-grupo-clientes-cta{margin-top:10px}
+</style>
+<style id="nrBuscaMotoristaCSS">
+#nrBuscaMotorista[hidden]{display:none!important}
+#nrBuscaMotorista{position:fixed;inset:0;z-index:150000;display:grid;place-items:center;box-sizing:border-box;padding:max(20px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));overflow:auto;background:radial-gradient(ellipse at 50% 30%,#33290e 0%,#141414 43%,#0a0a0b 85%);color:#f8f7f4;overscroll-behavior:contain}
+#nrBuscaMotorista .nr-busca-card{width:min(100%,430px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:auto}
+#nrBuscaMotorista .nr-busca-brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:24px;letter-spacing:-.7px}
+#nrBuscaMotorista .nr-busca-brand span{color:#ffd000}
+#nrBuscaMotorista .nr-busca-brand .nr-busca-n{display:grid;place-items:center;background:#ffd000;color:#111;width:37px;height:37px;border-radius:11px;font-size:28px;font-style:italic}
+#nrBuscaMotorista .nr-busca-radar{position:relative;display:grid;place-items:center;width:min(240px,57vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffd00017 1%,#ffd00005 60%,transparent 70%);isolation:isolate;margin:18px auto 7px}
+.nr-busca-ring{position:absolute;inset:0;border:1px solid #ffd00048;border-radius:50%;animation:nrBuscaPulso 2.7s ease-out infinite}
+.nr-busca-ring:nth-child(2){inset:17%;animation-delay:.6s}.nr-busca-ring:nth-child(3){inset:34%;animation-delay:1.2s}
+.nr-busca-scan{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 65%,#ffd0002d 88%,#ffd00090 100%);animation:nrBuscaGirar 3.2s linear infinite;z-index:1}
+.nr-busca-center{position:relative;z-index:2;display:grid;place-items:center;background:#ffd000;color:#141107;border:6px solid #3a3015;border-radius:50%;width:68px;height:68px;font-weight:900;font-size:36px;font-style:italic;box-shadow:0 0 32px #ffd00040}
+.nr-busca-ponto{position:absolute;z-index:3;width:8px;height:8px;border-radius:50%;background:#ffd000;box-shadow:0 0 14px #ffdf6a;animation:nrBuscaPonto 2.4s ease-in-out infinite}
+#nrBuscaMotorista h2{font-size:clamp(24px,6vw,32px);line-height:1.16;margin:2px 0 0;color:#fff;letter-spacing:-.8px}
+#nrBuscaMotorista p{margin:0;color:#c5c3bd;line-height:1.55;font-size:15px;max-width:340px}
+#nrBuscaMotorista .nr-busca-time{font-size:15px;color:#ffd000;font-weight:800;font-variant-numeric:tabular-nums}
+#nrBuscaMotorista .nr-busca-progress{width:min(100%,300px);height:5px;border-radius:99px;background:#383322;overflow:hidden}
+#nrBuscaMotorista .nr-busca-progress i{display:block;width:100%;height:100%;background:#ffd000;border-radius:99px;transform-origin:left;transition:transform .25s linear}
+#nrBuscaMotorista button{width:min(100%,330px);min-height:53px;border-radius:16px;padding:13px 18px;margin:10px 0 0;font-size:15px;font-weight:800}
+#nrBuscaCancelar{color:#f9c7c7!important;background:#322121!important;border:1px solid #654044!important}
+#nrBuscaVoltar{background:#ffd000!important;color:#171308!important;border:1px solid #ffd000!important}
+#nrBuscaMotorista[data-phase="empty"] .nr-busca-scan,#nrBuscaMotorista[data-phase="empty"] .nr-busca-ponto{display:none}
+#nrBuscaMotorista[data-phase="empty"] .nr-busca-ring{animation:none;opacity:.45}
+#nrBuscaMotorista[data-phase="empty"] .nr-busca-center{background:#39352b;color:#d9ceac;box-shadow:none;font-style:normal}
+#nrBuscaMotorista button[hidden],#nrBuscaMotorista .nr-busca-time[hidden],#nrBuscaMotorista .nr-busca-progress[hidden]{display:none!important}
+@keyframes nrBuscaGirar{to{transform:rotate(360deg)}}
+@keyframes nrBuscaPulso{0%,100%{opacity:.35}45%{opacity:1;box-shadow:0 0 14px #ffd00016}}
+@keyframes nrBuscaPonto{0%,100%{opacity:.2;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){#nrBuscaMotorista *{animation:none!important;transition:none!important}}
 </style>
 </head>
 
 <body>
+<section id="nrBuscaMotorista" role="dialog" aria-modal="true" aria-labelledby="nrBuscaTitulo" aria-describedby="nrBuscaTexto" hidden>
+ <div class="nr-busca-card">
+  <div class="nr-busca-brand"><span class="nr-busca-n" aria-hidden="true">N</span><strong>NERO<span>CAR</span></strong></div>
+  <div class="nr-busca-radar" aria-hidden="true"><i class="nr-busca-ring"></i><i class="nr-busca-ring"></i><i class="nr-busca-ring"></i><i class="nr-busca-scan"></i><span class="nr-busca-center" id="nrBuscaSimbolo">N</span><i class="nr-busca-ponto" style="top:24%;right:22%"></i><i class="nr-busca-ponto" style="bottom:21%;left:23%;animation-delay:.8s"></i><i class="nr-busca-ponto" style="top:28%;left:15%;animation-delay:1.5s"></i></div>
+  <h2 id="nrBuscaTitulo" aria-live="polite">Procurando motorista</h2>
+  <p id="nrBuscaTexto">Estamos buscando um motorista disponível. Aguarde a confirmação da corrida.</p>
+  <span class="nr-busca-time" id="nrBuscaTempo" hidden></span>
+  <div class="nr-busca-progress" id="nrBuscaProgress" hidden aria-hidden="true"><i></i></div>
+  <button type="button" id="nrBuscaCancelar" onclick="nrBuscaCancelar()" hidden>Cancelar solicitação</button>
+  <button type="button" id="nrBuscaVoltar" onclick="nrBuscaFechar();novaCorrida()" hidden>Solicitar outra corrida</button>
+ </div>
+</section>
 <div id="nrEscolhaMapaFundo" hidden></div>
 
 <div id="avisoChegadaFlutuante" role="alert" aria-live="assertive">
@@ -1666,7 +1704,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
  <span class="nr-toast-rosto" aria-hidden="true"><span class="nr-toast-sobrancelha esq"></span><span class="nr-toast-sobrancelha dir"></span><span class="nr-toast-olho esq"></span><span class="nr-toast-olho dir"></span><span class="nr-toast-boca"></span><span class="nr-toast-lagrima"></span></span>
  <div class="nr-toast-copy"><span class="toast-titulo" id="toastTitulo">Nerocar</span>
  <span id="toastTexto"></span></div>
- <button type="button" id="nrToastGrupoClientes" class="nr-grupo-clientes-cta" onclick="nrAbrirGrupoClientes()" hidden>Solicitar corrida no WhatsApp</button>
+ 
 </div>
 
 <dialog id="nrSaidaDialog" aria-labelledby="nrSaidaTitulo" aria-describedby="nrSaidaTexto">
@@ -2467,6 +2505,7 @@ function nrLimparAposSaida(nome,fn){
  try{fn();}catch(e){console.warn("Nerocar: falha ao limpar "+nome,e);}
 }
 function nrConcluirSaida(){
+ nrBuscaFechar();
  window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
  window.nrFotoPassageiroLimpar?.();
  // A mudança de tela não depende de limpeza de componentes opcionais.
@@ -2688,8 +2727,8 @@ async function recuperarCorridaSalva(){
 
  telaSolicitacao.classList.add("escondido");
  telaCorrida.classList.remove("escondido");
-
-
+ nrBuscaMostrar("checking");
+ nrFecharChat();
  primeiraLeituraChat=true;
  iniciarAcompanhamento();
 }
@@ -2749,7 +2788,7 @@ function tocarAviso(tipo="normal"){
  });
 }
 
-// Convite oficial do grupo de clientes; usado nos dois atalhos.
+// Convite oficial do grupo de clientes; apenas atalho independente.
 const NR_GRUPO_CLIENTES_WHATSAPP="https://chat.whatsapp.com/KIwV3KcvsytBGZOCKAJsUy?s=cl&p=a&iam=2";
 function nrAbrirGrupoClientes(){
  const ua=navigator.userAgent||"";
@@ -2769,7 +2808,7 @@ function nrAbrirGrupoClientes(){
  }
  window.open(NR_GRUPO_CLIENTES_WHATSAPP,"_blank","noopener,noreferrer");
 }
-function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
+function notificar(titulo,texto,tipo="normal",som=true){
  // O dialog nativo fica acima dos toasts; apresente o retorno do cadastro no próprio formulário.
  if(document.getElementById("formCadastro")?.open){
   const aviso=document.getElementById("nrCadastroPassageiroAviso");
@@ -2784,13 +2823,12 @@ function notificar(titulo,texto,tipo="normal",som=true,semMotorista=false){
 
  document.getElementById("toastTitulo").textContent=titulo;
  document.getElementById("toastTexto").textContent=texto;
- document.getElementById("nrToastGrupoClientes").hidden=!semMotorista;
 
- caixa.className="visivel"+(tipo==="sucesso"?" sucesso-toast":tipo==="erro"?" erro-toast":"")+(semMotorista?" sem-motorista-toast":"");
+ caixa.className="visivel"+(tipo==="sucesso"?" sucesso-toast":tipo==="erro"?" erro-toast":"");
 
  if(toastTimer)clearTimeout(toastTimer);
 
- toastTimer=setTimeout(fecharNotificacao,semMotorista?15000:6500);
+ toastTimer=setTimeout(fecharNotificacao,6500);
 
  if(som)tocarAviso(tipo);
 }
@@ -2978,6 +3016,49 @@ function atualizarTarifaCorrida(){
  }
  window.nrModalidadeAlterada?.();
 }
+/* BUSCA DE MOTORISTA */
+
+let nrBuscaTimer=null,nrBuscaPrazo=0,nrBuscaUltimaConsulta=0;
+function nrBuscaFechar(){
+ const el=document.getElementById("nrBuscaMotorista");
+ el.hidden=true;nrBuscaPrazo=0;nrBuscaUltimaConsulta=0;
+ clearInterval(nrBuscaTimer);nrBuscaTimer=null;
+ if(areaPassageiro)areaPassageiro.inert=false;
+}
+function nrBuscaAtualizarTempo(){
+ const el=document.getElementById("nrBuscaMotorista");
+ if(el.hidden||el.dataset.phase!=="searching"||!nrBuscaPrazo)return;
+ const t=Math.max(0,Math.ceil((nrBuscaPrazo-Date.now())/1000));
+ document.getElementById("nrBuscaTempo").textContent=t?("Tempo de busca · "+String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")):"Conferindo disponibilidade…";
+ document.querySelector("#nrBuscaProgress i").style.transform="scaleX("+Math.min(1,Math.max(0,t/120))+")";
+ if(t===0&&corridaId&&Date.now()-nrBuscaUltimaConsulta>3500){nrBuscaUltimaConsulta=Date.now();acompanharCorrida();}
+}
+function nrBuscaMostrar(phase="searching",prazo=null){
+ const el=document.getElementById("nrBuscaMotorista"),novo=el.hidden||el.dataset.phase!==phase;
+ el.hidden=false;el.dataset.phase=phase;areaPassageiro.inert=true;
+ const empty=phase==="empty",checking=phase==="checking";
+ if(novo){
+  document.getElementById("nrBuscaTitulo").textContent=empty?"Ainda não encontramos um motorista":checking?"Verificando sua corrida":"Procurando motorista";
+  document.getElementById("nrBuscaTexto").textContent=empty?"Nenhum motorista está disponível no momento. Tente solicitar novamente daqui a pouco.":checking?"Aguarde enquanto atualizamos a situação da sua solicitação.":"Estamos procurando um motorista disponível. Aguarde enquanto confirmamos seu atendimento.";
+  document.getElementById("nrBuscaSimbolo").textContent=empty?"!":"N";
+ }
+ nrBuscaPrazo=phase==="searching"&&prazo?Date.parse(prazo)||0:0;
+ document.getElementById("nrBuscaTempo").hidden=!nrBuscaPrazo;
+ document.getElementById("nrBuscaProgress").hidden=!nrBuscaPrazo;
+ document.getElementById("nrBuscaCancelar").hidden=empty||!corridaId;
+ document.getElementById("nrBuscaVoltar").hidden=!empty;
+ if(!nrBuscaTimer&&!empty)nrBuscaTimer=setInterval(nrBuscaAtualizarTempo,250);
+ if(empty){clearInterval(nrBuscaTimer);nrBuscaTimer=null;}
+ nrBuscaAtualizarTempo();
+ if(novo&&empty)document.getElementById("nrBuscaVoltar").focus();
+}
+async function nrBuscaCancelar(){
+ const b=document.getElementById("nrBuscaCancelar");
+ if(b.disabled||!corridaId)return;
+ b.disabled=true;
+ try{await cancelarCorridaPassageiro();}finally{b.disabled=false;}
+}
+
 /* SOLICITAR CORRIDA */
 
 async function solicitarCorrida(){
@@ -3005,11 +3086,12 @@ async function solicitarCorrida(){
  window.nrAtualizarTarifas?.();
 
  document.getElementById("mensagemInicial").textContent="Estamos procurando um motorista disponível...";
+ nrBuscaMostrar("searching");
 
  try{
   await liberarAudio();
 
-  const {data,error}=await db.rpc("nerocar_solicitar_corrida_v3",{
+  const {data,error}=await db.rpc("nerocar_solicitar_corrida_v4",{
    p_cotacao_id:cotacao.cotacao_id,
    p_referencia:null,
    p_bonus_esperado:cotacao.bonus_desconto||0
@@ -3020,7 +3102,8 @@ async function solicitarCorrida(){
   const resultado=primeiroRegistro(data);
 
   if(resultado?.payment_required){
-   await carregarCobrancaPendente();
+    nrBuscaFechar();
+    await carregarCobrancaPendente();
 
    if(!cobrancaPendente){
     throw new Error(resultado.message||"Existe uma cobrança pendente. Entre em contato com a Nerocar.");
@@ -3061,49 +3144,31 @@ async function solicitarCorrida(){
 
 
   ultimoStatus="pending";
-  ultimoMotorista=identificadorMotorista(resultado);
-  ultimoAssignedAtPassageiro=resultado.assigned_at||"";
-
-  iniciarContadorPassageiro();
-
-  telaSolicitacao.classList.add("escondido");
-  telaCorrida.classList.remove("escondido");
-
-  setTimeout(()=>{
-   telaCorrida.scrollIntoView({behavior:"smooth",block:"start"});
-  },120);
-
-  statusCorrida.innerHTML='<span class="destaque">Corrida solicitada!</span><br>Estamos aguardando a confirmação do motorista.';
-
-  atualizarEtapas("pending");
-  nrRidePresentation({...resultado,ride_id:id,valor_passageiro:resultado.valor_passageiro??Math.max(0,Number(cotacao.fare)-(Number(cotacao.bonus_desconto)||0))},"pending");
-  nrRideOverview(resultado,"pending").catch(()=>{});
-  dadosMotorista.classList.add("escondido");
-  window.nrMostrarResumoViagem?.(resultado);
-  window.nrBonusAtualizar?.().catch(()=>{});
-
-  notificar("Corrida solicitada!","Seu pedido foi enviado. Aguarde a resposta do motorista.","sucesso");
-
-  iniciarAcompanhamento();
+   ultimoMotorista="";
+   ultimoAssignedAtPassageiro="";
+   dadosContadorPassageiro=null;
+   telaSolicitacao.classList.add("escondido");
+   telaCorrida.classList.remove("escondido");
+   dadosMotorista.innerHTML="";
+   dadosMotorista.classList.add("escondido");
+   nrFecharChat();
+   nrReset();
+   nrBuscaMostrar("searching",resultado.busca_ate);
+   window.nrBonusAtualizar?.().catch(()=>{});
+   iniciarAcompanhamento();
 
  }catch(error){
   console.error("Erro ao solicitar corrida:",error);
+   nrBuscaFechar();
 
   const avisoMotorista=String(error.message||"Tente novamente.");
-  const semMotorista=/\bnenhum motorista\b.*\bdisponivel\b/.test(normalizarEndereco(avisoMotorista));
   const avisoInicial=document.getElementById("mensagemInicial");
-  const mensagem=document.createElement("span");
-  mensagem.className="erro";
-  if(semMotorista){
-   mensagem.textContent="Nenhum motorista desta modalidade disponível no momento. Solicite sua corrida no grupo de clientes.";
-   const grupo=document.createElement("button");grupo.type="button";grupo.className="nr-grupo-clientes-cta";grupo.textContent="Solicitar corrida no WhatsApp";grupo.onclick=nrAbrirGrupoClientes;
-   avisoInicial.replaceChildren(mensagem,grupo);
-   notificar("Nenhum motorista disponível","No momento, não há motorista desta modalidade disponível. Você também pode solicitar sua corrida no grupo de clientes.","erro",false,true);
-  }else{
+   const mensagem=document.createElement("span");
+   mensagem.className="erro";
    mensagem.textContent="Não foi possível solicitar: "+avisoMotorista;
    avisoInicial.replaceChildren(mensagem);
    notificar("Não foi possível solicitar",avisoMotorista,"erro",false);
-  }
+
 
  }finally{
   nrEnviandoCorrida=false;
@@ -3244,7 +3309,8 @@ async function cancelarCorridaPassageiro(){
   }
 
   canceladaPeloPassageiro=true;
-  pararAtualizacoes();
+   nrBuscaFechar();
+   pararAtualizacoes();
 
   // Envia um aviso especial pelo mesmo chat usado no aviso de chegada.
   // Se o cancelamento já tiver bloqueado o envio, o monitoramento do motorista
@@ -3296,12 +3362,12 @@ async function acompanharCorrida(){
  const controle=new AbortController();
  const limite=setTimeout(()=>controle.abort(),10000);
  try{
-  const {data,error}=await db.rpc("acompanhar_corrida",{
+  const {data,error}=await db.rpc("nerocar_acompanhar_corrida_v4",{
    p_corrida_id:corridaId,
    p_token:tokenConsulta
   }).abortSignal(controle.signal);
 
-  if(corridaId!==idConsulta||passageiroToken!==tokenConsulta)return;
+  if(corridaId!==idConsulta||passageiroToken!==tokenConsulta||cancelandoCorrida||canceladaPeloPassageiro)return;
   if(error)throw error;
 
   const corrida=primeiroRegistro(data);
@@ -3313,7 +3379,44 @@ async function acompanharCorrida(){
   }
 
   const status=String(corrida.status||"").toLowerCase();
-  nrRidePresentation(corrida,status);
+   if(corrida.success===false){
+    nrBuscaFechar();
+    statusCorrida.textContent=corrida.message||"Não foi possível localizar sua corrida.";
+    return;
+   }
+   if(status==="pending"){
+    if(ultimoStatus!=="pending")nrReset();
+    telaCorrida.dataset.rideStatus="pending";
+    telaCorrida.dataset.ridePhase="";
+    dadosMotorista.innerHTML="";
+    dadosMotorista.classList.add("escondido");
+    window.nrFotoPassageiroLimpar?.();
+    document.getElementById("nrRideFare").hidden=true;
+    document.getElementById("nrTripResumo").hidden=true;
+    document.getElementById("contadorPrazoPassageiro").classList.add("escondido");
+    nrFecharChat();
+    if(intervaloContadorPassageiro){clearInterval(intervaloContadorPassageiro);intervaloContadorPassageiro=null;}
+    dadosContadorPassageiro=null;
+    ultimoMotorista="";ultimoAssignedAtPassageiro="";
+    ultimoStatus="pending";
+    nrBuscaMostrar("searching",corrida.busca_ate);
+    return;
+   }
+   if(status==="cancelled"&&corrida.busca_sem_motorista){
+    telaCorrida.dataset.rideStatus="cancelled";
+    dadosMotorista.innerHTML="";
+    dadosMotorista.classList.add("escondido");
+    window.nrFotoPassageiroLimpar?.();
+    nrFecharChat();nrReset();pararAtualizacoes();
+    btnNovaCorrida.classList.remove("escondido");
+    document.getElementById("btnCancelarCorrida").classList.add("escondido");
+    if(ultimoStatus!=="cancelled")window.nrBonusAtualizar?.().catch(()=>{});
+    ultimoStatus="cancelled";
+    nrBuscaMostrar("empty");
+    return;
+   }
+   nrBuscaFechar();
+   nrRidePresentation(corrida,status);
   window.nrMostrarResumoViagem?.(corrida);
   if(["completed","cancelled"].includes(status)&&ultimoStatus!==status)window.nrBonusAtualizar?.().catch(()=>{});
   const motoristaAtual=identificadorMotorista(corrida);
@@ -3325,7 +3428,7 @@ async function acompanharCorrida(){
   const mudouMotorista=!!motoristaAtual&&!!ultimoMotorista&&motoristaAtual!==ultimoMotorista;
   const motoristaCancelou=ultimoStatus==="accepted"&&status==="pending";
 
-  if(corrida.driver_name&&status!=="pending"){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
+  if(corrida.driver_name&&["accepted","completed"].includes(status)){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
   else{dadosMotorista.classList.add("escondido");dadosMotorista.innerHTML="";}
   window.nrFotoPassageiroAtualizar?.(idConsulta,tokenConsulta,status,motoristaAtual?motoristaAtual+"|"+(corrida.assigned_at||""):"");
 
@@ -3539,7 +3642,7 @@ function nrToggleChat(){
  if(aberto){mensagens.scrollTop=mensagens.scrollHeight;carregarMensagens();}
 }
 async function carregarMensagens(){
- if(!corridaId||!passageiroToken||document.getElementById("nrChatToggle").classList.contains("escondido")||consultandoMensagens)return;
+ if(!corridaId||!passageiroToken||ultimoStatus!=="accepted"||document.getElementById("nrChatToggle").classList.contains("escondido")||consultandoMensagens)return;
 
  consultandoMensagens=true;
 
@@ -3716,6 +3819,7 @@ function pararAtualizacoes(){
 }
 
 function novaCorrida(){
+ nrBuscaFechar();
  window.nrFotoPassageiroLimpar?.();
  nrReset();
  pararAtualizacoes();
