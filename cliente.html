@@ -1645,6 +1645,7 @@ body.nr-cadastro-pass-aberto{overflow:hidden}
 </style>
 <style id="nrBuscaMotoristaCSS">
 #nrBuscaMotorista[hidden]{display:none!important}
+body.nr-busca-aberta #notificacao{z-index:150001!important}
 #nrBuscaMotorista{position:fixed;inset:0;z-index:150000;display:grid;place-items:center;box-sizing:border-box;padding:max(20px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));overflow:auto;background:radial-gradient(ellipse at 50% 30%,#33290e 0%,#141414 43%,#0a0a0b 85%);color:#f8f7f4;overscroll-behavior:contain}
 #nrBuscaMotorista .nr-busca-card{width:min(100%,430px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:auto}
 #nrBuscaMotorista .nr-busca-brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:24px;letter-spacing:-.7px}
@@ -3021,7 +3022,7 @@ function atualizarTarifaCorrida(){
 let nrBuscaTimer=null,nrBuscaPrazo=0,nrBuscaUltimaConsulta=0;
 function nrBuscaFechar(){
  const el=document.getElementById("nrBuscaMotorista");
- el.hidden=true;nrBuscaPrazo=0;nrBuscaUltimaConsulta=0;
+ el.hidden=true;document.body.classList.remove("nr-busca-aberta");nrBuscaPrazo=0;nrBuscaUltimaConsulta=0;
  clearInterval(nrBuscaTimer);nrBuscaTimer=null;
  if(areaPassageiro)areaPassageiro.inert=false;
 }
@@ -3035,7 +3036,7 @@ function nrBuscaAtualizarTempo(){
 }
 function nrBuscaMostrar(phase="searching",prazo=null){
  const el=document.getElementById("nrBuscaMotorista"),novo=el.hidden||el.dataset.phase!==phase;
- el.hidden=false;el.dataset.phase=phase;areaPassageiro.inert=true;
+ el.hidden=false;el.dataset.phase=phase;document.body.classList.add("nr-busca-aberta");areaPassageiro.inert=true;
  const empty=phase==="empty",checking=phase==="checking";
  if(novo){
   document.getElementById("nrBuscaTitulo").textContent=empty?"Ainda não encontramos um motorista":checking?"Verificando sua corrida":"Procurando motorista";
