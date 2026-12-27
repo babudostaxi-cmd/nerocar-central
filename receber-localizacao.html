@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Compartilhar localização | Nerocar</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#101114;color:#f7f7f8}*{box-sizing:border-box}body{min-height:100dvh;margin:0;padding:24px 16px max(24px,env(safe-area-inset-bottom));display:grid;place-items:center}main{max-width:480px;width:100%}.brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:900;letter-spacing:-1px}.brand b{background:#ffd000;color:#101114;border-radius:11px;padding:5px 10px;font-size:28px;font-style:italic}.brand span{color:#ffd000}h1{font-size:26px;line-height:1.15;margin:24px 0 8px}p{color:#b5b9c2;line-height:1.5}label{display:block;font-size:14px;font-weight:700;margin:22px 0 8px}textarea{font:inherit;width:100%;min-height:92px;padding:14px;color:#fff;background:#1b1d22;border:1px solid #41454c;border-radius:14px;resize:vertical}button{appearance:none;display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1px solid #514721;border-radius:16px;padding:16px;font:700 15px system-ui;cursor:pointer;color:white;background:#23252a;margin-top:10px}button strong{display:block;font-size:17px}button small{display:block;font-size:12px;font-weight:500;margin-top:3px;color:#b5b9c2}.pass{color:#17130a;background:#ffd000;border-color:#ffd000}.pass small{color:#302910}button svg{flex:none}button:focus-visible,textarea:focus-visible{outline:2px solid #ffd000;outline-offset:3px}#nrShareStatus{color:#ffd775;font-size:13px;min-height:18px;margin:8px 0}details{margin-top:24px;padding:13px 14px;background:#191b20;border:1px solid #373a41;border-radius:12px;color:#b5b9c2;font-size:13px}summary{cursor:pointer;color:white;font-weight:700}li{margin:9px 0;line-height:1.5}a{color:#ffd000}.nr-help{font-size:12px;color:#b5b9c2}
+</style>
+</head>
+<body>
+<main id="nrShareGateway">
+<div class="brand"><b>N</b><div>NERO<span>CAR</span></div></div>
+<h1>Localização compartilhada</h1>
+<p>Para onde deseja enviar esta localização?</p>
+<label for="nrShareInput">Localização ou endereço</label>
+<textarea id="nrShareInput" maxlength="2200" placeholder="Cole o link do WhatsApp, Maps ou as coordenadas" autocomplete="off"></textarea>
+<p id="nrShareStatus" role="status" aria-live="polite"></p>
+<button id="nrSharePassenger" class="pass" type="button"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 5 5h14l2 6v8h-4v-3H7v3H3zM3 11h18M6 14h2m8 0h2"/></svg><div><strong>Nerocar Passageiro</strong><small>Consultar valor até o destino</small></div></button>
+<button id="nrShareDriver" type="button"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffd000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18m-6-5 6 5-6 5M21 17H3m6-5-6 5 6 5"/></svg><div><strong>Nerocar Repasse</strong><small>Preencher o local de embarque</small></div></button>
+<p class="nr-help">O endereço será preenchido apenas no formulário escolhido. Nenhuma corrida será enviada automaticamente.</p>
+<details><summary>Configurar no iPhone</summary><ol>
+<li>No app Atalhos, crie um atalho chamado <strong>Abrir na Nerocar</strong>.</li>
+<li>Nos detalhes, habilite <strong>Mostrar ao Compartilhar</strong> e configure a entrada para URLs e texto.</li>
+<li>Converta a entrada em texto. Para links curtos do Maps, use <strong>Obter URLs da entrada</strong> e <strong>Expandir URL</strong> antes de obter o texto; se não houver URL, use o texto original.</li>
+<li>Adicione a ação de codificação de URL ao texto. Na ação Texto, coloque <code>https://nerocarviagens.com.br/receber-localizacao.html#nr_local=</code> seguida da variável do texto codificado.</li>
+<li>Adicione <strong>Abrir URLs</strong>. Ao compartilhar um endereço no Maps ou WhatsApp, escolha o atalho.</li></ol>
+<p>Se o WhatsApp não oferecer o compartilhamento, abra a localização no mapa e use Compartilhar. Você também pode colar o link acima.</p></details>
+</main>
+<script src="nerocar-localizacao-web.js?v=1"></script>
+</body>
+</html>
