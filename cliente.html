@@ -1769,6 +1769,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 
        <button id="btnLogin" onclick="entrarConta()">ENTRAR NA MINHA CONTA</button>
 <button type="button" id="nrForgot" style="background:transparent;color:#ddb457;border:0;min-height:40px">Esqueci minha senha</button>
+<nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav>
 
       </div>
 
@@ -1801,7 +1802,8 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 
        <label for="nrFotoCadastro" class="nr-foto-small">Foto do perfil (opcional)</label><input id="nrFotoCadastro" class="nr-foto-file" type="file" accept="image/*"><p class="nr-foto-small">Sua foto será salva sem necessidade de aprovação.</p>
        <div id="nrCadastroPassageiroAviso" role="status" aria-live="polite" hidden><strong id="nrCadastroPassageiroAvisoTitulo"></strong><span id="nrCadastroPassageiroAvisoTexto"></span></div>
-       <button type="button" id="btnCadastro" onclick="cadastrarConta()">CRIAR MINHA CONTA</button>
+       <p style="font-size:12px;line-height:1.5;margin:8px 0;text-align:center"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline">Consultar a Política de Privacidade</a></p>
+<button type="button" id="btnCadastro" onclick="cadastrarConta()">CRIAR MINHA CONTA</button>
        <button type="button" id="nrCadastroPassVoltar" onclick="mostrarFormularioAuth('login')">VOLTAR PARA LOGIN</button>
 
        <div class="auth-info">Seus dados serão usados para identificar sua conta e suas solicitações de corrida. O acesso é feito por e-mail e senha. Não utilizamos código por SMS nesta etapa.</div>
@@ -1842,7 +1844,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 
   <button type="button" id="nrGamesAtalho" data-ng-role="passenger" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-client-game-icon" aria-hidden="true">🎮</span><span><strong>Nerocar Games</strong><small>Jogue com passageiros e motoristas</small></span><span class="nr-client-game-arrow" aria-hidden="true">›</span></button>
   <div id="nrHomeStage"><div id="nrHomeMap" aria-label="Mapa da sua região"></div><p id="nrHomeMapStatus" role="status">Carregando mapa…</p><button type="button" id="nrHomeLocate" aria-label="Centralizar na minha localização"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button></div>
-  <dialog id="nrHomeDrawer" aria-label="Menu Nerocar"><div class="nr-drawer-head"><strong>Minha Nerocar</strong><button type="button" id="nrHomeMenuClose" aria-label="Fechar menu">✕</button></div><button type="button" id="nrBloqueiosAbrir" data-role="passenger" aria-haspopup="dialog">Motoristas bloqueados <span>›</span></button></dialog>
+  <dialog id="nrHomeDrawer" aria-label="Menu Nerocar"><div class="nr-drawer-head"><strong>Minha Nerocar</strong><button type="button" id="nrHomeMenuClose" aria-label="Fechar menu">✕</button></div><button type="button" id="nrBloqueiosAbrir" data-role="passenger" aria-haspopup="dialog">Motoristas bloqueados <span>›</span></button><nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav></dialog>
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
