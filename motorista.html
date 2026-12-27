@@ -649,11 +649,13 @@ body.nr-cadastro-aberto{overflow:hidden}
 <input id="placa" placeholder="Placa do veículo">
 <label for="nrFotoCadastro" class="nr-foto-small">📷 Foto de perfil (opcional)</label><input type="file" id="nrFotoCadastro" accept="image/*" class="nr-foto-file"><p class="nr-foto-small">Escolha uma foto nítida do seu rosto. A foto ficará pendente de aprovação e pode ser enviada depois pelo perfil.</p>
 <p id="mensagemCadastro" class="small" role="status" aria-live="polite"></p>
+<p style="font-size:12px;line-height:1.5;margin:8px 0;text-align:center"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline">Consultar a Política de Privacidade</a></p>
 <button type="button" class="primary" onclick="cadastrar()">Criar minha conta</button>
 <button type="button" class="secondary" onclick="fecharCadastroMotorista()">Voltar para login</button>
 </div>
 </dialog>
 <p id="mensagemAcesso" class="small"></p>
+<nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav>
 </section>
 
 <section id="conta" class="hidden">
@@ -699,6 +701,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 <details class="nr-conta-item" id="nrSenhaPainel"><summary>🔒 Alterar senha</summary>
 <form id="nrSenhaForm"><label for="nrSenhaAtual">Senha atual</label><input id="nrSenhaAtual" type="password" autocomplete="current-password" required><label for="nrSenhaNova">Nova senha</label><input id="nrSenhaNova" type="password" autocomplete="new-password" minlength="6" required><label for="nrSenhaConf">Confirmar nova senha</label><input id="nrSenhaConf" type="password" autocomplete="new-password" minlength="6" required><button class="primary" id="nrSenhaSalvar" type="submit">SALVAR NOVA SENHA</button><p class="small" id="nrSenhaMsg" role="status"></p></form></details>
 <button type="button" id="nrBloqueiosAbrir" data-role="driver" aria-haspopup="dialog">Passageiros bloqueados <span>›</span></button>
+<nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav>
 <div class="nr-conta-item nr-hist-entry"><button type="button" id="nrHistoricoAbrir" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrHistoricoPainel"><span>🕘 Histórico de corridas</span><span class="nr-hist-chevron" aria-hidden="true">›</span></button></div>
 </details>
 
