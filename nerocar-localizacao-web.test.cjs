@@ -59,3 +59,18 @@ test('short link on passenger is not forwarded to the handler',()=>{
  const b=browser('passenger','https://maps.app.goo.gl/abc',['ok']);
  assert.equal(b.calls.length,0);assert.equal(b.removed(),false);
 });
+test('repasse callback protects active calls and preserves fare, address and manual fields',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const html=fs.readFileSync(fs.existsSync('motorista.novo.html')?'motorista.novo.html':'motorista.html','utf8');
+ const source=html.slice(html.indexOf('window.nrReceberRepasseCompartilhado='),html.indexOf('controls();setInterval(poll,2000);document.addEventListener'));
+ const make=(value='')=>({value,open:false,classList:{contains:()=>false},scrollIntoView(){}});
+ const fields={nrRepasseArea:make(),conta:make(),nrRepLocal:make('old'),nrRepRef:make('Rua escrita'),nrRepValor:make('27,00'),areaCompartilhaMotorista:make()};
+ const ctx={window:{},nrRepLocalizacao:x=>x, nrRepTextoLocal:()=>'',el:id=>fields[id],owner:'a',motoristaCompartilha:{user_id:'a'},sentEventOwner:'a',polling:false,busy:false,cancelBusy:false,actionBusy:false,pending:null,activeSent:[],incoming:null,document:{body:{classList:{contains:()=>false}},querySelector:()=>null},tipo:make('manual'),setor:make('Centro'),rua:make('Rua B'),draftOpen:false,modo:()=>{},nrRepHint:()=>{},controls:()=>{}};
+ vm.createContext(ctx);vm.runInContext(source,ctx);
+ const receive=ctx.window.nrReceberRepasseCompartilhado;
+ assert.equal(receive('-16.406,-49.222'), 'draft');
+ ctx.activeSent=[{id:1}];assert.equal(receive('-16.406,-49.222',true),'wait');
+ ctx.activeSent=[];ctx.motoristaCompartilha.user_id='b';assert.equal(receive('-16.406,-49.222',true),'wait');
+ ctx.motoristaCompartilha.user_id='a';assert.equal(receive('-16.406,-49.222',true),'ok');
+ assert.equal(fields.nrRepLocal.value,'-16.406,-49.222');assert.equal(fields.nrRepValor.value,'27,00');assert.equal(fields.nrRepRef.value,'Rua escrita');assert.equal(ctx.setor.value,'Centro');assert.equal(ctx.rua.value,'Rua B');
+});
