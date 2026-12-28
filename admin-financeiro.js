@@ -16,14 +16,14 @@ const element=(tag,content,cls)=>{const e=document.createElement(tag);if(content
 const button=(label,fn,cls='neutral')=>{const b=element('button',label,cls);b.type='button';b.onclick=fn;b.disabled=saving||loading;return b;};
 const day=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 const shift=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
-const blank=()=>{for(const id of ['nfContas','nfIndicacoes','nfExtrato'])$(id).replaceChildren();for(const id of ['nfArrecadacao','nfOutrasEntradas','nfSaidas','nfSaldo','nfBonificacoes','nfTotalVencido','nfMotoristasResumo','nfTaxaAtual','nfAtivacao'])txt(id,'—');$('nfTaxaForm').hidden=true;$('nfCaixaForm').hidden=true;$('nfTaxaValor').value='';};
+const blank=()=>{for(const id of ['nfContas','nfIndicacoes','nfExtrato','nfRankingAtual','nfRankingAnterior'])$(id).replaceChildren();for(const id of ['nfArrecadacao','nfOutrasEntradas','nfSaidas','nfSaldo','nfBonificacoes','nfTotalVencido','nfMotoristasResumo','nfTaxaAtual','nfAtivacao'])txt(id,'—');$('nfTaxaForm').hidden=true;$('nfCaixaForm').hidden=true;$('nfTaxaValor').value='';};
 const clear=()=>{epoch++;state=null;owner=null;loading=false;saving=false;retry=null;blank();$('nfCaixaDescricao').value='';$('nfCaixaValor').value='';msg('');};
 async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;if(!data?.success)throw Error('Operação não confirmada');return data;}
 async function session(){const {data,error}=await db.auth.getSession();if(error)throw error;return data?.session?.user?.id||null;}
 function summarize(){
  if(!state)return;
  const t=state.totais||{},income=Number(t.arrecadacao||0)+Number(t.outras_entradas||0),out=Number(t.saidas||0);
- txt('nfArrecadacao',brl(t.arrecadacao));txt('nfOutrasEntradas',brl(t.outras_entradas));txt('nfSaidas',brl(out));txt('nfSaldo',brl(income-out));txt('nfBonificacoes',brl(t.bonificacoes));txt('nfTotalVencido',brl(state.contas.reduce((sum,x)=>sum+Number(x.valor_vencido||0),0)));
+ txt('nfArrecadacao',brl(t.arrecadacao));txt('nfOutrasEntradas',brl(t.outras_entradas));txt('nfSaidas',brl(out));txt('nfSaldo',brl(income-out));txt('nfBonificacoes',brl(Number(t.bonificacoes||0)+Number(t.descontos_repasse||0)));txt('nfTotalVencido',brl(state.contas.reduce((sum,x)=>sum+Number(x.valor_vencido||0),0)));
  const active=state.contas.filter(x=>x.ativo);txt('nfMotoristasResumo',active.length+' oficiais ativos · '+active.filter(x=>x.bloqueado).length+' bloqueados por atraso');
  txt('nfTaxaAtual',brl(state.valor_semanal)+' por semana'+(state.vigencia>state.hoje?' · Válido para vencimentos a partir de '+dt(state.vigencia):''));
  txt('nfAtivacao',state.ativo?'Cobrança automática ativada.':'Cobrança ainda não ativada.');
@@ -39,10 +39,12 @@ function renderContas(){
   const card=element('article',null,'queue-card nf-account');card.append(element('h3',c.nome));
   const st=element('p',c.bloqueado?'🔴 Taxa vencida — bloqueio financeiro':c.ativo?'🟢 Em dia':'Cadastro inativo / não autorizado','nf-status');st.dataset.blocked=String(c.bloqueado);card.append(st);
   card.append(element('p','Próximo vencimento: '+dt(c.proximo_vencimento)+' · '+brl(c.valor_semana),'small'));
+  if(Number(c.desconto_repasse)>0)card.append(element('p','Desconto por repasses: '+brl(c.desconto_repasse)+' · '+Number(c.repasse_vencimento?.quantidade||0)+' corridas válidas','small'));
+  if(c.aguardando_fechamento)card.append(element('p','Valor provisório: aguardando fechamento do ranking semanal.','small'));
   if(c.parcelas_vencidas>0)card.append(element('p',c.parcelas_vencidas+' semana(s) vencida(s) · '+brl(c.valor_vencido),'nf-overdue'));
   if(can(true)){
-   const pay=button('✓ Pago · '+brl(c.valor_semana),()=>{if(!confirm('Confirmar recebimento de '+brl(c.valor_semana)+' de '+c.nome+' referente à semana com vencimento '+dt(c.proximo_vencimento)+'?'))return;operate('pagar',{id:uuid(),motorista_id:c.motorista_id,vencimento:c.proximo_vencimento,valor:c.valor_semana});},'success');card.append(pay);
-   if(c.ultima_liquidacao){const last=c.ultima_liquidacao;card.append(button('Estornar última semana',()=>{const reason=prompt('Motivo do estorno da semana '+dt(last.vencimento)+':');if(reason?.trim())operate('estornar',{id:last.id,motivo:reason.trim()});},'neutral'));}
+   const pay=button('✓ Pago · '+brl(c.valor_semana),()=>{if(!confirm('Confirmar recebimento de '+brl(c.valor_semana)+' de '+c.nome+' referente à semana com vencimento '+dt(c.proximo_vencimento)+'?'))return;operate('pagar',{id:uuid(),motorista_id:c.motorista_id,vencimento:c.proximo_vencimento,valor:c.valor_semana});},'success');pay.disabled=pay.disabled||c.aguardando_fechamento||Number(c.valor_semana)===0;if(Number(c.valor_semana)===0){pay.textContent='Isenção automática';}card.append(pay);
+   if(c.ultima_liquidacao&&c.ultima_liquidacao.tipo!=='isencao_repasse'){const last=c.ultima_liquidacao;card.append(button('Estornar última semana',()=>{const reason=prompt('Motivo do estorno da semana '+dt(last.vencimento)+':');if(reason?.trim())operate('estornar',{id:last.id,motivo:reason.trim()});},'neutral'));}
   }l.append(card);
  }
 }
@@ -53,24 +55,30 @@ function renderIndicacoes(){
   card.append(element('h3',r.indicador+' → '+r.indicado));
   const names={pendente:'Aguardando aprovação',aprovada:'Cadastro aprovado · disponível para bonificar',bonificada:'Uma semana grátis concedida',reprovada:'Cadastro reprovado ou removido'};
   card.append(element('p',names[r.status]||r.status,'small'));if(r.semana_bonificada)card.append(element('p','Semana: '+dt(r.semana_bonificada),'small'));
-  if(can(true)&&r.status==='aprovada'&&c){card.append(button('🎁 Bonificar uma semana',()=>{if(!confirm('Conceder uma semana grátis a '+r.indicador+' pela indicação de '+r.indicado+'? Parcela: '+dt(c.proximo_vencimento)+' ('+brl(c.valor_semana)+'). Não gera entrada de dinheiro.'))return;operate('bonificar',{id:uuid(),indicacao_id:r.id,vencimento:c.proximo_vencimento,valor:c.valor_semana});},'primary'));}
+  if(can(true)&&r.status==='aprovada'&&c&&!c.aguardando_fechamento&&Number(c.valor_semana)>0){card.append(button('🎁 Bonificar uma semana',()=>{if(!confirm('Conceder uma semana grátis a '+r.indicador+' pela indicação de '+r.indicado+'? Parcela: '+dt(c.proximo_vencimento)+' ('+brl(c.valor_semana)+'). Não gera entrada de dinheiro.'))return;operate('bonificar',{id:uuid(),indicacao_id:r.id,vencimento:c.proximo_vencimento,valor:c.valor_semana});},'primary'));}
   l.append(card);
  }
 }
 function renderExtrato(){
  const l=$('nfExtrato');l.replaceChildren();if(!state)return;
  if(!state.lancamentos.length){l.append(element('p','Nenhum lançamento no período.','small'));return;}
- const types={arrecadacao:'Taxa semanal recebida',entrada:'Outra entrada',saida:'Despesa da Nerocar',bonificacao:'Semana grátis'};
+ const types={arrecadacao:'Taxa semanal recebida',entrada:'Outra entrada',saida:'Despesa da Nerocar',bonificacao:'Semana grátis',isencao_repasse:'Isenção por repasses'};
  for(const r of state.lancamentos){
   const card=element('article',null,'queue-card nf-account');const h=element('div',null,'nf-ledger-row');
-  h.append(element('strong',r.descricao),element('strong',r.tipo==='bonificacao'?'Isenção '+brl(r.valor_nominal):brl(r.tipo==='saida'?-Number(r.valor):r.valor),r.tipo==='saida'?'nf-overdue':''));
-  card.append(h,element('p',dt(r.dia)+' · '+types[r.tipo]+(r.cancelado_em?' · ESTORNADO/CANCELADO':''),'small'));
+  h.append(element('strong',r.descricao),element('strong',['bonificacao','isencao_repasse'].includes(r.tipo)?'Isenção '+brl(r.valor_nominal):brl(r.tipo==='saida'?-Number(r.valor):r.valor),r.tipo==='saida'?'nf-overdue':''));
+  card.append(h,element('p',dt(r.dia)+' · '+types[r.tipo]+(Number(r.desconto_repasse)>0&&r.tipo==='arrecadacao'?' · desconto '+brl(r.desconto_repasse):'')+(r.cancelado_em?' · ESTORNADO/CANCELADO':''),'small'));
   if(can(true)&&!r.cancelado_em&&['entrada','saida'].includes(r.tipo)){card.append(button('Cancelar lançamento',()=>{const reason=prompt('Motivo do cancelamento:');if(reason?.trim())operate('cancelar_caixa',{id:r.id,motivo:reason.trim()});}));}
   l.append(card);
  }
  if(state.totais.quantidade>state.lancamentos.length)l.append(element('p','Mostrando os 500 lançamentos mais recentes. Reduza o período para consultar os demais.','small'));
 }
-function render(){summarize();renderContas();renderIndicacoes();renderExtrato();for(const id of ['nfAtualizar','nfFiltroPeriodo','nfTaxaSalvar','nfCaixaSalvar'])$(id).disabled=loading||saving;}
+function renderRanking(id,w){
+ const l=$(id);l.replaceChildren();if(!w||w.inicio<'2026-12-28')return;
+ l.append(element('h3',dt(w.inicio)+' a '+dt(w.fim)+(w.fechada?' · Encerrada':' · Em andamento')));
+ if(!w.motoristas?.length){l.append(element('p','Nenhum repasse válido neste período.','small'));return;}
+ w.motoristas.forEach((r,i)=>{const line=element('div',null,'nf-ledger-row');line.append(element('span',(i+1)+'º · '+r.nome),element('strong',r.quantidade+' · '+r.percentual+'%'));l.append(line);});
+}
+function render(){summarize();renderContas();renderIndicacoes();renderExtrato();renderRanking('nfRankingAtual',state.ranking_atual);renderRanking('nfRankingAnterior',state.ranking_anterior);for(const id of ['nfAtualizar','nfFiltroPeriodo','nfTaxaSalvar','nfCaixaSalvar'])$(id).disabled=loading||saving;}
 async function load(message=''){
  if(!visible()||loading||saving)return;const e=epoch;loading=true;for(const id of ['nfAtualizar','nfFiltroPeriodo','nfTaxaSalvar','nfCaixaSalvar'])$(id).disabled=true;msg('Consultando financeiro…');
  try{
