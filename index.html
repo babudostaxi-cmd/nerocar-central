@@ -111,6 +111,23 @@ dialog::backdrop{background:#14243e91}
 @media(max-width:650px){.driver-disclosure summary{padding:14px;gap:10px}.driver-summary .app-icon{width:44px;height:44px;flex-basis:44px;border-radius:12px}.driver-summary-title{font-size:17px}.driver-summary-subtitle{font-size:12px}.driver-chevron{width:29px;height:29px;flex-basis:29px}.driver-content{margin:0 14px;padding:14px 0 16px}.driver-content h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.driver-chevron::before{transition:none}}
 
+/* Guia de compartilhamento no iPhone — independente da instalação na tela inicial. */
+.ios-share-guide{margin:0 0 16px;border:1px solid #d4dfe8;background:#f7fafc;border-radius:14px;overflow:hidden}
+.ios-share-guide summary{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none;color:#172538;font-weight:800;font-size:14px;line-height:1.35}
+.ios-share-guide summary::-webkit-details-marker{display:none}
+.ios-share-guide summary::marker{content:""}
+.ios-share-guide summary::after{content:"";display:block;margin-left:auto;flex:0 0 8px;width:8px;height:8px;border-right:2px solid #53657a;border-bottom:2px solid #53657a;transform:translateY(-2px) rotate(45deg)}
+.ios-share-guide[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.ios-share-guide summary:focus-visible{outline:2px solid #946c00;outline-offset:-3px}
+.ios-share-body{padding:0 14px 14px;border-top:1px solid #d4dfe8;color:#3d4c60;font-size:13px;line-height:1.55}
+.ios-share-body h3{margin:14px 0 6px;font-size:15px;color:#16243a;line-height:1.3}
+.ios-share-body p{margin:10px 0}
+.ios-share-body .steps{font-size:13px;margin:6px 0 14px;padding-left:20px}
+.ios-share-url{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.ios-share-url input{min-width:0;width:100%;box-sizing:border-box;padding:10px 9px;border-radius:9px;border:1px solid #d4dfe8;background:white;color:#16243a;font:12px ui-monospace,monospace}
+.ios-share-copy{padding:10px 12px;border:1px solid #e6bd34;border-radius:10px;background:#ffd43b;color:#142035;font-weight:800;cursor:pointer;font-size:13px}
+.ios-share-status{margin:0;min-height:0;font-size:12px;color:#355d36}
+.ios-share-body a{color:#685000;text-decoration:underline;font-weight:750}
 </style>
 </head>
 <body>
@@ -130,11 +147,50 @@ dialog::backdrop{background:#14243e91}
 <footer><span>© 2026 Nerocar Viagens · Nerópolis, GO</span><span><a href="/privacidade.html">Política de Privacidade</a> · <a href="/excluir-conta.html">Exclusão de conta</a></span></footer>
 </div>
 <dialog id="installDialog" aria-labelledby="dialogTitle"><div class="dialog-top"><h2 id="dialogTitle"></h2><button class="close" id="closeDialog" aria-label="Fechar aviso">×</button></div><div id="dialogContent"></div></dialog>
+<template id="nrIosRepasseGuide">
+<details class="ios-share-guide">
+  <summary>Configurar Nerocar Repasse no iPhone</summary>
+  <div class="ios-share-body">
+    <p>Para motoristas: importe uma localização recebida no WhatsApp ou no mapa diretamente no formulário de repasse, usando o app gratuito Atalhos.</p>
+    <h3>1. Criar o atalho</h3>
+    <ol class="steps">
+      <li>Abra o aplicativo <strong>Atalhos</strong> da Apple.</li>
+      <li>Toque no <strong>+</strong> no canto superior direito.</li>
+      <li>Crie um atalho com o nome <strong>Nerocar Repasse</strong>.</li>
+      <li>Entre nos detalhes do atalho e ative <strong>Mostrar ao Compartilhar</strong>.</li>
+      <li>Volte ao editor e toque no tipo de entrada (por exemplo, <strong>Qualquer</strong>).</li>
+      <li>Deixe marcadas as opções <strong>URLs</strong> e <strong>Texto</strong> e toque em OK.</li>
+    </ol>
+    <h3>2. Adicionar as ações</h3>
+    <ol class="steps">
+      <li>Adicione <strong>Obter Texto da Entrada</strong> usando a variável <strong>Entrada do Atalho</strong>.</li>
+      <li>Adicione <strong>Codificar URL</strong> (ou a ação de codificação/decodificação de URL). Selecione <strong>Codificar</strong> e use o texto da ação anterior.</li>
+      <li>Adicione a ação <strong>Texto</strong>. Cole o endereço abaixo:
+        <div class="ios-share-url"><input class="ios-share-prefix" readonly aria-label="Endereço base do atalho" value="https://nerocarviagens.com.br/motorista.html#nr_local="><button type="button" class="ios-share-copy">Copiar endereço</button><p class="ios-share-status" role="status" aria-live="polite"></p></div>
+        Logo após o sinal <strong>=</strong>, sem espaço ou quebra de linha, toque em <strong>Selecionar Variável</strong> e escolha o resultado da ação <strong>Codificar URL</strong>.
+      </li>
+      <li>Adicione <strong>Abrir URLs</strong> e selecione o resultado da ação Texto. Salve o atalho.</li>
+    </ol>
+    <h3>3. Compartilhar uma localização</h3>
+    <ol class="steps">
+      <li>Abra uma localização recebida no WhatsApp. Se necessário, abra-a no aplicativo de mapas.</li>
+      <li>Toque em <strong>Compartilhar</strong> e escolha <strong>Nerocar Repasse</strong>.</li>
+      <li>Entre na conta do motorista no navegador, se solicitado. Confira o local de embarque preenchido e envie a corrida quando quiser.</li>
+    </ol>
+    <p>Os nomes das ações podem variar conforme a versão do iOS. Se a opção de compartilhamento não aparecer, abra a localização no mapa ou use a <a href="receber-localizacao.html">importação manual da localização</a>.</p>
+    <p>Configuração manual: o funcionamento depende do formato compartilhado pelo WhatsApp ou pelo mapa. Não envia corridas automaticamente.</p>
+  </div>
+</details>
+</template>
 <script>
 (()=>{"use strict";const roles={passageiro:{name:"Nerocar Passageiro",path:"cliente.html"},motorista:{name:"Nerocar Motorista",path:"motorista.html"}};const dialog=document.getElementById("installDialog"),title=document.getElementById("dialogTitle"),content=document.getElementById("dialogContent");let trigger=null;
 function open(platform,role){const app=roles[role];if(!app)return;title.textContent=platform==="android"?app.name+" na Google Play":"Instalar "+app.name;
 if(platform==="android"){content.innerHTML='<p class="dialog-sub">A versão para Android na Google Play está prevista para o dia:</p><div class="datebox"><strong>15 de janeiro</strong><span>2027</span></div><p class="dialog-sub">Aguarde a publicação oficial na Google Play.</p>';}
-else{content.innerHTML='<p class="dialog-sub">No iPhone ou iPad, adicione o aplicativo à tela inicial para abrir sem a barra do Safari.</p><ol class="steps"><li>Abra o aplicativo pelo <strong>Safari</strong> usando o botão abaixo.</li><li>Toque no botão <strong>Compartilhar</strong> <span class="share-symbol" aria-hidden="true">↥</span>.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Se aparecer, ative <strong>Abrir como App da Web</strong> e toque em <strong>Adicionar</strong>.</li><li>Abra o ícone Nerocar na sua tela inicial.</li></ol><div class="dialog-actions"><a class="primary" href="'+app.path+'">Abrir aplicativo <span aria-hidden="true">→</span></a><button class="secondary" type="button" id="cancelInstall">Voltar</button></div>';document.getElementById("cancelInstall").onclick=()=>dialog.close();}
+else{content.innerHTML='<p class="dialog-sub">No iPhone ou iPad, adicione o aplicativo à tela inicial para abrir sem a barra do Safari.</p><ol class="steps"><li>Abra o aplicativo pelo <strong>Safari</strong> usando o botão abaixo.</li><li>Toque no botão <strong>Compartilhar</strong> <span class="share-symbol" aria-hidden="true">↥</span>.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Se aparecer, ative <strong>Abrir como App da Web</strong> e toque em <strong>Adicionar</strong>.</li><li>Abra o ícone Nerocar na sua tela inicial.</li></ol><div class="dialog-actions"><a class="primary" href="'+app.path+'">Abrir aplicativo <span aria-hidden="true">→</span></a><button class="secondary" type="button" id="cancelInstall">Voltar</button></div>';const guide=document.getElementById("nrIosRepasseGuide").content.cloneNode(true);
+content.insertBefore(guide,content.querySelector(".dialog-actions"));
+const copy=content.querySelector(".ios-share-copy"),field=content.querySelector(".ios-share-prefix"),status=content.querySelector(".ios-share-status");
+copy.addEventListener("click",async()=>{let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(field.value);copied=true;}}catch(_){}if(!copied){field.focus();field.select();field.setSelectionRange(0,field.value.length);try{copied=document.execCommand("copy");}catch(_){}}status.textContent=copied?"Endereço copiado!":"Selecione e copie o endereço acima.";});
+document.getElementById("cancelInstall").onclick=()=>dialog.close();}
 if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 }
 document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click",()=>{trigger=b;open(b.dataset.platform,b.dataset.role);}));
