@@ -161,7 +161,7 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 <section id="nfTabtaxas">
 <div class="queue-card"><h3>Taxa semanal</h3><strong id="nfTaxaAtual">—</strong><p class="small">Marque Pago somente depois de receber a taxa por fora. A regularização libera as próximas corridas, desde que o cadastro esteja ativo.</p>
 <form id="nfTaxaForm" hidden><label>Alterar valor semanal (R$)<input id="nfTaxaValor" type="text" inputmode="decimal" required maxlength="14"></label><button class="primary" id="nfTaxaSalvar">Salvar valor</button></form></div>
-<input id="nfBusca" type="search" placeholder="Buscar motorista"><select id="nfFiltro"><option value="todos">Todos</option><option value="vencido">Vencidos</option><option value="regular">Em dia</option></select><div id="nfContas"></div></section>
+<details id="nfRankingCard" class="queue-card"><summary style="cursor:pointer;font-weight:800;color:#ffd000">Ranking semanal de repasses</summary><div id="nfRankingAtual"></div><div id="nfRankingAnterior"></div><p class="small">Fechamento sábado, às 23h59. O ranking mensal continua independente.</p></details><input id="nfBusca" type="search" placeholder="Buscar motorista"><select id="nfFiltro"><option value="todos">Todos</option><option value="vencido">Vencidos</option><option value="regular">Em dia</option></select><div id="nfContas"></div></section>
 <section id="nfTabindicacoes" hidden><h3>Indicações de motoristas</h3><p class="small">Conceda uma semana grátis depois de aprovar o motorista indicado.</p><div id="nfIndicacoes"></div></section>
 <section id="nfTabcaixa" hidden><form id="nfCaixaForm" class="queue-card" hidden><h3>Adicionar movimentação</h3><label>Data<input id="nfCaixaDia" type="date" required></label><label>Tipo<select id="nfCaixaTipo"><option value="entrada">Outra entrada</option><option value="saida">Despesa</option></select></label><label>Descrição<input id="nfCaixaDescricao" maxlength="180" required placeholder="Ex.: Divulgação, material, manutenção"></label><label>Valor (R$)<input id="nfCaixaValor" type="text" inputmode="decimal" required maxlength="14"></label><button class="primary" id="nfCaixaSalvar">Registrar movimentação</button></form><h3>Histórico do caixa</h3><p class="small">Taxas marcadas como pagas entram automaticamente no caixa. Não registre o mesmo pagamento duas vezes.</p><div id="nfExtrato"></div></section>
 </div></section>
@@ -1164,7 +1164,7 @@ document.getElementById('nrBonusADMSalvar').onclick=async()=>{
  finally{nrBonusADMSalvando=false;a.disabled=v.disabled=b.disabled=!nrBonusADMConfig||!admPode('cobrancas',true);}
 };
 </script>
-<script src="admin-financeiro.js?v=1"></script>
+<script src="admin-financeiro.js?v=2"></script>
 <script src="nerocar-macaneta.js?v=1"></script>
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script><link rel="stylesheet" href="games-chat.css?v=2"><script src="games-chat.js?v=2"></script>
 </body>
