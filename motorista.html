@@ -3986,14 +3986,24 @@ body.nr-fin-aberto{overflow:hidden}
 #nrFinPainel .nr-fin-buttons{display:flex;gap:8px;flex-wrap:wrap}
 #nrFinPainel .nr-fin-buttons button{flex:1}
 #nrFinPainel p.small{font-size:13px;color:#b7bdc8}
+#nrFinPainel .nr-fin-progress{height:12px;border-radius:7px;background:#3b3e45;position:relative;overflow:hidden;margin:4px 0 8px}
+#nrFinPainel #nrFinRepBar{height:100%;width:0;background:#ffd000;border-radius:7px;transition:width .25s ease}
+#nrFinPainel .nr-fin-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#101114}
+#nrFinPainel .nr-fin-metas{display:flex;justify-content:flex-end;gap:0;font-size:12px;color:#c7c9ce}
+#nrFinPainel .nr-fin-metas span{width:50%;text-align:right}
+#nrFinPainel #nrFinPixChave{font-size:20px;color:#ffd000;font-weight:800;letter-spacing:.4px}
+#nrFinPainel #nrFinDesconto{color:#a4ebb4;font-weight:700}
 </style>
 <section id="nrFinPainel" hidden role="dialog" aria-label="Taxa semanal e indicações"><div class="nr-fin-inner">
 <div class="nr-fin-head"><button type="button" id="nrFinVoltar">←</button><h1>Minha conta Nerocar</h1><button type="button" id="nrFinAtualizar">Atualizar</button></div>
 <div class="nr-fin-tabs"><button type="button" id="nrFinNavTaxa">Taxa semanal</button><button type="button" id="nrFinNavIndicar">Indicar motorista</button></div>
-<div id="nrFinTaxa"><div class="nr-fin-card"><p id="nrFinEstado" class="nr-fin-state">Consultando…</p><div class="nr-fin-row"><span>Próximo vencimento</span><strong id="nrFinVencimento">—</strong></div><div class="nr-fin-row"><span>Valor semanal</span><strong id="nrFinValor">—</strong></div><p id="nrFinAtraso" class="small"></p></div><div class="nr-fin-card"><h2>Histórico de pagamentos</h2><div id="nrFinHistorico"></div></div></div>
+<div id="nrFinTaxa"><div class="nr-fin-card"><p id="nrFinEstado" class="nr-fin-state">Consultando…</p><div class="nr-fin-row"><span>Próximo vencimento</span><strong id="nrFinVencimento">—</strong></div><div class="nr-fin-row"><span>Valor a pagar</span><strong id="nrFinValor">—</strong></div><p id="nrFinDesconto" class="small"></p><p id="nrFinAtraso" class="small"></p></div>
+<div id="nrFinRepasses" class="nr-fin-card" hidden><h2>Desconto por repasses</h2><p id="nrFinSemana" class="small"></p><div class="nr-fin-row"><span>Repasses válidos</span><strong id="nrFinRepQt" style="color:#ffd000;font-size:24px">—</strong></div><div class="nr-fin-progress"><div id="nrFinRepBar"></div><span class="nr-fin-mid"></span></div><div class="nr-fin-metas"><span>13 · 50%</span><span>26 · 100%</span></div><p id="nrFinRepMeta" class="small"></p><p id="nrFinSemanaAnterior" class="small"></p><p class="small">Contam os repasses enviados e concluídos de segunda a sábado, por outro motorista. O fechamento é sábado às 23h59. O desconto vale para o vencimento de segunda-feira.</p></div>
+<div id="nrFinPix" class="nr-fin-card" hidden><h2>Pagamento via Pix</h2><div class="nr-fin-row"><span>Banco</span><strong id="nrFinPixBanco">—</strong></div><div class="nr-fin-row"><span>Titular</span><strong id="nrFinPixTitular">—</strong></div><label for="nrFinPixChave" class="small">Chave Pix</label><input id="nrFinPixChave" type="text" readonly autocomplete="off"><button type="button" class="nr-fin-primary" id="nrFinPixCopiar" style="width:100%">Copiar chave Pix</button><p class="small">Confira o titular antes de pagar. A administração registra o recebimento. Se a taxa estiver integralmente isenta, não envie Pix.</p></div>
+<div class="nr-fin-card"><h2>Histórico de pagamentos</h2><div id="nrFinHistorico"></div></div></div>
 <div id="nrFinIndicar" hidden><div class="nr-fin-card"><h2>Convide outro motorista</h2><p class="small">Compartilhe o link ou código. Depois da aprovação do indicado, a administração poderá conceder uma semana grátis na taxa.</p><div class="nr-fin-code" id="nrFinCodigo">—</div><input id="nrFinLink" type="text" readonly aria-label="Link da indicação"><div class="nr-fin-buttons"><button type="button" class="nr-fin-primary" id="nrFinCompartilhar">Compartilhar</button><button type="button" id="nrFinCopiar">Copiar link</button></div></div><div class="nr-fin-card"><h2>Minhas indicações</h2><p id="nrFinIndicacoes">—</p></div></div>
 <p class="small" id="nrFinMsg" role="status" aria-live="polite"></p></div></section>
-<script src="motorista-financeiro.js?v=1"></script>
+<script src="motorista-financeiro.js?v=2"></script>
 <style id="nr-movimento-style">
 #nrMovimento[hidden]{display:none!important}
 #nrMovimento:not([open]){padding:0!important}
