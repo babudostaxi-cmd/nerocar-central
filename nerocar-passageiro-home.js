@@ -55,7 +55,20 @@ async function position(force=false){
  try{await Promise.allSettled([mapTask,gpsTask]);}
  finally{gpsBusy=false;locate.disabled=false;if(home()&&!valid())sync();}
 }
-function close(){if(drawer.open)drawer.close();}
+function close(){
+ if(drawer.open)drawer.close();
+ drawer.hidden=true;
+ menu.setAttribute('aria-expanded','false');
+}
+function openDrawer(){
+ if(!home()||document.body.classList.contains('nr-startup-loading'))return false;
+ if(drawer.open)return true;
+ const push=$('nrPushClienteEstado');
+ if(push&&push.parentNode!==drawer)drawer.append(push);
+ drawer.hidden=false;
+ try{drawer.showModal();menu.setAttribute('aria-expanded','true');return true;}
+ catch(e){drawer.hidden=true;menu.setAttribute('aria-expanded','false');console.warn('Nerocar: não foi possível abrir o menu.',e);return false;}
+}
 function sync(){
  const active=home(),uid=active?usuarioAtual?.id:null;
  if(account!==uid){account=uid;epoch++;gpsAccount=null;gpsState='idle';gpsFailure=null;lastPoint=null;if(marker){marker.setMap(null);marker=null}}
@@ -67,13 +80,17 @@ function sync(){
 const profile=$('nrPerfilPassageiro'),nav=area.querySelector('.nr2-nav'),shared=$('areaCompartilhaCliente'),ref=$('nrIndique'),logout=header.querySelector('.nerocar-logout');
 drawer.append(profile,nav,$('nrBloqueiosAbrir'),ref,games,shared);
 const exit=logout.cloneNode(true);exit.removeAttribute('onclick');exit.textContent='Sair da minha conta';exit.onclick=()=>{close();logout.click()};drawer.append(exit);
-menu.onclick=()=>{if(!home())return;const push=$('nrPushClienteEstado');if(push)drawer.append(push);drawer.showModal();menu.setAttribute('aria-expanded','true')};
-$('nrHomeMenuClose').onclick=close;drawer.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');if(home())menu.focus({preventScroll:true})});drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX>b.right||e.clientY>b.bottom)close()}});
+close();
+menu.onclick=openDrawer;
+$('nrHomeMenuClose').onclick=close;
+drawer.addEventListener('cancel',e=>{e.preventDefault();close()});
+drawer.addEventListener('close',()=>{if(drawer.open)return;drawer.hidden=true;menu.setAttribute('aria-expanded','false');if(home()&&!document.querySelector('dialog[open]'))menu.focus({preventScroll:true})});
+drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}});
 locate.onclick=()=>position(true);
 const fav=$('nrFavAbrir'),wa=$('nrGrupoClientesAtalho');
 for(const button of [fav,wa,games])button.addEventListener('click',close,true);
 $('nrHomeFavorite').onclick=()=>fav.click();$('nrHomeGames').onclick=()=>games.click();
-$('nrHomeShared').onclick=()=>{menu.click();if($('conteudoCompartilhaCliente').hidden)$('btnToggleCompartilhaCliente').click();shared.scrollIntoView({block:'nearest'})};
+$('nrHomeShared').onclick=()=>{if(!openDrawer())return;if($('conteudoCompartilhaCliente').hidden)$('btnToggleCompartilhaCliente').click();shared.scrollIntoView({block:'nearest'})};
 function updateGames(){const b=$('nrHomeGames');b.hidden=games.hidden;b.disabled=games.disabled}
 new MutationObserver(updateGames).observe(games,{attributes:true,attributeFilter:['hidden','disabled']});updateGames();
 const observer=new MutationObserver(sync);
