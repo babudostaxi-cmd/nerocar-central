@@ -158,7 +158,7 @@ body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset
       <div class="demo demo-confirm" role="img" aria-label="Ilustração da confirmação: Abrir como App da Web ativado e botão Adicionar destacado">
         <div class="demo-dialog" aria-hidden="true"><div class="demo-dialog-top"><img src="nerocar-passageiro-icon.png" alt=""><div><b>Nerocar Passageiro</b><small>nerocarviagens.com.br</small></div></div><div class="demo-switch-row">Abrir como App da Web <span class="demo-switch"></span></div><div class="demo-add">Adicionar <span>＋</span></div></div>
       </div>
-      <button type="button" class="tutorial-next" id="nrInstalledDone">Já adicionei o ícone <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></button>
+      <button type="button" class="tutorial-next" id="nrInstalledDone">Já adicionei à tela de início <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></button>
     </div>
   </details>
 </section>
@@ -200,7 +200,7 @@ if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
   let completed=false;
   function syncHome(){
     if(steps[0].open||steps[1].open){completed=false;home.classList.remove('is-ready');}
-    home.hidden=!(completed||steps[2].open);
+    home.hidden=!completed;
   }
   steps.forEach(step=>step.addEventListener('toggle',()=>{
     if(step.open)steps.forEach(other=>{if(other!==step)other.open=false;});
