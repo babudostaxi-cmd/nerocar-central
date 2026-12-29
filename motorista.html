@@ -1790,7 +1790,7 @@ async function atualizarStatus(){
   }else if(data==="financeiro_bloqueado"){
     status.className="status red";
     status.textContent="Taxa semanal vencida";
-    exp.textContent="Regularize sua taxa com a administração. Consulte Taxa semanal abaixo.";
+    exp.textContent="Regularize sua taxa com a administração. Consulte Taxa semanal no menu.";
   }else if(data==="waiting"){
     status.className="status green";
     status.textContent="Você está online";
@@ -4203,5 +4203,170 @@ set(false);
 })();
 </script>
 <script src="nerocar-localizacao-web.js?v=1"></script>
+
+<style id="nr-driver-home-v3">
+/* Central do motorista — mapa e painel de disponibilidade. */
+#nrDriverMapStage,#nrDriverDrawer{display:none}
+body.nr-driver-home{padding:0!important;background:#101317}
+body.nr-driver-home:not(.modo-corrida) .container{max-width:760px!important;width:100%;margin:0 auto!important}
+body.nr-driver-home:not(.modo-corrida) .container>header{display:none!important}
+body.nr-driver-home #conta>.driver-shell.card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#101317!important;overflow:visible}
+#conta.nr-driver-home-ready #nrDriverMapStage{display:block;position:relative;isolation:isolate;overflow:hidden;min-height:280px;height:clamp(280px,calc(100vh - 278px),600px);height:clamp(280px,calc(100dvh - 278px),600px);background:#20292d}
+#nrDriverHomeMap{position:absolute;inset:0 0 22px;background:#20292d;z-index:0}
+#nrDriverMapStage .nr-drive-map-wash{position:absolute;inset:0 0 auto;height:150px;z-index:1;pointer-events:none;background:linear-gradient(180deg,#101317d9,transparent)}
+#nrDriverMapStage .nr-drive-mapbar{position:absolute;left:14px;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:2}
+#conta #nrDriverMenuOpen,#conta #nrDriverMapLocate{display:grid;place-items:center;flex:0 0 46px;width:46px!important;height:46px!important;min-height:46px!important;padding:10px!important;margin:0!important;background:#171d22ec;border:1px solid #3b454b;border-radius:15px!important;box-shadow:0 6px 22px #0004;color:#ffda37;backdrop-filter:blur(12px)}
+#nrDriverMenuOpen svg,#nrDriverMapLocate svg{width:23px;height:23px}
+#nrDriverMapStage .nr-drive-brand{display:flex;align-items:center;gap:8px;padding:8px 13px 8px 8px;border:1px solid #374047;border-radius:16px;background:#171d22ec;box-shadow:0 6px 22px #0004;backdrop-filter:blur(12px);min-width:0}
+#nrDriverMapStage .nr-drive-mark,#nrDriverDrawer .nr-drive-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;background:#ffd000;color:#101317;border-radius:10px;font:italic 950 25px/1 system-ui,sans-serif;letter-spacing:-1.5px}
+#nrDriverMapStage .nr-drive-brand strong{display:block;font-size:17px;letter-spacing:-.6px;line-height:1.05;white-space:nowrap}
+#nrDriverMapStage .nr-drive-brand b{color:#ffd000}
+#nrDriverMapStage .nr-drive-brand small{display:block;color:#bcc7cc;font-size:9px;font-weight:750;letter-spacing:1.35px;margin-top:4px;text-transform:uppercase}
+#nrDriverMapStage .nr-drive-mapnote{position:absolute;z-index:1;top:81px;left:15px;max-width:calc(100% - 30px);padding:8px 11px;border-radius:100px;border:1px solid #404b50;background:#171d22e8;color:#e1e8ea;font-size:11px;line-height:1.3;font-weight:650;box-shadow:0 3px 14px #0003;pointer-events:none}
+#nrDriverMapStage .nr-drive-mapnote:empty{display:none}
+#conta #nrDriverMapLocate{position:absolute;right:15px;bottom:48px;z-index:2}
+#nrDriverMapStage .nr-drive-mapfallback{position:absolute;inset:0;z-index:0;display:none;align-content:center;justify-items:center;gap:8px;text-align:center;color:#bbc8cd;padding:72px 48px 56px;pointer-events:none}
+#nrDriverMapStage[data-map="loading"] .nr-drive-mapfallback,#nrDriverMapStage[data-map="error"] .nr-drive-mapfallback{display:grid}
+#nrDriverMapStage .nr-drive-mapfallback span{width:38px;height:38px;border:2px solid #ffffff20;border-top-color:#ffd000;border-radius:50%;animation:nrDriveSpin 1s linear infinite}
+#nrDriverMapStage[data-map="error"] .nr-drive-mapfallback span{animation:none;border-color:#e1b734;display:grid;place-items:center}
+#nrDriverMapStage[data-map="error"] .nr-drive-mapfallback span:after{content:"!";color:#ffd000;font-weight:850}
+#nrDriverMapStage .nr-drive-mapfallback strong{font-size:13px;font-weight:650}
+@keyframes nrDriveSpin{to{transform:rotate(360deg)}}
+#conta.nr-driver-home-ready .nr-home-queue{position:relative;z-index:3;background:linear-gradient(145deg,#1e252a,#151a1e 65%);border:1px solid #3b4549;border-bottom:0;border-radius:27px 27px 0 0;margin:-22px 0 0!important;padding:17px 19px 14px!important;box-shadow:0 -12px 32px #0004}
+#conta .nr-drive-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+#conta .nr-drive-queue-head .nr2-section-label{margin:0;color:#b4bfc4;font-size:10px;letter-spacing:1.2px;line-height:1.35}
+#conta .nr-drive-queue-head .nr-home-actions{display:block;flex:0 0 auto}
+#conta .nr-drive-queue-head .nr-home-actions button{display:flex;align-items:center;gap:6px;width:auto;min-height:34px!important;padding:7px 10px!important;margin:0!important;border-radius:11px!important;background:#2a3338;border:1px solid #3d494f;font-size:11px;color:#dee5e9}
+#conta .nr-drive-queue-head .nr-home-actions button:before{content:"↻";font-size:17px;font-weight:500}
+#conta.nr-driver-home-ready .nr-online-row{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+#conta.nr-driver-home-ready .nr-state-area{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;flex:1}
+#conta.nr-driver-home-ready .nr-state-area #status{display:flex;align-items:center;gap:9px;font-size:clamp(21px,5.5vw,28px);letter-spacing:-.7px;font-weight:820;margin:0!important;padding:0!important;background:none!important;border:0!important;color:#f3f6f7;line-height:1.18}
+#conta.nr-driver-home-ready #status:before{content:"";width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:#ffd000;box-shadow:0 0 0 5px #ffd00018;margin-left:4px}
+#conta.nr-driver-home-ready #status.green:before{background:#52df97;box-shadow:0 0 0 5px #52df9720}
+#conta.nr-driver-home-ready #status.red:before{background:#ff8181;box-shadow:0 0 0 5px #ff818120}
+#conta.nr-driver-home-ready .nr-state-area #explicacao{margin:4px 0 0;color:#b9c3c9;font-size:13px;line-height:1.45}
+#conta.nr-driver-home-ready .nr-state-area #posicaoFila{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:11px 13px!important;margin:8px 0 0!important;background:#23342e;border:1px solid #3e6452;border-radius:13px}
+#conta.nr-driver-home-ready #posicaoFila .small:first-child{font-size:10px;color:#b8e4cb;letter-spacing:.75px}
+#conta.nr-driver-home-ready #posicaoFila #numeroPosicao{grid-column:2;grid-row:1/3;font-size:32px;margin:0;color:#8df5b7;font-variant-numeric:tabular-nums}
+#conta.nr-driver-home-ready #posicaoFila #detalhePosicao{grid-column:1;grid-row:2;color:#bdcec5;font-size:11px}
+#conta.nr-driver-home-ready .nr-power-area{flex:none;width:100%;padding:0;box-sizing:border-box}
+#conta.nr-driver-home-ready .nr-power-area:has(.nr-power.hidden + .nr-power.hidden){display:none}
+#conta.nr-driver-home-ready #btnEntrarFila.nr-power,#conta.nr-driver-home-ready #btnSairFila.nr-power{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:6px;width:100%!important;height:60px!important;min-height:60px!important;margin:0!important;padding:12px 18px!important;border-radius:17px!important;color:#101a16!important;letter-spacing:0;box-shadow:0 6px 20px #0003;border:1px solid #65ed9f!important;background:linear-gradient(110deg,#7df3ac,#36cf79)!important;transition:transform .15s,filter .15s}
+#conta.nr-driver-home-ready #btnSairFila.nr-power{color:#ffc4c4!important;background:#40262b!important;border-color:#98535b!important}
+#conta.nr-driver-home-ready .nr-power svg{width:23px;height:23px;margin:0 5px 0 0;color:currentColor!important;stroke-width:2.5}
+#conta.nr-driver-home-ready .nr-power .nr-power-verb,#conta.nr-driver-home-ready .nr-power .nr-power-label{color:currentColor!important;font-size:18px!important;font-weight:850!important;letter-spacing:-.4px!important;text-transform:none;line-height:1.25}
+#conta.nr-driver-home-ready .nr-power:after{content:"→";font-size:24px;font-weight:750;margin-left:auto}
+#conta.nr-driver-home-ready .nr-power .nr-power-verb{margin-left:auto}
+#conta.nr-driver-home-ready .nr-power.hidden{display:none!important}
+#conta.nr-driver-home-ready .nr-power-area:empty,#conta.nr-driver-home-ready .nr-power-area.nr-no-power{display:none}
+#conta.nr-driver-home-ready #mensagemFila{margin:8px 0 0;color:#c7d1d4;font-size:12px;line-height:1.35}
+#conta.nr-driver-home-ready #mensagemFila:empty{display:none}
+#conta.nr-driver-home-ready #nrMovimento{margin:0 0 0!important;border:0;border-top:1px solid #30383d;border-radius:0;background:#151a1e;box-shadow:none}
+#conta.nr-driver-home-ready #nrMovimento>summary{padding:13px 19px!important;font-size:15px!important;color:#f2f5f5;background:transparent}
+#conta.nr-driver-home-ready #nrAvisoAdm{margin:10px 14px!important}
+#conta.nr-driver-home-ready #areaCompartilhaMotorista[open]{margin:12px 13px!important}
+#nrDriverDrawer:not([open]){display:none!important}
+#conta.nr-driver-home-ready #nrDriverDrawer[open]{display:block;position:fixed;inset:0 auto 0 0;margin:0;padding:0 14px max(22px,env(safe-area-inset-bottom));width:min(88vw,390px);max-width:none;height:100%;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border:0;border-right:1px solid #3f484d;border-radius:0 24px 24px 0;background:#161b20;color:#f3f7f8;box-shadow:14px 0 48px #0008;animation:nrDriverDrawerIn .22s ease-out;z-index:9900}
+#nrDriverDrawer::backdrop{background:#000a;backdrop-filter:blur(3px)}
+@keyframes nrDriverDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+#nrDriverDrawer .nr-drive-drawerhead{display:flex;align-items:center;gap:10px;padding:17px 1px 14px;position:sticky;top:0;z-index:2;background:#161b20}
+#nrDriverDrawer .nr-drive-drawerhead strong{font-size:20px;letter-spacing:-.6px;font-weight:850}
+#conta #nrDriverMenuClose{display:grid;place-items:center;margin:0 0 0 auto!important;padding:7px!important;width:41px;min-height:41px!important;height:41px;background:#293239;border:1px solid #3e484f;border-radius:12px!important;color:#e6edee;font-size:24px}
+#conta #nrDriverDrawer .nr-profile-compact{padding:0!important;margin:0 0 14px!important;background:#20282e;border:1px solid #39454b;border-radius:16px}
+#conta #nrDriverDrawer .nr-profile-compact>summary{padding:14px!important}
+#conta #nrDriverDrawer .nr-profile-top{margin:16px 0 8px;align-items:center}
+#conta #nrDriverDrawer #nrAtalhosMotorista{display:flex;flex-direction:column;gap:0;padding:3px 10px;margin:0!important;border:1px solid #344047;border-radius:17px;background:#20272c}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button.nr-atalho,#conta #nrDriverDrawer #nrMacAtalho{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:12px;color:#f3f6f7;width:100%;height:auto;min-height:61px!important;padding:9px 3px!important;margin:0!important;border:0;border-bottom:1px solid #354047;border-radius:0!important;background:transparent;box-shadow:none;font-size:14px;font-weight:700}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button.nr-atalho[hidden],#conta #nrDriverDrawer #nrMacAtalho[hidden]{display:none!important}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button.nr-atalho:last-child{border-bottom:0}
+#conta #nrDriverDrawer #nrAtalhosMotorista .nr-atalho-icone,#conta #nrDriverDrawer #nrMacAtalho .nr-atalho-icone{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#393622;color:#ffda42;font-size:23px;box-shadow:none}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button:not(#nrGamesAtalho):after,#conta #nrDriverDrawer #nrMacAtalho:after{content:"›";font-size:24px;color:#c1c9cc;margin-left:auto;padding-right:2px}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button#nrGamesAtalho{background:transparent;border:0;min-height:66px!important}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button#nrGamesAtalho .nr-atalho-nome{font-size:15px;letter-spacing:0}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-copy small{font-size:11px;color:#b9c3c9}
+#conta #nrDriverDrawer #nrAtalhosMotorista>button#nrGamesAtalho .nr-games-seta{background:none;border:none;color:#c1c9cc;font-size:24px;flex:0 0 19px;width:19px}
+#conta #nrDriverDrawer #nrPushOficialEstado{font-size:11px;line-height:1.5;margin:16px 3px 0!important}
+@media(max-width:360px){#conta.nr-driver-home-ready .nr-home-queue{padding:15px 14px 12px!important}#conta.nr-driver-home-ready #btnEntrarFila.nr-power,#conta.nr-driver-home-ready #btnSairFila.nr-power{height:56px!important;min-height:56px!important}#nrDriverMapStage .nr-drive-mapbar{left:10px;right:10px}#nrDriverMapStage .nr-drive-mapnote{left:10px}}
+@media(prefers-reduced-motion:reduce){#nrDriverDrawer[open],#nrDriverMapStage .nr-drive-mapfallback span{animation:none!important}#conta.nr-driver-home-ready .nr-power{transition:none}}
+</style>
+<script id="nr-driver-home-v3-js">
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),conta=$('conta'),shell=conta?.querySelector('.driver-shell'),queue=shell?.querySelector('.nr-home-queue'),profile=shell?.querySelector('.nr-profile-compact'),profileTop=shell?.querySelector('.nr-profile-top'),services=$('nrAtalhosMotorista'),rep=$('nrRepasseArea'),receber=$('nrRepReceber'),state=$('status'),movement=$('nrMovimento');
+if(!shell||!queue||!profile||!profileTop||!services||!rep||!receber||!state)return;
+const stage=document.createElement('section');stage.id='nrDriverMapStage';stage.setAttribute('aria-label','Mapa da região do motorista');stage.dataset.map='loading';
+stage.innerHTML='<div id="nrDriverHomeMap" aria-label="Mapa da região"></div><div class="nr-drive-map-wash" aria-hidden="true"></div><div class="nr-drive-mapfallback" aria-hidden="true"><span></span><strong id="nrDriverMapFallbackText">Carregando mapa</strong></div><div class="nr-drive-mapbar"><button type="button" id="nrDriverMenuOpen" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrDriverDrawer">☰</button><div class="nr-drive-brand"><span class="nr-drive-mark" aria-hidden="true">N</span><span><strong>NERO<b>CAR</b></strong><small>Motorista</small></span></div></div><div class="nr-drive-mapnote" id="nrDriverMapNote" role="status">Carregando mapa…</div><button type="button" id="nrDriverMapLocate" aria-label="Centralizar na minha localização">◎</button>';
+const drawer=document.createElement('dialog');drawer.id='nrDriverDrawer';drawer.setAttribute('aria-label','Menu do motorista');drawer.innerHTML='<div class="nr-drive-drawerhead"><span class="nr-drive-mark" aria-hidden="true">N</span><strong>Minha Nerocar</strong><button type="button" id="nrDriverMenuClose" aria-label="Fechar menu">×</button></div>';
+shell.prepend(stage);shell.append(drawer);
+const menu=$('nrDriverMenuOpen'),locate=$('nrDriverMapLocate'),mapNote=$('nrDriverMapNote'),fallback=$('nrDriverMapFallbackText');
+menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>';
+locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>';
+// Move, never clone: original IDs, listeners, permissions and business rules stay intact.
+drawer.append(profile,services,profileTop,$('nrPushOficialEstado'));profileTop.querySelector('span').textContent='Minha conta';
+const meter=$('nrMacAtalho');if(meter)services.prepend(meter);
+const row=queue.querySelector('.nr-online-row'),power=queue.querySelector('.nr-power-area'),label=queue.querySelector('.nr2-section-label'),actions=queue.querySelector('.nr-home-actions');
+const qhead=document.createElement('div');qhead.className='nr-drive-queue-head';queue.prepend(qhead);qhead.append(label,actions);label.textContent='Disponibilidade • fila de corridas';actions.querySelector('button').textContent='Atualizar';actions.querySelector('button').setAttribute('aria-label','Atualizar situação da fila');row.append(power);
+for(const [id,labelText] of [['btnEntrarFila','online'],['btnSairFila','offline']]){const button=$(id);button.querySelector('.nr-power-verb').textContent='Ficar';button.querySelector('.nr-power-label').textContent=labelText;}
+const updatePower=()=>power.classList.toggle('nr-no-power',[$('btnEntrarFila'),$('btnSairFila')].every(b=>b.classList.contains('hidden')));
+const powerObserver=new MutationObserver(updatePower);for(const b of [$('btnEntrarFila'),$('btnSairFila')])powerObserver.observe(b,{attributes:true,attributeFilter:['class']});updatePower();
+const active=()=>!conta.classList.contains('hidden')&&!document.body.classList.contains('modo-corrida');
+const incoming=()=>!receber.classList.contains('hidden');
+function closeMenu(restore=true){if(!drawer.open)return;drawer.dataset.restore=restore?'yes':'no';if(typeof drawer.close==='function')drawer.close();else{drawer.removeAttribute('open');menu.setAttribute('aria-expanded','false');if(restore&&active())menu.focus({preventScroll:true});}}
+function openMenu(){if(!active()||incoming()||drawer.open)return;if(typeof drawer.showModal==='function'){try{drawer.showModal()}catch(_){return}}else drawer.setAttribute('open','');menu.setAttribute('aria-expanded','true');}
+menu.addEventListener('click',openMenu);$('nrDriverMenuClose').addEventListener('click',()=>closeMenu());
+drawer.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');if(drawer.dataset.restore!=='no'&&active()&&!incoming())menu.focus({preventScroll:true});delete drawer.dataset.restore;});
+drawer.addEventListener('click',e=>{if(e.target===drawer){const rect=drawer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeMenu();}});
+for(const button of [...services.querySelectorAll('button'),$('nrBloqueiosAbrir'),$('nrHistoricoAbrir'),profileTop.querySelector('button')].filter(Boolean))button.addEventListener('click',()=>closeMenu(false),true);
+$('nrRepVoltar')?.addEventListener('click',()=>{if(active())menu.focus({preventScroll:true});});
+let map=null,mapJob=null,marker=null,gpsBusy=false,mapState='loading',gpsState='idle',lastFix=null,account=null,epoch=0,wasActive=false;
+const styles=[{elementType:'geometry',stylers:[{color:'#252d31'}]},{elementType:'labels.text.fill',stylers:[{color:'#aebbc0'}]},{elementType:'labels.text.stroke',stylers:[{color:'#242d31'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#465156'}]},{featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#303b40'}]},{featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#63635a'}]},{featureType:'road.highway',elementType:'geometry',stylers:[{color:'#afa06a'}]},{featureType:'road.highway',elementType:'labels.text.fill',stylers:[{color:'#f4e4b9'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#192f3a'}]},{featureType:'poi.park',elementType:'geometry',stylers:[{color:'#2b3b32'}]},{featureType:'poi.business',stylers:[{visibility:'off'}]},{featureType:'transit',stylers:[{visibility:'off'}]}];
+function note(){stage.dataset.map=mapState;fallback.textContent=mapState==='error'?'Mapa indisponível':'Carregando mapa';let parts=[];if(mapState==='loading')parts.push('Carregando mapa…');else if(mapState==='error')parts.push('Mapa indisponível');if(gpsState==='loading')parts.push('Localizando você…');if(gpsState==='ready')parts.push(lastFix?.accuracy>80?'GPS aproximado':'Sua localização');if(gpsState==='error')parts.push('GPS indisponível · toque no alvo');if(!parts.length)parts.push('Nerópolis · região');mapNote.textContent=parts.join(' · ');}
+const prevAuth=window.gm_authFailure;
+window.gm_authFailure=function(){try{prevAuth?.apply(this,arguments)}finally{mapState='error';note();}};
+function initMap(){
+ if(nrGoogleAuthFailed)return Promise.reject(Error('Mapa não autorizado'));
+ if(map)return Promise.resolve(map);
+ if(!mapJob)mapJob=nrMapCreate('nrDriverHomeMap',[-16.406,-49.222],14).then(m=>{if(nrGoogleAuthFailed)throw Error('Mapa não autorizado');map=m;m.setOptions({styles,zoomControl:false,clickableIcons:false,gestureHandling:'greedy'});return m;}).catch(err=>{mapJob=null;throw err;});
+ return mapJob;
+}
+function placeFix(center=true){
+ if(!map||mapState!=='ready'||!lastFix||!active())return;
+ const point={lat:lastFix.lat,lng:lastFix.lng};
+ if(!marker)marker=new google.maps.Marker({map,position:point,title:'Sua localização',icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#ffd000',fillOpacity:1,strokeColor:'#fff',strokeWeight:3},zIndex:10});
+ else{marker.setPosition(point);marker.setMap(map);}
+ if(center){map.setCenter(point);map.setZoom(16);}
+}
+function gps(){
+ if(!navigator.geolocation)return Promise.reject(Error('GPS indisponível'));
+ return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>{const {latitude:lat,longitude:lng,accuracy}=p.coords;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return reject(Error('GPS inválido'));resolve({lat,lng,accuracy,time:Date.now()});},reject,{enableHighAccuracy:true,maximumAge:10000,timeout:12000}));
+}
+async function locateNow(){
+ if(!active()||document.hidden||gpsBusy||!account)return;
+ gpsBusy=true;locate.disabled=true;gpsState='loading';mapState=nrGoogleAuthFailed?'error':map?'ready':'loading';note();
+ const ticket=epoch;const valid=()=>account&&ticket===epoch&&active();
+ const mapTask=initMap().then(()=>{if(valid()){mapState='ready';note();placeFix();}}).catch(()=>{if(valid()){mapState='error';note();}});
+ const gpsTask=gps().then(p=>{if(valid()){lastFix=p;gpsState='ready';note();placeFix();}}).catch(()=>{if(valid()){gpsState='error';note();}});
+ try{await Promise.allSettled([mapTask,gpsTask]);}finally{gpsBusy=false;locate.disabled=false;if(ticket!==epoch&&active())sync();}
+}
+locate.addEventListener('click',locateNow);
+function sync(){
+ const logged=!conta.classList.contains('hidden');document.body.classList.toggle('nr-driver-home',logged);
+ const uid=logged?(motoristaCompartilha?.user_id||null):null;
+ const changed=uid!==account;
+ if(changed){account=uid;epoch++;lastFix=null;gpsState='idle';if(marker){marker.setMap(null);marker=null;}if(map){map.setCenter({lat:-16.406,lng:-49.222});map.setZoom(14);}}
+ const home=active();if(!home&&wasActive){epoch++;if(gpsState==='loading')gpsState='idle';}wasActive=home;
+ if(!home||incoming()){closeMenu(false);return;}
+ if(map&&!nrGoogleAuthFailed)mapState='ready';
+ if(account&&gpsState==='idle'&&!gpsBusy&&!document.hidden)locateNow();
+ else{if(map){google.maps.event.trigger(map,'resize');placeFix(false);}note();}
+}
+const observer=new MutationObserver(sync);
+for(const node of [conta,document.body,receber])observer.observe(node,{attributes:true,attributeFilter:['class']});
+new MutationObserver(sync).observe($('nomeMotorista'),{childList:true,subtree:true,characterData:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active()){if(account&&lastFix&&Date.now()-lastFix.time>120000)locateNow();else sync();}});
+conta.classList.add('nr-driver-home-ready');sync();
+})();
+</script>
+
 </body>
 </html>
