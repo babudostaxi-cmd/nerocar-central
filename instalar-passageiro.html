@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111215">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nerocar Passageiro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Nerocar Passageiro</title>
+<link rel="manifest" href="nerocar-passageiro.webmanifest">
+<link rel="apple-touch-icon" href="nerocar-passageiro-icon.png">
+<meta name="robots" content="noindex">
+<script>
+(()=>{
+function appleDevice(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||((n.platform==='MacIntel'||/Macintosh/i.test(n.userAgent||''))&&(n.maxTouchPoints||0)>1);}
+function appMode(n,w){return n.standalone===true||!!(w.matchMedia&&w.matchMedia('(display-mode: standalone)').matches);}
+if(appMode(navigator,window)){document.documentElement.classList.add('nr-launching');location.replace('cliente.html'+location.search+location.hash);}
+})();
+</script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#111215;--panel:#191c20;--line:#38342b;--gold:#f3cb70;--ink:#faf7ef;--muted:#b7b8bd;--soft:#26251f}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html.nr-launching body{visibility:hidden}
+body{background:radial-gradient(ellipse at 48% 0%,#c3a04e19,transparent 43%),var(--bg);padding:calc(14px + env(safe-area-inset-top,0px)) max(17px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:440px;margin:0 auto}
+nav{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+nav a{color:#d5d5d7;text-decoration:none;font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px;min-height:44px}
+nav a svg{width:17px;height:17px}
+.platform{color:var(--gold);font-size:12px;font-weight:650}
+.hero{margin:20px 0 21px}
+.hero-brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.hero-brand img{width:64px;height:64px;border-radius:17px;display:block;box-shadow:0 6px 24px #0007;object-fit:cover}
+.brand-label{min-width:0}.brand-label strong{font-weight:850;font-size:20px;letter-spacing:-.7px;display:block}.brand-label small{color:var(--muted);font-size:12px;display:block;margin-top:2px}
+h1{margin:0 0 9px;font-size:clamp(28px,7.5vw,38px);line-height:1.08;letter-spacing:-1.35px;font-weight:840}
+h1 em{font-style:normal;color:var(--gold)}
+.hero p{font-size:14px;line-height:1.5;color:var(--muted);margin:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;padding:14px 12px;border-radius:17px;border:1px solid #34363b;background:var(--panel);position:relative}
+.step-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#2a281e;border:1px solid #51482e;color:var(--gold);position:relative}
+.step-icon svg{width:26px;height:26px}
+.step:first-child .step-icon{animation:nrSharePulse 2.3s ease-in-out infinite}
+@keyframes nrSharePulse{0%,100%{box-shadow:0 0 0 0 #f3cb7000}50%{box-shadow:0 0 0 5px #f3cb7024}}
+.step h2{font-size:15px;line-height:1.25;font-weight:790;letter-spacing:-.25px;margin:0 0 4px}
+.step p{font-size:12.5px;color:var(--muted);line-height:1.42;margin:0}
+.ready{display:flex;align-items:center;gap:12px;background:linear-gradient(125deg,#332b17,#211f1a);border:1px solid #6f5828;border-radius:18px;padding:14px;margin-top:14px}
+.ready img{width:52px;height:52px;border-radius:13px;flex:none}
+.ready strong{color:var(--gold);display:block;font-size:15px;font-weight:810;margin-bottom:3px}
+.ready p{margin:0;color:#e5e0d4;font-size:12.5px;line-height:1.45}
+details{border:1px solid #34373a;border-radius:13px;margin-top:12px;background:#17191c;padding:0 12px}
+summary{font-size:13px;cursor:pointer;padding:12px 0;font-weight:690;color:#e2e2e5}
+details p{margin:0 0 13px;font-size:12.5px;line-height:1.5;color:#c3c4c9}
+footer{margin:14px 0 0;text-align:center;color:#979aa1;font-size:11px}
+footer a{color:#bfc2c8;text-decoration:underline}
+.browser-note,.referral{border:1px solid #5e512e;color:#e6d6a9;border-radius:14px;padding:11px 12px;margin:0 0 12px;font-size:12.5px;line-height:1.45;background:#272317}
+.referral{margin:12px 0 0}.referral strong{display:block;margin-bottom:6px}.referral-row{display:flex;align-items:center;gap:8px}
+.referral input{min-width:0;flex:1;padding:10px 8px;border:1px solid #514a39;border-radius:9px;background:#17181b;color:white;font-size:14px;font-weight:700;text-transform:uppercase}
+.referral button{min-height:42px;padding:8px 10px;border-radius:9px;background:var(--gold);color:#19160e;border:0;font-weight:800;cursor:pointer}
+[hidden]{display:none!important}
+@media(max-width:360px){.hero{margin:12px 0 16px}.hero-brand{margin-bottom:14px}.step{padding:11px 10px;gap:10px}.step-icon{width:44px;height:44px}.step p{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.step:first-child .step-icon{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Voltar ao site</a><span class="platform">iPhone / iPad</span></nav>
+<header class="hero">
+<div class="hero-brand"><img src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="64" height="64"><div class="brand-label"><strong>Nerocar Passageiro</strong><small>Instalação gratuita</small></div></div>
+<h1>O Nerocar agora <em>na sua tela.</em></h1>
+<p>Adicione o aplicativo à tela de início para acessar sua conta e solicitar corridas em tela cheia.</p>
+</header>
+<p class="browser-note" id="nrSafariNote" hidden>Se estiver no navegador do WhatsApp ou de outro aplicativo, abra esta página no Safari antes de continuar.</p>
+<ol class="steps" aria-label="Instalação do Nerocar">
+<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><div><h2>1. Toque em Compartilhar</h2><p>Procure o ícone com a seta para cima na barra do Safari. Se necessário, toque em Mais (⋯).</p></div></li>
+<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><h2>2. Adicionar à Tela de Início</h2><p>Selecione essa opção na lista de ações do Safari.</p></div></li>
+<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><h2>3. Confirme em Adicionar</h2><p>Se aparecer, ative <strong>Abrir como App da Web</strong> antes de confirmar.</p></div></li>
+</ol>
+<section class="ready" aria-label="Abrir o aplicativo"><img src="nerocar-passageiro-icon.png" alt="" width="52" height="52"><div><strong>Pronto! Abra pelo ícone.</strong><p>Volte à tela de início e toque em Nerocar Passageiro. Você entrará direto no aplicativo, sem repetir a instalação.</p></div></section>
+<section class="referral" id="nrRef" hidden><strong>Seu código de indicação</strong><p>Copie o código e informe no cadastro, caso ele não apareça automaticamente.</p><div class="referral-row"><input id="nrRefCode" aria-label="Código de indicação" readonly><button type="button" id="nrRefCopy">Copiar</button></div><p id="nrRefStatus" role="status"></p></section>
+<details><summary>Não encontrou a opção de adicionar?</summary><p>Role a lista de compartilhamento para baixo. Em algumas versões, toque em Editar Ações ou em Ver Mais para encontrar Adicionar à Tela de Início.</p></details>
+<footer><a href="privacidade.html">Política de Privacidade</a> · <a href="excluir-conta.html">Exclusão de conta</a></footer>
+</main>
+<script>
+(()=>{
+function appleDevice(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||((n.platform==='MacIntel'||/Macintosh/i.test(n.userAgent||''))&&(n.maxTouchPoints||0)>1);}
+function appMode(n,w){return n.standalone===true||!!(w.matchMedia&&w.matchMedia('(display-mode: standalone)').matches);}
+const ua=navigator.userAgent||'';
+if(appleDevice(navigator)&&(!/Safari/i.test(ua)||/CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV|WhatsApp/i.test(ua)))document.getElementById('nrSafariNote').hidden=false;
+const ref=new URLSearchParams(location.search).get('indicacao');
+if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
+ const box=document.getElementById('nrRef'),field=document.getElementById('nrRefCode'),status=document.getElementById('nrRefStatus');
+ field.value=ref.toUpperCase();box.hidden=false;
+ document.getElementById('nrRefCopy').onclick=async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Código copiado.';}catch(e){field.focus();field.select();status.textContent='Selecione e copie o código.';}};
+}
+})();
+</script>
+</body>
+</html>
