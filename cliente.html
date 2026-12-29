@@ -18,7 +18,8 @@ body.nr-startup-loading > :not(#nrStartup):not(script):not(style):not(link){visi
 #nrStartup{--nr-startup-accent:#ffd000;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;background:#101114;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #nrStartup.nr-startup-passenger{--nr-startup-accent:#ddb457}
 #nrStartup[hidden],#nrStartup [hidden]{display:none!important}
-#nrStartup .nr-startup-center{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:340px}
+#nrStartup .nr-startup-center{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:340px;visibility:hidden}
+#nrStartup.nr-startup-show .nr-startup-center,#nrStartup.nr-startup-failed .nr-startup-center{visibility:visible}
 #nrStartup .nr-startup-emblem{width:112px;height:112px;position:relative;display:grid;place-items:center;margin:0 0 24px}
 #nrStartup .nr-startup-mark{width:74px;height:74px;display:grid;place-items:center;border-radius:24px;background:var(--nr-startup-accent);color:#101114;font-size:54px;font-weight:900;letter-spacing:-.08em;box-shadow:0 12px 30px #0005}
 #nrStartup .nr-startup-orbit{position:absolute;inset:1px;border:2px solid transparent;border-top-color:var(--nr-startup-accent);border-right-color:var(--nr-startup-accent);border-radius:50%;animation:nrStartupOrbit 1.55s linear infinite}
@@ -1711,11 +1712,39 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 <script id="nrStartupController">
 (()=>{
  const layer=document.getElementById("nrStartup"), status=document.getElementById("nrStartupStatus"), progress=document.getElementById("nrStartupProgress"), retry=document.getElementById("nrStartupRetry");
- let finished=false,failed=false;
+ let finished=false,failed=false,revealPending=false;
+ const showTimer=setTimeout(()=>{if(!finished)layer.classList.add("nr-startup-show");},500);
  function stage(message){if(!finished&&!failed)status.textContent=message;}
  function fail(){if(finished)return;failed=true;status.textContent="Não foi possível verificar sua sessão. Confira a conexão e tente novamente.";progress.hidden=true;retry.hidden=false;layer.classList.add("nr-startup-failed");}
  const timer=setTimeout(fail,25000);
- function done(){if(finished)return;finished=true;clearTimeout(timer);document.body.classList.remove("nr-startup-loading");layer.hidden=true;}
+ function reveal(){if(finished)return;finished=true;clearTimeout(timer);clearTimeout(showTimer);document.body.classList.remove("nr-startup-loading");layer.hidden=true;}
+ // A sessão pode ser resolvida antes dos estilos e módulos no final do HTML.
+ // Só exibe a tela definitiva depois de toda a página estar montada.
+ function done(){
+  if(finished||revealPending)return;
+  revealPending=true;
+  async function ready(){
+   try{
+    const auth=document.getElementById("telaAuth");
+    const hero=auth?.querySelector(".nr-native-hero");
+    if(hero&&!auth.classList.contains("escondido")&&!window.nrRecoveryMode){
+     const css=getComputedStyle(hero).backgroundImage;
+     const imageUrl=css.match(/url\(["']?(data:image\/[^"')]+)["']?\)/i)?.[1];
+     if(imageUrl&&typeof Image!=="undefined"){
+      const image=new Image();image.src=imageUrl;
+      if(typeof image.decode==="function"){
+       let imageTimer;
+       try{await Promise.race([image.decode(),new Promise(resolve=>{imageTimer=setTimeout(resolve,900);})]);}
+       finally{clearTimeout(imageTimer);}
+      }
+     }
+    }
+   }catch(e){/* Mesmo se a arte não puder ser decodificada, o acesso permanece disponível. */}
+   reveal();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready,{once:true});
+  else ready();
+ }
  function sessionInvalid(error){
   const key=String(error?.code||error?.message||"").toLowerCase().trim();
   return ["session_expired","session_not_found","refresh_token_not_found","refresh_token_already_used","invalid_grant","user_not_found","bad_jwt","invalid_jwt"].includes(key)||error?.name==="AuthSessionMissingError";
