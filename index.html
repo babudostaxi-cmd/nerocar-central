@@ -193,7 +193,7 @@ copy.addEventListener("click",async()=>{let copied=false;try{if(navigator.clipbo
 document.getElementById("cancelInstall").onclick=()=>dialog.close();}
 if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 }
-document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click",()=>{trigger=b;open(b.dataset.platform,b.dataset.role);}));
+document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.platform==="ios"&&b.dataset.role==="passageiro"){location.href="instalar-passageiro.html";return;}trigger=b;open(b.dataset.platform,b.dataset.role);}));
 document.getElementById("closeDialog").onclick=()=>dialog.close();dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener("close",()=>trigger?.focus());})();
 </script>
 </body>
