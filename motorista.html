@@ -13,7 +13,28 @@
 <link rel="manifest" href="nerocar-motorista.webmanifest">
 <link rel="apple-touch-icon" href="nerocar-motorista-icon.png">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style id="nrStartupStyle">
+body.nr-startup-loading > :not(#nrStartup):not(script):not(style):not(link){visibility:hidden!important;pointer-events:none!important}
+#nrStartup{--nr-startup-accent:#ffd000;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;background:#101114;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#nrStartup.nr-startup-passenger{--nr-startup-accent:#ddb457}
+#nrStartup[hidden],#nrStartup [hidden]{display:none!important}
+#nrStartup .nr-startup-center{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:340px}
+#nrStartup .nr-startup-emblem{width:112px;height:112px;position:relative;display:grid;place-items:center;margin:0 0 24px}
+#nrStartup .nr-startup-mark{width:74px;height:74px;display:grid;place-items:center;border-radius:24px;background:var(--nr-startup-accent);color:#101114;font-size:54px;font-weight:900;letter-spacing:-.08em;box-shadow:0 12px 30px #0005}
+#nrStartup .nr-startup-orbit{position:absolute;inset:1px;border:2px solid transparent;border-top-color:var(--nr-startup-accent);border-right-color:var(--nr-startup-accent);border-radius:50%;animation:nrStartupOrbit 1.55s linear infinite}
+#nrStartup .nr-startup-orbit::after{content:"";position:absolute;top:8px;right:9px;width:9px;height:9px;background:var(--nr-startup-accent);border-radius:50%}
+#nrStartup .nr-startup-brand{font-size:36px;font-weight:950;line-height:1.1;letter-spacing:-.045em;color:var(--nr-startup-accent)}
+#nrStartup .nr-startup-brand span{color:white}
+#nrStartup .nr-startup-role{margin-top:8px;font-size:11px;font-weight:750;color:#bfc3c9;letter-spacing:.2em;text-transform:uppercase}
+#nrStartup .nr-startup-message{font-size:14px;line-height:1.45;margin:32px 0 0;min-height:42px;max-width:290px;color:#c9cdd2;overflow-wrap:anywhere}
+#nrStartup .nr-startup-progress{height:3px;width:130px;background:#ffffff22;border-radius:8px;overflow:hidden;margin:9px auto 0}
+#nrStartup .nr-startup-progress i{display:block;width:45%;height:100%;border-radius:8px;background:var(--nr-startup-accent);animation:nrStartupProgress 1.4s ease-in-out infinite}
+#nrStartup .nr-startup-retry{width:min(100%,250px);min-height:48px;margin:14px 0 0;border:0;border-radius:14px;background:var(--nr-startup-accent);color:#101114;font-weight:800;font-size:15px;cursor:pointer}
+#nrStartup.nr-startup-failed .nr-startup-orbit{animation-play-state:paused;opacity:.48}
+@keyframes nrStartupOrbit{to{transform:rotate(360deg)}}
+@keyframes nrStartupProgress{0%{transform:translateX(-110%)}100%{transform:translateX(235%)}}
+@media(prefers-reduced-motion:reduce){#nrStartup .nr-startup-orbit,#nrStartup .nr-startup-progress i{animation:none}#nrStartup .nr-startup-progress i{transform:translateX(60%)}}
+</style>
 
 <style>
 :root{--bg:#080808;--card:#171717;--card2:#1d1d1d;--line:#303030;--yellow:#ffc107;--muted:#a6a6a6;--green:#43d17a;--red:#ff6969}
@@ -557,7 +578,39 @@ body.nr-cadastro-aberto{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#nrRepHistorico .nr-rep-hist-card{animation:none}}
 </style></head>
 
-<body>
+<body class="nr-startup-loading">
+<section id="nrStartup" class="nr-startup-layer" aria-label="Inicialização Nerocar Motorista">
+ <div class="nr-startup-center">
+  <div class="nr-startup-emblem" aria-hidden="true"><i class="nr-startup-orbit"></i><span class="nr-startup-mark">N</span></div>
+  <div class="nr-startup-brand">NERO<span>CAR</span></div>
+  <div class="nr-startup-role">Motorista</div>
+  <p class="nr-startup-message" id="nrStartupStatus" role="status" aria-live="polite">Verificando sua sessão…</p>
+  <div class="nr-startup-progress" id="nrStartupProgress" aria-hidden="true"><i></i></div>
+  <button type="button" class="nr-startup-retry" id="nrStartupRetry" hidden>Tentar novamente</button>
+ </div>
+</section>
+<script id="nrStartupController">
+(()=>{
+ const layer=document.getElementById("nrStartup"), status=document.getElementById("nrStartupStatus"), progress=document.getElementById("nrStartupProgress"), retry=document.getElementById("nrStartupRetry");
+ let finished=false,failed=false;
+ function stage(message){if(!finished&&!failed)status.textContent=message;}
+ function fail(){if(finished)return;failed=true;status.textContent="Não foi possível verificar sua sessão. Confira a conexão e tente novamente.";progress.hidden=true;retry.hidden=false;layer.classList.add("nr-startup-failed");}
+ const timer=setTimeout(fail,25000);
+ function done(){if(finished)return;finished=true;clearTimeout(timer);document.body.classList.remove("nr-startup-loading");layer.hidden=true;}
+ function sessionInvalid(error){
+  const key=String(error?.code||error?.message||"").toLowerCase().trim();
+  return ["session_expired","session_not_found","refresh_token_not_found","refresh_token_already_used","invalid_grant","user_not_found","bad_jwt","invalid_jwt"].includes(key)||error?.name==="AuthSessionMissingError";
+ }
+ function retryable(error){
+  const status=Number(error?.status);
+  const key=String(error?.message||error||"").toLowerCase();
+  return (error?.status!=null&&(status===0||status===429||status>=500))||["AuthRetryableFetchError","AbortError","TimeoutError"].includes(error?.name)||/failed to fetch|fetch failed|network|load failed|connection|timeout|timed out|sem conexão|rede indisponível|conexão interrompida/i.test(key);
+ }
+ retry.addEventListener("click",()=>{retry.disabled=true;location.reload();});
+ window.nrStartup={stage,done,fail,sessionInvalid,retryable};
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <div class="container">
 
 <header>
@@ -1440,7 +1493,7 @@ function nrAplicarPerfilMotorista(uid,data,telefoneAlternativo=""){
   document.getElementById("veiculoMotorista").textContent=[modalidade,data.vehicle_model,data.vehicle_color,data.vehicle_plate].filter(Boolean).join(" • ");
 }
 
-async function carregarConta(user){
+async function carregarConta(user,restaurandoSessao=false){
   if(window.nrFotoPerfilUid!==user.id){window.nrFotoClienteCorridaLimpar?.();window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;}
   window.nrGamesEligible=false;
   window.nrGamesConfigure?.(false);
@@ -1459,6 +1512,7 @@ async function carregarConta(user){
     .single();
 
   if(error){
+    if(restaurandoSessao&&window.nrStartup.retryable(error))throw error;
     document.getElementById("status").textContent="Não foi possível carregar seu cadastro.";
     document.getElementById("explicacao").textContent=error.message;
     return;
@@ -2946,16 +3000,33 @@ document.getElementById("textoMensagem").addEventListener("keydown",e=>{
    RESTAURAR SESSÃO DO MOTORISTA
 ========================================= */
 
-if(!window.nrRecoveryMode) db.auth.getSession().then(async({data,error})=>{
-  if(error){
-    console.error("Erro ao recuperar sessão:",error);
-    return;
+async function nrRestaurarSessaoMotorista(){
+  let sessaoVerificada=false;
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+    sessaoVerificada=true;
+    if(data.session?.user){
+      window.nrStartup.stage("Restaurando seu acesso…");
+      await carregarConta(data.session.user,true);
+    }
+    window.nrStartup.done();
+  }catch(e){
+    console.error("Erro ao iniciar conta:",e);
+    if(window.nrStartup.sessionInvalid(e)){
+      document.getElementById("conta").classList.add("hidden");
+      document.getElementById("acesso").classList.remove("hidden");
+      mensagem("Sessão expirada. Entre novamente.");
+      window.nrStartup.done();
+    }else if(!sessaoVerificada||window.nrStartup.retryable(e)){
+      window.nrStartup.fail();
+    }else{
+      document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;
+      window.nrStartup.done();
+    }
   }
-
-  if(data.session){
-    try{await carregarConta(data.session.user);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
-  }
-});
+}
+if(!window.nrRecoveryMode)nrRestaurarSessaoMotorista();
 </script>
 
 
@@ -3491,7 +3562,7 @@ const sair=document.querySelector('.nr-profile-top button');form.addEventListene
 (()=>{const $=id=>document.getElementById(id), mode=window.nrRecoveryMode, panel=$('nrReset'), form=$('nrResetForm'), btn=$('nrResetSubmit'), msg=$('nrResetMsg');let ready=false;const redirect=new URL('motorista.html',location.href).href;const hash=new URLSearchParams(location.hash.slice(1));const validLink=mode&&hash.get('type')==='recovery'&&!!hash.get('access_token')&&!!hash.get('refresh_token');const recovery=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'nerocar-motorista-recovery',persistSession:false,autoRefreshToken:false,detectSessionInUrl:validLink,flowType:'implicit'}});
 $('nrForgot').onclick=()=>{panel.hidden=false;$('nrResetEmail').value=$('loginEmail').value;msg.textContent='';$('nrResetEmail').required=true;$('nrResetEmail').focus();};
 $('nrResetBack').onclick=e=>{if(!mode){e.preventDefault();panel.hidden=true;form.reset();}};
-if(mode){panel.hidden=false;$('nrResetEmailBox').hidden=true;$('nrResetPasswords').hidden=false;$('nrResetNew').required=true;$('nrResetConfirm').required=true;$('nrResetTitle').textContent='Definir nova senha';btn.textContent='Salvar nova senha';btn.disabled=true;msg.textContent='Validando link...';(async()=>{try{if(!validLink)throw Error();const {data,error}=await recovery.auth.getSession();if(error||!data.session)throw Error();ready=true;btn.disabled=false;msg.textContent='';}catch{msg.textContent='Link inválido ou expirado. Volte ao login e solicite outro.';}finally{history.replaceState(null,'',location.pathname+location.search);}})();}
+if(mode){panel.hidden=false;window.nrStartup.done();$('nrResetEmailBox').hidden=true;$('nrResetPasswords').hidden=false;$('nrResetNew').required=true;$('nrResetConfirm').required=true;$('nrResetTitle').textContent='Definir nova senha';btn.textContent='Salvar nova senha';btn.disabled=true;msg.textContent='Validando link...';(async()=>{try{if(!validLink)throw Error();const {data,error}=await recovery.auth.getSession();if(error||!data.session)throw Error();ready=true;btn.disabled=false;msg.textContent='';}catch{msg.textContent='Link inválido ou expirado. Volte ao login e solicite outro.';}finally{history.replaceState(null,'',location.pathname+location.search);}})();}
 form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;btn.disabled=true;try{if(!mode){const email=$('nrResetEmail').value.trim();const {error}=await recovery.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(error)throw error;msg.textContent='Se o e-mail estiver cadastrado, você receberá um link. Confira também o spam.';}else{if(!ready)return;const password=$('nrResetNew').value;if(password.length<6||password!==$('nrResetConfirm').value){msg.textContent='As senhas devem ser iguais e ter pelo menos 6 caracteres.';return;}const {error}=await recovery.auth.updateUser({password});if(error)throw error;ready=false;form.reset();await recovery.auth.signOut({scope:'local'});msg.textContent='Senha atualizada! Volte ao login e entre com a nova senha.';}}catch(e){msg.textContent=mode?'Não foi possível salvar a senha. Solicite outro link se necessário.':'Não foi possível enviar o link. Aguarde e tente novamente.';}finally{btn.disabled=mode&&!ready;}};
 })();
 </script>
