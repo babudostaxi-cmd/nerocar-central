@@ -262,9 +262,9 @@
  function openForm(item=null,kind='particular'){
   if(panel.hidden||blocked()||loading||saving||!editable||mode!=='day')return;
   hideGoalForm();editing=item;formKind=kind;retryId=null;confirmRemove=null;
-  const expense=kind==='despesa';
-  text('nrGFormTitulo',expense?(item?'Editar despesa':'Adicionar despesa'):(item?'Editar corrida particular':'Anotar corrida particular'));
-  text('nrGFormData','Data: '+dateBR(day));text('nrGFormInfo',expense?'Informe a categoria e o valor pago.':'Táxi ou cliente próprio, fora do aplicativo.');
+  const expense=kind==='despesa',automatic=kind==='normal';
+  text('nrGFormTitulo',expense?(item?'Editar despesa':'Adicionar despesa'):automatic?'Editar lançamento do aplicativo':(item?'Editar corrida particular':'Anotar corrida particular'));
+  text('nrGFormData','Data: '+dateBR(day));text('nrGFormInfo',expense?'Informe a categoria e o valor pago.':automatic?'A alteração vale apenas para seus ganhos pessoais. O valor oficial da corrida permanece o mesmo.':'Táxi ou cliente próprio, fora do aplicativo.');
   by('nrGCategoriaArea').hidden=!expense;by('nrGCategoria').required=expense;by('nrGCategoria').value=expense&&item?item.categoria:'';
   by('nrGDescricao').value=expense&&item?item.descricao||'':'';syncCategory();
   text('nrGValorLabel',expense?'Valor pago (R$)':'Valor recebido (R$)');by('nrGValor').value=item?Number(item.valor).toFixed(2).replace('.',','):'';
@@ -281,16 +281,18 @@
   let dateLabel='';if(mode==='month'){try{dateLabel=dateBR(dataLocal(new Date(item.data_hora)))+' · ';}catch(_){}}
   small.textContent=dateLabel+timing+(item.situacao==='pendente'?' · A confirmar':item.situacao==='divergencia'?' · Em análise':'');
   info.append(title,small);
+  if(item.tipo==='normal'&&item.ajustado===true){const adjusted=document.createElement('small');adjusted.textContent='Valor ajustado nos ganhos';adjusted.style.color='#e7c76b';info.append(adjusted);}
   const val=document.createElement('strong');val.className='nr-g-item-value';val.textContent=brl(expense?-Number(item.valor):item.valor);
   row.append(info,val);
-  if(mode==='day'&&(item.tipo==='particular'||expense)){
+  if(mode==='day'&&(item.tipo==='particular'||expense||(item.tipo==='normal'&&item.situacao==='confirmado'))){
+   const kind=expense?'despesa':item.tipo==='normal'?'normal':'particular';
    const actions=document.createElement('div');actions.className='nr-g-item-actions';
-   const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';edit.onclick=()=>openForm(item,expense?'despesa':'particular');
+   const edit=document.createElement('button');edit.type='button';edit.textContent='Editar';edit.onclick=()=>openForm(item,kind);
    const del=document.createElement('button');del.type='button';del.className='nr-g-remove';del.textContent='Remover';
    del.onclick=()=>{
     if(loading||saving||!editable||blocked())return;
-    if(confirmRemove!==item.tipo+':'+item.id){confirmRemove=item.tipo+':'+item.id;del.textContent='Confirmar remoção';status('Toque novamente em Confirmar remoção para excluir a anotação.');return;}
-    mutate(item,null,true,expense?'despesa':'particular');
+    if(confirmRemove!==item.tipo+':'+item.id){confirmRemove=item.tipo+':'+item.id;del.textContent='Confirmar remoção';status(kind==='normal'?'Toque novamente para remover apenas dos seus ganhos. A corrida oficial continua registrada.':'Toque novamente em Confirmar remoção para excluir a anotação.');return;}
+    mutate(item,null,true,kind);
    };
    actions.append(edit,del);row.append(actions);
   }
@@ -343,6 +345,7 @@
    const expense=kind==='despesa';
    if(item){
     if(expense){await api('nerocar_ajustar_despesa',{p_id:item.id,p_categoria:category,p_descricao:description,p_valor:remove?null:valor,p_cancelar:remove});}
+    else if(kind==='normal'){await api('nerocar_ajustar_corrida_app',{p_id:item.id,p_valor:remove?null:valor,p_cancelar:remove});}
     else{await api('nerocar_ajustar_corrida_particular',{p_id:item.id,p_valor:remove?null:valor,p_cancelar:remove});}
    }else{
     const signature=JSON.stringify([kind,date,valor,category,description]);
@@ -354,7 +357,7 @@
    ok=true;hideForm();confirmRemove=null;
   }catch(e){if(valid(v,id))status('Não foi possível confirmar a anotação. Confira os registros e tente novamente.',true);}
   finally{if(valid(v,id)){saving=false;controls();}}
-  if(ok&&valid(v,id))load(true,kind==='despesa'?(remove?'Despesa removida.':item?'Despesa atualizada.':'Despesa registrada!'):(remove?'Anotação removida.':item?'Valor atualizado.':'Corrida particular anotada!'));
+  if(ok&&valid(v,id))load(true,kind==='despesa'?(remove?'Despesa removida.':item?'Despesa atualizada.':'Despesa registrada!'):kind==='normal'?(remove?'Corrida removida dos seus ganhos.':'Valor dos seus ganhos atualizado.'):(remove?'Anotação removida.':item?'Valor atualizado.':'Corrida particular anotada!'));
  }
  function choose(d){
   if(panel.hidden||blocked()||loading||saving||!uid||!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today||d<'2000-01-01'){dateControls();return;}
