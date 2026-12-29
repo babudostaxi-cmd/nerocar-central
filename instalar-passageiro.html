@@ -60,6 +60,48 @@ footer a{color:#bfc2c8;text-decoration:underline}
 [hidden]{display:none!important}
 @media(max-width:360px){.hero{margin:12px 0 16px}.hero-brand{margin-bottom:14px}.step{padding:11px 10px;gap:10px}.step-icon{width:44px;height:44px}.step p{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.step:first-child .step-icon{animation:none}}
+
+/* Tutorial visual com etapas recolhíveis. As ilustrações são esquemáticas. */
+.hero{margin:14px 0 17px}.hero-brand{margin-bottom:12px}.hero-brand img{width:53px;height:53px;border-radius:14px}.hero-brand .brand-label strong{font-size:19px}.hero h1{font-size:clamp(26px,7vw,34px)}
+.install-tutorial{display:grid;gap:8px}.tutorial-step{margin:0;padding:0;background:#1a1c20;border:1px solid #36383c;border-radius:16px;overflow:hidden}
+.tutorial-step[open]{border-color:#786031;background:linear-gradient(155deg,#242218,#1b1d21 48%)}
+.tutorial-step summary{list-style:none;padding:11px 12px;display:grid;grid-template-columns:34px minmax(0,1fr) 20px;gap:11px;align-items:center;min-height:62px;cursor:pointer;color:var(--ink)}
+.tutorial-step summary::-webkit-details-marker{display:none}
+.tutorial-number{width:34px;height:34px;border-radius:11px;background:#2c2920;color:var(--gold);border:1px solid #58492b;display:grid;place-items:center;font-size:16px;font-weight:850}
+.tutorial-step[open] .tutorial-number{background:var(--gold);color:#20190c;border-color:var(--gold)}
+.tutorial-title{display:grid;gap:3px;min-width:0}.tutorial-title strong{font-size:14px;line-height:1.22;font-weight:800;letter-spacing:-.15px}.tutorial-title small{font-size:11.5px;font-weight:500;color:#b9bac0;line-height:1.2}
+.tutorial-chevron{width:19px;height:19px;color:var(--gold);transition:transform .2s}.tutorial-step[open] .tutorial-chevron{transform:rotate(180deg)}
+.tutorial-content{padding:0 12px 12px}.tutorial-content>p{font-size:13px;line-height:1.45;color:#d1d0cd;margin:0 0 10px}.tutorial-content b{color:#fff6df}.tutorial-content .demo-caption{font-size:11px;margin:7px 0 10px;color:#b2b1ac}
+.demo{border:1px solid #46413a;background:radial-gradient(ellipse at 30% 70%,#a5873820,transparent 70%),#131518;border-radius:12px;padding:12px;overflow:hidden;position:relative;min-height:112px;display:flex;align-items:center;justify-content:center;gap:8px;color:#ece9e0}
+.demo svg{width:21px;height:21px;flex:none}.demo-phone{position:relative;width:clamp(142px,53%,200px);border:2px solid #6e6b64;border-radius:16px;background:#22252a;padding:8px 6px;display:grid;gap:6px;box-shadow:0 7px 18px #0005}
+.demo-address{font-size:9px;border-radius:6px;padding:5px 4px;background:#31353b;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e1e2e4}.demo-address span{color:#cbb47b;margin-right:2px}
+.demo-page{min-height:45px;border-radius:7px;background:#181a1d;display:flex;align-items:center;gap:7px;padding:8px}.demo-page img{width:27px;height:27px;border-radius:7px}.demo-lines{flex:1;display:grid;gap:5px}.demo-lines i{height:5px;background:#57534b;border-radius:6px}.demo-lines i:last-child{width:65%;background:#393b40}
+.demo-browser-bar{display:flex;align-items:center;justify-content:space-around;gap:3px;color:#cfd1d6}.demo-browser-bar>span{width:29px;height:29px;display:grid;place-items:center}.demo-arrow,.demo-more{font-size:20px;line-height:1}
+.demo-browser-bar .demo-share{color:#1c160b;background:var(--gold);border-radius:9px;box-shadow:0 0 0 3px #f3cb7030;animation:guidePulse 2.1s ease-in-out infinite}.demo-share svg{width:18px;height:18px}
+.demo-pointer{color:var(--gold);font-size:10.5px;line-height:1.32;align-self:flex-end;padding:0 0 9px;min-width:70px}.demo-pointer span{font-size:20px;display:block;line-height:1;transform:translateX(-2px)}
+@keyframes guidePulse{0%,100%{box-shadow:0 0 0 2px #f3cb7025}50%{box-shadow:0 0 0 6px #f3cb7045}}
+.demo-sheet,.demo-dialog{width:min(100%,270px);border:1px solid #62615c;border-radius:12px;padding:8px;background:#272a30;box-shadow:0 5px 18px #0006}
+.demo-sheet-handle{width:28px;height:3px;border-radius:6px;background:#75777b;margin:0 auto 6px}.demo-menu-label{font-weight:800;font-size:12px;margin-bottom:4px;padding:0 4px;color:#e2e2e5}
+.demo-menu-row{font-size:11px;display:flex;align-items:center;gap:8px;min-height:25px;padding:4px 7px;color:#d3d4d8}.demo-menu-row>span:not(.demo-tap){font-size:16px;min-width:21px;text-align:center}.demo-menu-row svg{width:17px;height:17px}
+.demo-highlight{color:#1a150a;border:1px solid var(--gold);background:var(--gold);border-radius:8px}.demo-highlight b{font-size:11px;color:#1a150a;flex:1}.demo-tap{font-size:9px;color:#1b160b;animation:guideTap 1.7s ease-in-out infinite}@keyframes guideTap{0%,100%{opacity:1}50%{opacity:.35}}
+.demo-dialog-top{display:flex;gap:8px;align-items:center;margin-bottom:9px}.demo-dialog-top img{width:35px;height:35px;border-radius:9px}.demo-dialog-top b,.demo-dialog-top small{display:block;line-height:1.3;font-size:12px}.demo-dialog-top small{font-size:10px;color:#b7b9bf}
+.demo-switch-row{border-top:1px solid #43454a;padding:7px 0;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;font-weight:700}
+.demo-switch{position:relative;width:31px;height:17px;flex:none;border-radius:20px;background:#56ad72}.demo-switch:after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff}
+.demo-add{display:flex;justify-content:center;align-items:center;gap:7px;border-radius:8px;background:var(--gold);color:#1c170d;font-size:12px;font-weight:850;padding:8px}
+.tutorial-next{min-height:42px;width:100%;margin-top:4px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:8px;color:#20190c;background:var(--gold);font-family:inherit;font-size:13px;font-weight:850;border:0;border-radius:10px;cursor:pointer}.tutorial-next svg{width:19px;height:19px}
+.home-guide{border:1px solid #75612e;border-radius:17px;padding:14px 12px;margin-top:12px;background:linear-gradient(145deg,#2f2919,#1d1e20 65%);outline:none;scroll-margin-top:12px}.home-guide.is-ready{border-color:#f3cb70;box-shadow:0 0 0 3px #f3cb7024}
+.home-head{display:flex;gap:9px;align-items:center;margin:0 0 10px}.home-check{display:grid;place-items:center;border-radius:12px;width:35px;height:35px;background:#3f3924;color:var(--gold);flex:none}.home-check svg{width:23px;height:23px}
+.home-head h2{font-size:16px;line-height:1.2;color:var(--gold);margin:0 0 3px;letter-spacing:-.25px}.home-head p{font-size:12px;line-height:1.35;color:#e3dccb;margin:0}
+.home-demo{display:flex;align-items:center;justify-content:center;gap:10px;background:#151719;border:1px solid #48443b;border-radius:12px;padding:10px 8px;overflow:hidden}
+.home-screen{width:min(175px,68%);border:2px solid #76716a;border-radius:16px;background:linear-gradient(144deg,#505c69,#222731 65%,#34302b);padding:11px 9px 6px}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start;justify-items:center}.home-app,.home-app-target img{display:grid;place-items:center;width:100%;max-width:36px;aspect-ratio:1;border-radius:9px}.muted-app{background:#8597ad48;box-shadow:inset 0 0 0 1px #c4d5e235;opacity:.85}.mini-circle{width:12px;height:12px;border:2px solid #d4dce46b;border-radius:50%}.mini-bars{width:13px;height:10px;border-block:2px solid #d4dce46b}
+.home-app-target{position:relative;width:100%;text-align:center;display:grid;justify-items:center;gap:3px}.home-app-target img{border:1px solid var(--gold);box-shadow:0 0 0 2px #f3cb703e;animation:guidePulse 2.1s ease-in-out infinite}.home-app-target small{font-size:7.5px;line-height:1.05;color:#fff;overflow-wrap:anywhere}
+.home-gesture{width:34px;height:3px;border-radius:8px;background:#e6e4e1;margin:8px auto 0}
+.home-callout{width:84px;line-height:1.2;color:var(--gold);font-size:12px}.home-callout span{display:block;font-size:26px;line-height:.9;color:var(--gold)}
+.home-actions{font-size:12.5px;line-height:1.45;color:#d6d2c8;padding-left:18px;margin:10px 0 0;display:grid;gap:6px}.home-actions li::marker{color:var(--gold);font-weight:800}
+@media(max-width:350px){.tutorial-step summary{gap:7px;padding:10px 9px}.tutorial-title strong{font-size:13px}.home-guide{padding:11px 10px}.home-head h2{font-size:15px}.demo-pointer{min-width:60px}}
+@media(prefers-reduced-motion:reduce){.tutorial-chevron{transition:none}.demo-share,.demo-tap,.home-app-target img{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -68,15 +110,52 @@ footer a{color:#bfc2c8;text-decoration:underline}
 <header class="hero">
 <div class="hero-brand"><img src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="64" height="64"><div class="brand-label"><strong>Nerocar Passageiro</strong><small>Instalação gratuita</small></div></div>
 <h1>O Nerocar agora <em>na sua tela.</em></h1>
-<p>Adicione o aplicativo à tela de início para acessar sua conta e solicitar corridas em tela cheia.</p>
+<p>Siga os três passos abaixo no Safari. Depois, abra o Nerocar pelo ícone na tela de início.</p>
 </header>
 <p class="browser-note" id="nrSafariNote" hidden>Se estiver no navegador do WhatsApp ou de outro aplicativo, abra esta página no Safari antes de continuar.</p>
-<ol class="steps" aria-label="Instalação do Nerocar">
-<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><div><h2>1. Toque em Compartilhar</h2><p>Procure o ícone com a seta para cima na barra do Safari. Se necessário, toque em Mais (⋯).</p></div></li>
-<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><div><h2>2. Adicionar à Tela de Início</h2><p>Selecione essa opção na lista de ações do Safari.</p></div></li>
-<li class="step"><span class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><h2>3. Confirme em Adicionar</h2><p>Se aparecer, ative <strong>Abrir como App da Web</strong> antes de confirmar.</p></div></li>
-</ol>
-<section class="ready" aria-label="Abrir o aplicativo"><img src="nerocar-passageiro-icon.png" alt="" width="52" height="52"><div><strong>Pronto! Abra pelo ícone.</strong><p>Volte à tela de início e toque em Nerocar Passageiro. Você entrará direto no aplicativo, sem repetir a instalação.</p></div></section>
+<section class="install-tutorial" aria-label="Tutorial ilustrado de instalação">
+  <details class="tutorial-step" id="nrInstallStep1" open>
+    <summary><span class="tutorial-number">1</span><span class="tutorial-title"><strong>Abra o menu do Safari</strong><small>Compartilhar</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="tutorial-content">
+      <p>Na barra do Safari, procure o ícone com a seta para cima. Se houver o botão <b>Mais (⋯)</b>, toque nele e escolha Compartilhar.</p>
+      <div class="demo demo-browser" role="img" aria-label="Ilustração de uma página no Safari, com a opção Compartilhar destacada na barra de navegação">
+        <div class="demo-phone" aria-hidden="true"><div class="demo-address"><span>▣</span> nerocarviagens.com.br</div><div class="demo-page"><img src="nerocar-passageiro-icon.png" alt=""><div class="demo-lines"><i></i><i></i></div></div><div class="demo-browser-bar"><span class="demo-arrow">‹</span><span class="demo-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><span class="demo-more">⋯</span></div></div>
+        <div class="demo-pointer" aria-hidden="true"><span>↖</span> Toque aqui<br><b>Compartilhar</b></div>
+      </div>
+      <p class="demo-caption">Ilustração: a posição dos botões pode variar conforme o iOS.</p>
+      <button type="button" class="tutorial-next" data-install-next="2">Próximo passo <span>→</span></button>
+    </div>
+  </details>
+  <details class="tutorial-step" id="nrInstallStep2">
+    <summary><span class="tutorial-number">2</span><span class="tutorial-title"><strong>Adicione à tela de início</strong><small>Encontre a opção no menu</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="tutorial-content">
+      <p>Role a lista de opções para baixo até encontrar <b>Adicionar à Tela de Início</b> e toque nela.</p>
+      <div class="demo demo-menu" role="img" aria-label="Ilustração de um menu de compartilhamento, com Adicionar à Tela de Início destacado">
+        <div class="demo-sheet" aria-hidden="true"><div class="demo-sheet-handle"></div><div class="demo-menu-label">Compartilhar</div><div class="demo-menu-row"><span>⎘</span> Copiar</div><div class="demo-menu-row"><span>☆</span> Favoritos</div><div class="demo-menu-row demo-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><b>Adicionar à Tela de Início</b><span class="demo-tap">●</span></div></div>
+      </div>
+      <p class="demo-caption">Não encontrou? Procure em Editar Ações ou Ver Mais.</p>
+      <button type="button" class="tutorial-next" data-install-next="3">Próximo passo <span>→</span></button>
+    </div>
+  </details>
+  <details class="tutorial-step" id="nrInstallStep3">
+    <summary><span class="tutorial-number">3</span><span class="tutorial-title"><strong>Confirme a instalação</strong><small>Abrir como App da Web</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="tutorial-content">
+      <p>Se aparecer a opção <b>Abrir como App da Web</b>, deixe-a ativada. Depois, toque em <b>Adicionar</b>.</p>
+      <div class="demo demo-confirm" role="img" aria-label="Ilustração da confirmação: Abrir como App da Web ativado e botão Adicionar destacado">
+        <div class="demo-dialog" aria-hidden="true"><div class="demo-dialog-top"><img src="nerocar-passageiro-icon.png" alt=""><div><b>Nerocar Passageiro</b><small>nerocarviagens.com.br</small></div></div><div class="demo-switch-row">Abrir como App da Web <span class="demo-switch"></span></div><div class="demo-add">Adicionar <span>＋</span></div></div>
+      </div>
+      <button type="button" class="tutorial-next" id="nrInstalledDone">Já adicionei o ícone <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></button>
+    </div>
+  </details>
+</section>
+<section class="home-guide" id="nrHomeGuide" tabindex="-1" aria-labelledby="nrHomeTitle">
+  <div class="home-head"><span class="home-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><h2 id="nrHomeTitle">Pronto! Volte à tela de início.</h2><p>Agora abra o Nerocar pelo ícone do seu iPhone.</p></div></div>
+  <div class="home-demo" aria-hidden="true">
+    <div class="home-screen"><div class="home-grid"><span class="home-app muted-app"><i class="mini-circle"></i></span><span class="home-app muted-app"><i class="mini-bars"></i></span><span class="home-app muted-app"><i class="mini-circle"></i></span><div class="home-app-target"><img src="nerocar-passageiro-icon.png" alt=""><small>Nerocar Passageiro</small></div><span class="home-app muted-app"><i class="mini-bars"></i></span><span class="home-app muted-app"><i class="mini-circle"></i></span></div><div class="home-gesture"></div></div>
+    <div class="home-callout"><span>←</span><b>Toque neste ícone</b></div>
+  </div>
+  <ol class="home-actions"><li>Saia do Safari: deslize de baixo para cima ou pressione o botão de início.</li><li>Encontre e toque em <strong>Nerocar Passageiro</strong>. O aplicativo abre direto, sem repetir a instalação.</li></ol>
+</section>
 <section class="referral" id="nrRef" hidden><strong>Seu código de indicação</strong><p>Copie o código e informe no cadastro, caso ele não apareça automaticamente.</p><div class="referral-row"><input id="nrRefCode" aria-label="Código de indicação" readonly><button type="button" id="nrRefCopy">Copiar</button></div><p id="nrRefStatus" role="status"></p></section>
 <details><summary>Não encontrou a opção de adicionar?</summary><p>Role a lista de compartilhamento para baixo. Em algumas versões, toque em Editar Ações ou em Ver Mais para encontrar Adicionar à Tela de Início.</p></details>
 <footer><a href="privacidade.html">Política de Privacidade</a> · <a href="excluir-conta.html">Exclusão de conta</a></footer>
@@ -93,6 +172,24 @@ if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
  field.value=ref.toUpperCase();box.hidden=false;
  document.getElementById('nrRefCopy').onclick=async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Código copiado.';}catch(e){field.focus();field.select();status.textContent='Selecione e copie o código.';}};
 }
+})();
+</script>
+<script id="nrInstallTutorial">
+(()=>{
+  const steps=[1,2,3].map(n=>document.getElementById('nrInstallStep'+n));
+  const home=document.getElementById('nrHomeGuide');
+  steps.forEach(step=>step.addEventListener('toggle',()=>{
+    if(step.open)steps.forEach(other=>{if(other!==step)other.open=false;});
+  }));
+  const scrollTo=el=>el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  document.querySelectorAll('[data-install-next]').forEach(btn=>btn.addEventListener('click',()=>{
+    const next=steps[Number(btn.dataset.installNext)-1];if(!next)return;
+    steps.forEach(s=>s.open=s===next);
+    scrollTo(next);next.querySelector('summary').focus({preventScroll:true});
+  }));
+  document.getElementById('nrInstalledDone').addEventListener('click',()=>{
+    steps.forEach(s=>s.open=false);home.classList.add('is-ready');home.focus({preventScroll:true});scrollTo(home);
+  });
 })();
 </script>
 </body>
