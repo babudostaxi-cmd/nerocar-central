@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="nerocar-passageiro-icon.png">
 
 <style id="nrStartupStyle">
+/* Menu lateral oculto antes mesmo de carregar o CSS externo. */
+#nrHomeDrawer:not([open]),#nrHomeDrawer[hidden],body.nr-startup-loading #nrHomeDrawer{display:none!important}
 body.nr-startup-loading > :not(#nrStartup):not(script):not(style):not(link){visibility:hidden!important;pointer-events:none!important}
 #nrStartup{--nr-startup-accent:#ffd000;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;background:#101114;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #nrStartup.nr-startup-passenger{--nr-startup-accent:#ddb457}
@@ -1928,7 +1930,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 
   <button type="button" id="nrGamesAtalho" data-ng-role="passenger" hidden disabled aria-haspopup="dialog" aria-expanded="false"><span class="nr-client-game-icon" aria-hidden="true">🎮</span><span><strong>Nerocar Games</strong><small>Jogue com passageiros e motoristas</small></span><span class="nr-client-game-arrow" aria-hidden="true">›</span></button>
   <div id="nrHomeStage"><div id="nrHomeMap" aria-label="Mapa da sua região"></div><p id="nrHomeMapStatus" role="status">Carregando mapa…</p><button type="button" id="nrHomeLocate" aria-label="Centralizar na minha localização"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg></button></div>
-  <dialog id="nrHomeDrawer" aria-label="Menu Nerocar"><div class="nr-drawer-head"><strong>Minha Nerocar</strong><button type="button" id="nrHomeMenuClose" aria-label="Fechar menu">✕</button></div><button type="button" id="nrBloqueiosAbrir" data-role="passenger" aria-haspopup="dialog">Motoristas bloqueados <span>›</span></button><nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav></dialog>
+  <dialog id="nrHomeDrawer" hidden aria-label="Menu Nerocar"><div class="nr-drawer-head"><strong>Minha Nerocar</strong><button type="button" id="nrHomeMenuClose" aria-label="Fechar menu">✕</button></div><button type="button" id="nrBloqueiosAbrir" data-role="passenger" aria-haspopup="dialog">Motoristas bloqueados <span>›</span></button><nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav></dialog>
   <div class="nr2-hero-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#33363c" stroke-width="30"/><path d="M-20 95 Q75 -5 160 55 T340 10" fill="none" stroke="#ddb457" stroke-width="2" stroke-dasharray="7 8"/><g transform="translate(185 39) rotate(8)"><rect width="56" height="30" rx="9" fill="#ddb457"/><rect x="14" y="4" width="26" height="22" rx="5" fill="#17191d"/></g><circle cx="65" cy="31" r="7" fill="#ddb457"/></svg></div><h2 class="nr2-home-heading">Para onde vamos?</h2>
   <p class="nr2-home-sub">Escolha sua viagem e siga seu caminho.</p>
   <section id="telaSolicitacao">
@@ -5175,7 +5177,7 @@ window.nrGamesWorkAllowed=()=>!!usuarioAtual&&!!perfilPassageiro&&perfilPassagei
 if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blocked!==true;
 </script>
 <link rel="stylesheet" href="motorista-games.css?v=25"><script src="motorista-games.js?v=46"></script>
-<link rel="stylesheet" href="nerocar-passageiro-home.css?v=1"><script src="nerocar-passageiro-home.js?v=2"></script>
+<link rel="stylesheet" href="nerocar-passageiro-home.css?v=2"><script src="nerocar-passageiro-home.js?v=3"></script>
 <link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
 <style id="nr-trip-sheet">
 /* Nerocar: trajeto no mapa e categorias de ação imediata. */
