@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="nerocar-motorista-icon.png">
 
 <style id="nrStartupStyle">
+#nrMovDialog:not([open]),#nrMovAbrir[hidden]{display:none!important}
 body.nr-startup-loading > :not(#nrStartup):not(script):not(style):not(link){visibility:hidden!important;pointer-events:none!important}
 #nrStartup{--nr-startup-accent:#ffd000;position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;background:#101114;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #nrStartup.nr-startup-passenger{--nr-startup-accent:#ddb457}
@@ -772,12 +773,16 @@ body.nr-cadastro-aberto{overflow:hidden}
 <div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
 </div>
+<button type="button" id="nrMovAbrir" hidden aria-haspopup="dialog" aria-controls="nrMovDialog" aria-expanded="false"><span class="nr-mov-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span>Movimento Nerocar</span><span class="nr-mov-launch-arrow" aria-hidden="true">⌃</span></button>
+<dialog id="nrMovDialog" aria-labelledby="nrMovDialogTitle">
+  <div class="nr-mov-dialog-head"><h2 id="nrMovDialogTitle">Movimento Nerocar</h2><button type="button" id="nrMovFechar" aria-label="Fechar Movimento Nerocar">×</button></div>
 <details id="nrMovimento" class="queue-card" hidden aria-label="Movimento e histórico da Nerocar">
   <summary class="nr-mov-toggle"><span class="nr-mov-toggle-label">Movimento Nerocar</span><span class="nr-mov-toggle-arrow" aria-hidden="true">⌄</span></summary>
   <div class="nr-mov-heading"><div><p id="nrMovResumo">Consultando movimento…</p></div><span class="nr-mov-status" id="nrMovStatus" data-state="loading">Atualizando</span></div>
   <div class="nr-mov-track" id="nrMovTrack" tabindex="0" aria-label="Deslize para ver a fila e as corridas recentes"></div>
   <div class="nr-mov-footer"><span>Deslize para acompanhar</span><div class="nr-mov-controls"><button type="button" id="nrMovAnterior" aria-label="Cartão anterior" disabled>‹</button><span id="nrMovContador">—</span><button type="button" id="nrMovProximo" aria-label="Próximo cartão" disabled>›</button></div></div>
 </details>
+</dialog>
 <button type="button" id="nrMacAtalho" class="secondary nr-atalho" hidden aria-haspopup="dialog"><span class="nr-atalho-icone" aria-hidden="true">◉</span><span class="nr-atalho-nome">NEROCAR MAÇANETA • TAXÍMETRO</span></button>
 <p id="statusAlerta" class="hidden" aria-hidden="true"></p><small id="nrPushOficialEstado" role="status" style="display:block;margin:8px 0;color:#b9bdc9">Push: verificando registro do APK…</small>
 
@@ -4261,12 +4266,23 @@ body.nr-driver-home #conta>.driver-shell.card{padding:0!important;margin:0!impor
 #conta.nr-driver-home-ready .nr-power-area:empty,#conta.nr-driver-home-ready .nr-power-area.nr-no-power{display:none}
 #conta.nr-driver-home-ready #mensagemFila{margin:8px 0 0;color:#c7d1d4;font-size:12px;line-height:1.35}
 #conta.nr-driver-home-ready #mensagemFila:empty{display:none}
-/* Movimento em destaque na borda inferior do mapa, acima da disponibilidade. */
-#conta.nr-driver-home-ready #nrMovimento{position:relative;z-index:3;margin:-22px 0 0!important;border:1px solid #3b4549;border-bottom:0;border-radius:24px 24px 0 0;background:#151a1e;box-shadow:0 -8px 24px #0003}
-#conta.nr-driver-home-ready #nrMovimento>summary{min-height:48px;padding:12px 19px!important;font-size:15px!important;color:#f2f5f5;background:transparent}
-#conta.nr-driver-home-ready #nrMovimento[open]>summary{min-height:36px;padding:0 7px 9px!important}
-#conta.nr-driver-home-ready #nrMovimento:not([hidden])+.nr-home-queue{margin:0!important;border-radius:0;border-top:1px solid #30383d;box-shadow:none}
-@media(max-height:650px){#conta.nr-driver-home-ready .nr-home-queue{padding-top:12px!important;padding-bottom:10px!important}#conta .nr-drive-queue-head{margin-bottom:8px}#conta.nr-driver-home-ready .nr-online-row{gap:9px}#conta.nr-driver-home-ready .nr-state-area #posicaoFila{padding:8px 11px!important;margin-top:5px!important}#conta.nr-driver-home-ready #nrMovimento>summary{min-height:44px;padding-top:10px!important;padding-bottom:10px!important}}
+/* Acesso ao movimento no rodapé fixo; o conteúdo original abre em janela modal. */
+#conta #nrMovAbrir{position:fixed;z-index:6;left:50%;bottom:max(8px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:calc(100% - 24px)!important;max-width:736px;min-height:52px!important;display:flex;align-items:center;gap:12px;padding:8px 13px!important;margin:0!important;border:1px solid #6b5a2f;border-radius:16px!important;background:#24231b;color:#ffda58;box-shadow:0 4px 22px #0007;font-size:15px;font-weight:850;text-align:left;touch-action:manipulation}
+#conta #nrMovAbrir[hidden],body.modo-corrida #nrMovAbrir,body.nr-rep-aberto #nrMovAbrir,body.nr-startup-loading #nrMovAbrir{display:none!important}
+#conta #nrMovAbrir .nr-mov-launch-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:#ffd000;color:#211900}
+#nrMovAbrir svg{width:22px;height:22px}
+#conta #nrMovAbrir .nr-mov-launch-arrow{margin-left:auto;font-size:23px;line-height:1}
+body.nr-driver-home #conta.nr-driver-home-ready.nr-mov-available>.driver-shell.card{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+#nrMovDialog{box-sizing:border-box;position:fixed;inset:auto 0 max(8px,env(safe-area-inset-bottom,0px)) 0;width:calc(100% - 20px);max-width:520px;height:auto;max-height:80vh;max-height:80dvh;margin:0 auto;padding:16px;border:1px solid #494238;border-radius:24px;background:#16191e;color:#f5f6fa;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 60px #0008;animation:none;transition:none}
+#nrMovDialog:not([open]){display:none!important}
+#nrMovDialog[open]{display:block}
+#nrMovDialog::backdrop{background:#0009;backdrop-filter:none;-webkit-backdrop-filter:none}
+#nrMovDialog .nr-mov-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+#nrMovDialogTitle{font-size:20px;line-height:1.2;color:#ffda58;font-weight:850;letter-spacing:-.4px;margin:0}
+#nrMovDialog #nrMovFechar{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;margin:0!important;padding:0!important;border:1px solid #3c434b;border-radius:12px;background:#292d33;color:#f5f6fa;font-size:26px;line-height:1;box-shadow:none}
+#nrMovDialog #nrMovimento{background:transparent;border:0;border-radius:0;padding:0!important;margin:0!important;box-shadow:none}
+#nrMovDialog #nrMovimento>summary{display:none!important}
+@media(max-height:650px){#conta.nr-driver-home-ready .nr-home-queue{padding-top:12px!important;padding-bottom:10px!important}#conta .nr-drive-queue-head{margin-bottom:8px}#conta.nr-driver-home-ready .nr-online-row{gap:9px}#conta.nr-driver-home-ready .nr-state-area #posicaoFila{padding:8px 11px!important;margin-top:5px!important}}
 #conta.nr-driver-home-ready #nrAvisoAdm{margin:10px 14px!important}
 #conta.nr-driver-home-ready #areaCompartilhaMotorista[open]{margin:12px 13px!important}
 #nrDriverDrawer:not([open]){display:none!important}
@@ -4302,8 +4318,7 @@ const stage=document.createElement('section');stage.id='nrDriverMapStage';stage.
 stage.innerHTML='<div id="nrDriverHomeMap" aria-label="Mapa da região"></div><div class="nr-drive-map-wash" aria-hidden="true"></div><div class="nr-drive-mapfallback" aria-hidden="true"><span></span><strong id="nrDriverMapFallbackText">Carregando mapa</strong></div><div class="nr-drive-mapbar"><button type="button" id="nrDriverMenuOpen" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrDriverDrawer">☰</button><div class="nr-drive-brand"><span class="nr-drive-mark" aria-hidden="true">N</span><span><strong>NERO<b>CAR</b></strong><small>Motorista</small></span></div></div><div class="nr-drive-mapnote" id="nrDriverMapNote" role="status">Carregando mapa…</div><button type="button" id="nrDriverMapLocate" aria-label="Centralizar na minha localização">◎</button>';
 const drawer=document.createElement('dialog');drawer.id='nrDriverDrawer';drawer.setAttribute('aria-label','Menu do motorista');drawer.innerHTML='<div class="nr-drive-drawerhead"><span class="nr-drive-mark" aria-hidden="true">N</span><strong>Minha Nerocar</strong><button type="button" id="nrDriverMenuClose" aria-label="Fechar menu">×</button></div>';
 shell.prepend(stage);shell.append(drawer);
- // Reposiciona o mesmo painel para preservar eventos, histórico e permissões.
- if(movement)queue.before(movement);
+
 const menu=$('nrDriverMenuOpen'),locate=$('nrDriverMapLocate'),mapNote=$('nrDriverMapNote'),fallback=$('nrDriverMapFallbackText');
 menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>';
 locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>';
@@ -4317,6 +4332,32 @@ const updatePower=()=>power.classList.toggle('nr-no-power',[$('btnEntrarFila'),$
 const powerObserver=new MutationObserver(updatePower);for(const b of [$('btnEntrarFila'),$('btnSairFila')])powerObserver.observe(b,{attributes:true,attributeFilter:['class']});updatePower();
 const active=()=>!conta.classList.contains('hidden')&&!document.body.classList.contains('modo-corrida');
 const incoming=()=>!receber.classList.contains('hidden');
+ const movButton=$('nrMovAbrir'),movDialog=$('nrMovDialog'),movClose=$('nrMovFechar');
+ const canMove=()=>!!movement&&!movement.hidden&&active()&&!incoming()&&!rep.open&&!document.body.classList.contains('nr-startup-loading');
+ function closeMovement(){
+  if(movement?.open)movement.open=false;
+  if(movDialog?.open)movDialog.close();
+  movButton?.setAttribute('aria-expanded','false');
+ }
+ function syncMovement(){
+  const allowed=canMove();
+  if(!allowed)closeMovement();
+  if(movButton)movButton.hidden=!allowed;
+  conta.classList.toggle('nr-mov-available',allowed);
+ }
+ if(movButton&&movDialog&&movClose&&movement){
+  movButton.addEventListener('click',()=>{
+   if(!canMove()||movDialog.open)return;
+   try{movDialog.showModal();movement.open=true;movButton.setAttribute('aria-expanded','true');}
+   catch(e){closeMovement();console.warn('Não foi possível abrir Movimento Nerocar.',e);}
+  });
+  movClose.addEventListener('click',closeMovement);
+  movDialog.addEventListener('cancel',e=>{e.preventDefault();closeMovement()});
+  movDialog.addEventListener('close',()=>{if(movDialog.open)return;movement.open=false;movButton.setAttribute('aria-expanded','false');});
+  movDialog.addEventListener('click',e=>{if(e.target===movDialog){const b=movDialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMovement();}});
+  new MutationObserver(syncMovement).observe(movement,{attributes:true,attributeFilter:['hidden']});
+  rep.addEventListener('toggle',syncMovement);
+ }
 function closeMenu(restore=true){if(!drawer.open)return;drawer.dataset.restore=restore?'yes':'no';if(typeof drawer.close==='function')drawer.close();else{drawer.removeAttribute('open');menu.setAttribute('aria-expanded','false');if(restore&&active())menu.focus({preventScroll:true});}}
 function openMenu(){if(!active()||incoming()||drawer.open)return;if(typeof drawer.showModal==='function'){try{drawer.showModal()}catch(_){return}}else drawer.setAttribute('open','');menu.setAttribute('aria-expanded','true');}
 menu.addEventListener('click',openMenu);$('nrDriverMenuClose').addEventListener('click',()=>closeMenu());
@@ -4361,6 +4402,7 @@ function sync(){
  const changed=uid!==account;
  if(changed){account=uid;epoch++;lastFix=null;gpsState='idle';if(marker){marker.setMap(null);marker=null;}if(map){map.setCenter({lat:-16.406,lng:-49.222});map.setZoom(14);}}
  const home=active();if(!home&&wasActive){epoch++;if(gpsState==='loading')gpsState='idle';}wasActive=home;
+ syncMovement();
  if(!home||incoming()){closeMenu(false);return;}
  if(map&&!nrGoogleAuthFailed)mapState='ready';
  if(account&&gpsState==='idle'&&!gpsBusy&&!document.hidden)locateNow();
