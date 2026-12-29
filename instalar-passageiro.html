@@ -162,7 +162,7 @@ body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset
     </div>
   </details>
 </section>
-<section class="home-guide" id="nrHomeGuide" tabindex="-1" aria-labelledby="nrHomeTitle">
+<section class="home-guide" id="nrHomeGuide" hidden tabindex="-1" aria-labelledby="nrHomeTitle">
   <div class="home-head"><span class="home-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><div><h2 id="nrHomeTitle">Pronto! Volte à tela de início.</h2><p>Agora abra o Nerocar pelo ícone do seu iPhone.</p></div></div>
   <div class="home-demo" aria-hidden="true">
     <div class="home-screen"><div class="home-grid"><span class="home-app muted-app"><i class="mini-circle"></i></span><span class="home-app muted-app"><i class="mini-bars"></i></span><span class="home-app muted-app"><i class="mini-circle"></i></span><div class="home-app-target"><img src="nerocar-passageiro-icon.png" alt=""><small>Nerocar Passageiro</small></div><span class="home-app muted-app"><i class="mini-bars"></i></span><span class="home-app muted-app"><i class="mini-circle"></i></span></div><div class="home-gesture"></div></div>
@@ -197,18 +197,27 @@ if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
 (()=>{
   const steps=[1,2,3].map(n=>document.getElementById('nrInstallStep'+n));
   const home=document.getElementById('nrHomeGuide');
+  let completed=false;
+  function syncHome(){
+    if(steps[0].open||steps[1].open){completed=false;home.classList.remove('is-ready');}
+    home.hidden=!(completed||steps[2].open);
+  }
   steps.forEach(step=>step.addEventListener('toggle',()=>{
     if(step.open)steps.forEach(other=>{if(other!==step)other.open=false;});
+    syncHome();
   }));
   const scrollTo=el=>el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
   document.querySelectorAll('[data-install-next]').forEach(btn=>btn.addEventListener('click',()=>{
     const next=steps[Number(btn.dataset.installNext)-1];if(!next)return;
     steps.forEach(s=>s.open=s===next);
+    syncHome();
     scrollTo(next);next.querySelector('summary').focus({preventScroll:true});
   }));
   document.getElementById('nrInstalledDone').addEventListener('click',()=>{
-    steps.forEach(s=>s.open=false);home.classList.add('is-ready');home.focus({preventScroll:true});scrollTo(home);
+    completed=true;steps.forEach(s=>s.open=false);syncHome();
+    home.classList.add('is-ready');home.focus({preventScroll:true});scrollTo(home);
   });
+  syncHome();
 })();
 </script>
 <script id="nrSafariDirectionGuide">
