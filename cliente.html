@@ -5,6 +5,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nerocar | Passageiro</title>
+<style>html.nr-ios-install-redirect body{visibility:hidden!important}</style>
+<script id="nr-ios-install-gate">
+(()=>{
+function appleDevice(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||((n.platform==='MacIntel'||/Macintosh/i.test(n.userAgent||''))&&(n.maxTouchPoints||0)>1);}
+function appMode(n,w){return n.standalone===true||!!(w.matchMedia&&w.matchMedia('(display-mode: standalone)').matches);}
+const p=new URLSearchParams(location.hash.slice(1));
+const recovery=p.get('type')==='recovery'||p.has('error_code');
+if(appleDevice(navigator)&&!appMode(navigator,window)&&!recovery){
+ document.documentElement.classList.add('nr-ios-install-redirect');
+ location.replace('instalar-passageiro.html'+location.search+location.hash);
+}
+})();
+</script>
 <meta name="theme-color" content="#101010">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
