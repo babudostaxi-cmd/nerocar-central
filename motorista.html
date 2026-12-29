@@ -663,6 +663,8 @@ body.nr-cadastro-aberto{overflow:hidden}
 <button type="button" class="nr-conecta-sub" onclick="nrAbrirConecta('cadastro')">Cadastrar no Conecta Drives</button>
 </div>
 <h3>Entrar na minha conta Nerocar</h3>
+<p id="mensagemAcesso" class="small" role="status" aria-live="polite"></p>
+<style>#mensagemAcesso:empty{display:none}#mensagemAcesso:not(:empty){padding:12px 13px;margin:10px 0 14px;border:1px solid #76612a;border-radius:12px;background:#2a2518;color:#f8e1a4;font-size:13px;line-height:1.5;font-weight:600}</style>
 <label class="nr2-field" for="loginEmail">E-mail</label><input id="loginEmail" type="email" placeholder="Seu e-mail">
 <label class="nr2-field" for="loginSenha">Senha</label><input id="loginSenha" type="password" placeholder="Sua senha">
 <button class="primary" onclick="entrar()">Entrar</button>
@@ -708,7 +710,7 @@ body.nr-cadastro-aberto{overflow:hidden}
 <button type="button" class="secondary" onclick="fecharCadastroMotorista()">Voltar para login</button>
 </div>
 </dialog>
-<p id="mensagemAcesso" class="small"></p>
+
 <nav class="nr-privacidade-links" aria-label="Privacidade e conta" style="display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;margin:12px 10px;padding:6px 0;font-size:13px;line-height:1.5"><a href="/privacidade.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Política de Privacidade</a><a href="/excluir-conta.html" target="_blank" rel="noopener noreferrer" style="color:#ffcf4b;text-decoration:underline;display:inline-flex;align-items:center;min-height:36px">Solicitar exclusão de conta</a></nav>
 </section>
 
@@ -1432,7 +1434,7 @@ async function cadastrar(){
 
     if(data.session){
       mensagem("Cadastro realizado! Entrando na sua conta...");
-      try{await carregarConta(data.session.user);if(fotoCadastro)await window.nrFotoEnviarCadastro?.(fotoCadastro);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
+      try{const perfilCarregado=await carregarConta(data.session.user);if(perfilCarregado&&fotoCadastro)await window.nrFotoEnviarCadastro?.(fotoCadastro);}catch(e){console.error("Erro ao iniciar conta:",e);document.getElementById("mensagemFila").textContent="Erro ao iniciar conta: "+e.message;}
     }else{
       mensagem("Conta criada. Verifique seu e-mail para confirmar o cadastro e depois faça login."+(fotoCadastro?" Envie a foto pelo perfil após confirmar a conta.":""));
     }
@@ -1507,26 +1509,48 @@ async function carregarConta(user,restaurandoSessao=false){
   document.getElementById("nrAtalhoGanhos").hidden=true;
    document.getElementById("nrMacAtalho").hidden=true;
   document.getElementById("nrRepasseArea").classList.add("hidden");
+  // O painel e o mapa só podem aparecer depois da validação do perfil.
+  document.getElementById("conta").classList.add("hidden");
+  document.getElementById("acesso").classList.remove("hidden");
+  motoristaCompartilha=null;
   fecharCadastroMotorista();
-  document.getElementById("acesso").classList.add("hidden");
-  document.getElementById("conta").classList.remove("hidden");
+  mensagem("Verificando seu cadastro de motorista…");
 
-  const {data,error}=await db.from("drivers")
-    .select("name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved,active,rejected")
-    .eq("user_id",user.id)
-    .single();
+  let data,error;
+  try{
+    ({data,error}=await db.from("drivers")
+      .select("user_id,name,phone,vehicle_type,vehicle_model,vehicle_color,vehicle_plate,approved,active,rejected")
+      .eq("user_id",user.id)
+      .maybeSingle());
+  }catch(e){error=e;}
 
   if(error){
-    if(restaurandoSessao&&window.nrStartup.retryable(error))throw error;
-    document.getElementById("status").textContent="Não foi possível carregar seu cadastro.";
-    document.getElementById("explicacao").textContent=error.message;
-    return;
+    console.warn("Não foi possível verificar o perfil de motorista:",error);
+    if(restaurandoSessao&&(window.nrStartup.retryable(error)||window.nrStartup.sessionInvalid(error)))throw error;
+    mensagem("Não foi possível verificar seu cadastro agora. Confira sua conexão e tente entrar novamente. Se o problema continuar, fale com a administração.");
+    return false;
+  }
+
+  if(!data||data.user_id!==user.id){
+    // Encerrar apenas esta sessão, sem desconectar o passageiro ou outros aparelhos.
+    try{
+      const {error:erroSaida}=await db.auth.signOut({scope:"local"});
+      if(erroSaida)console.warn("Sessão do motorista encerrada com aviso:",erroSaida);
+    }catch(e){console.warn("Não foi possível limpar a sessão local:",e);}
+    const email=document.getElementById("loginEmail");
+    if(user.email&&email)email.value=user.email;
+    document.getElementById("loginSenha").value="";
+    mensagem("Esta conta não possui cadastro de motorista. Se você já é motorista, entre com o e-mail do seu cadastro. Caso contrário, faça seu cadastro ou entre em contato com a administração da Nerocar.");
+    return false;
   }
 
   // O perfil da tabela drivers é a fonte de verdade. Metadados antigos
   // de cadastro são apenas uma alternativa quando ainda não há telefone.
   const telefoneCadastro=String(user.user_metadata?.phone||"").replace(/\D/g,"");
   nrAplicarPerfilMotorista(user.id,data,telefoneCadastro);
+  mensagem("");
+  document.getElementById("acesso").classList.add("hidden");
+  document.getElementById("conta").classList.remove("hidden");
   window.nrFotoPerfilUid=user.id;void window.nrFotoPerfilCarregar?.(user.id);
   const campoDataCompartilha=document.getElementById("dataCompartilha");
   if(campoDataCompartilha){
@@ -1540,6 +1564,7 @@ async function carregarConta(user,restaurandoSessao=false){
     console.error("Erro no Compartilha:",e);
     document.getElementById("minhasViagensCompartilha").textContent="Não foi possível carregar as publicações.";
   });
+  return true;
 }
 
 /* =========================================
