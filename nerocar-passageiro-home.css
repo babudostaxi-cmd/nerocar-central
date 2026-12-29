@@ -1,6 +1,6 @@
 /* Nerocar: painel de mobilidade com mapa e menu lateral próprio. */
 #nrHomeStage,#nrHomeGreeting,#nrHomeMenuOpen,#nrHomeQuick{display:none}
-#nrHomeDrawer:not([open]){display:none!important}
+#nrHomeDrawer[hidden],#nrHomeDrawer:not([open]){display:none!important}
 #areaPassageiro.nr-home-ready.nr-home-mode{position:relative;padding:0;min-height:100vh;min-height:100dvh;background:#121316;display:flex;flex-direction:column;overflow:visible}
 #areaPassageiro.nr-home-mode>.passageiro-topbar{position:relative;display:flex!important;justify-content:space-between;align-items:center;height:64px;flex:0 0 64px;padding:8px 16px;background:#141518;border:0;gap:10px}
 #areaPassageiro.nr-home-mode .nr2-home-brand{margin:0 auto 0 0;font-size:20px;letter-spacing:-.5px}
@@ -28,9 +28,9 @@
 #nrHomeQuick button[hidden]{display:none!important}
 #nrHomeQuick button span{font-size:17px;color:#ffcf62}
 #nrHomeDrawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(88vw,390px);max-width:none;height:100%;height:100dvh;max-height:none;padding:0 0 max(18px,env(safe-area-inset-bottom));border:0;border-right:1px solid #5a4d32;border-radius:0 22px 22px 0;background:#17181c;color:#f5f2eb;overflow:auto;overscroll-behavior:contain;box-shadow:8px 0 35px #0006}
-#nrHomeDrawer::backdrop{background:#0009;backdrop-filter:blur(2px)}
-#nrHomeDrawer[open]{animation:nrDrawerIn .2s ease-out}
-@keyframes nrDrawerIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+#nrHomeDrawer::backdrop{background:#0009;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;transition:none}
+/* A animação de transformação junto ao mapa e ao blur pode piscar no WebView. */
+#nrHomeDrawer[open]{animation:none;transition:none;transform:none}
 #nrHomeDrawer .nr-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px}
 #nrHomeDrawer .nr-drawer-head strong{font-weight:800;font-size:20px;color:#ffdb82}
 #nrHomeDrawer #nrHomeMenuClose{width:42px;height:42px;margin:0;border-radius:12px;padding:8px;background:#292b30;color:#f5f2eb;border:1px solid #45464a;box-shadow:none}
