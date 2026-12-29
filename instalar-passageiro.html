@@ -102,6 +102,20 @@ footer a{color:#bfc2c8;text-decoration:underline}
 @media(max-width:350px){.tutorial-step summary{gap:7px;padding:10px 9px}.tutorial-title strong{font-size:13px}.home-guide{padding:11px 10px}.home-head h2{font-size:15px}.demo-pointer{min-width:60px}}
 @media(prefers-reduced-motion:reduce){.tutorial-chevron{transition:none}.demo-share,.demo-tap,.home-app-target img{animation:none!important}}
 
+
+/* Indicação da barra nativa do Safari, não é um botão de instalação. */
+body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.nr-safari-direction{position:fixed;z-index:30;left:50%;bottom:max(7px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 24px),440px);display:grid;grid-template-columns:36px minmax(0,1fr) 30px;align-items:center;gap:10px;padding:10px 10px 13px;border:1px solid #f3cb70;border-radius:15px;background:linear-gradient(115deg,#39301b,#1c1d20 92%);box-shadow:0 6px 28px #0009;color:#f3cb70;pointer-events:none}
+.nr-safari-direction-icon{display:grid;place-items:center;width:36px;height:36px;border:1px solid #8f7139;border-radius:10px;background:#2b261b}
+.nr-safari-direction-icon svg{width:22px;height:22px}
+.nr-safari-direction strong,.nr-safari-direction small{display:block;line-height:1.25}
+.nr-safari-direction strong{font-weight:800;font-size:13px;letter-spacing:-.12px}
+.nr-safari-direction small{font-size:11px;color:#f2eee5;margin-top:3px}
+.nr-safari-direction-arrow{display:grid;place-items:center;align-self:end;animation:nrDirectionBounce 1.2s ease-in-out infinite}
+.nr-safari-direction-arrow svg{width:27px;height:27px}
+@keyframes nrDirectionBounce{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.nr-safari-direction-arrow{animation:none}}
+
 </style>
 </head>
 <body>
@@ -117,7 +131,7 @@ footer a{color:#bfc2c8;text-decoration:underline}
   <details class="tutorial-step" id="nrInstallStep1" open>
     <summary><span class="tutorial-number">1</span><span class="tutorial-title"><strong>Abra o menu do Safari</strong><small>Compartilhar</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="tutorial-content">
-      <p>Na barra do Safari, procure o ícone com a seta para cima. Se houver o botão <b>Mais (⋯)</b>, toque nele e escolha Compartilhar.</p>
+      <p>Não precisa entrar nas configurações do iPhone. Na barra do Safari, toque no ícone de <b>Compartilhar</b> (seta para cima). Se aparecer o botão <b>Mais (⋯)</b>, toque nele e escolha Compartilhar.</p>
       <div class="demo demo-browser" role="img" aria-label="Ilustração de uma página no Safari, com a opção Compartilhar destacada na barra de navegação">
         <div class="demo-phone" aria-hidden="true"><div class="demo-address"><span>▣</span> nerocarviagens.com.br</div><div class="demo-page"><img src="nerocar-passageiro-icon.png" alt=""><div class="demo-lines"><i></i><i></i></div></div><div class="demo-browser-bar"><span class="demo-arrow">‹</span><span class="demo-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><span class="demo-more">⋯</span></div></div>
         <div class="demo-pointer" aria-hidden="true"><span>↖</span> Toque aqui<br><b>Compartilhar</b></div>
@@ -160,6 +174,11 @@ footer a{color:#bfc2c8;text-decoration:underline}
 <details><summary>Não encontrou a opção de adicionar?</summary><p>Role a lista de compartilhamento para baixo. Em algumas versões, toque em Editar Ações ou em Ver Mais para encontrar Adicionar à Tela de Início.</p></details>
 <footer><a href="privacidade.html">Política de Privacidade</a> · <a href="excluir-conta.html">Exclusão de conta</a></footer>
 </main>
+<aside class="nr-safari-direction" id="nrSafariDirection" hidden aria-label="Orientação para compartilhar pelo Safari">
+  <span class="nr-safari-direction-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span>
+  <div><strong>Toque em Compartilhar ou ⋯</strong><small>Na barra do Safari. Se estiver no topo, procure por lá.</small></div>
+  <span class="nr-safari-direction-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-6-6 6 6 6-6"/></svg></span>
+</aside>
 <script>
 (()=>{
 function appleDevice(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||((n.platform==='MacIntel'||/Macintosh/i.test(n.userAgent||''))&&(n.maxTouchPoints||0)>1);}
@@ -190,6 +209,27 @@ if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
   document.getElementById('nrInstalledDone').addEventListener('click',()=>{
     steps.forEach(s=>s.open=false);home.classList.add('is-ready');home.focus({preventScroll:true});scrollTo(home);
   });
+})();
+</script>
+<script id="nrSafariDirectionGuide">
+(()=>{
+ const first=document.getElementById('nrInstallStep1'),hint=document.getElementById('nrSafariDirection');
+ const ua=navigator.userAgent||"";
+ const ios=/iPhone|iPad|iPod/i.test(ua)||((navigator.platform==='MacIntel'||/Macintosh/i.test(ua))&&(navigator.maxTouchPoints||0)>1);
+ const safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV|WhatsApp|GSA/i.test(ua);
+ const preview=new URLSearchParams(location.search).get('demonstracao')==='1';
+ if(!(ios&&safari)&&!preview)return;
+ const inApp=navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches;
+ if(inApp)return;
+ let onscreen=true;
+ const sync=()=>{
+   const visible=first.open&&onscreen;
+   hint.hidden=!visible;
+   document.body.classList.toggle('nr-safari-direction-visible',visible);
+ };
+ first.addEventListener('toggle',sync);
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{onscreen=entries[0].isIntersecting;sync();},{threshold:0});observer.observe(first);}
+ sync();
 })();
 </script>
 </body>
