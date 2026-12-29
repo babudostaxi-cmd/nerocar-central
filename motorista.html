@@ -510,6 +510,9 @@ body.nr-cadastro-aberto{overflow:hidden}
 #nrRepTela #nrRepLocalHint{margin:8px 0 3px;color:#a9a39b;font-size:12px;line-height:1.4}
 #nrRepTela #nrRepLocalHint[data-state="valid"]{background:#142c1b;border:1px solid #337341;color:#b6f3bd;padding:9px 10px;border-radius:9px}
 #nrRepTela #nrRepLocalHint[data-state="invalid"]{color:#ffb6a9}
+#nrRepTela #nrRepSelecionarMapa{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:47px;margin:10px 0 4px;padding:11px 13px;border-radius:12px;background:#2a2415;border:1px solid #937328;color:#ffda70;font-size:14px;font-weight:800;text-align:left;box-shadow:none}
+#nrRepTela #nrRepSelecionarMapa span{font-size:23px;line-height:1}
+#nrRepTela #nrRepSelecionarMapa:disabled{opacity:.5}
 #nrRepTela #nrRepValor{font-size:25px;font-weight:900;color:#ffd344;letter-spacing:-.7px}
 #nrRepTela #nrRepAbrir,#nrRepReceber #nrRepAceitar,#corrida #aceitarRide{display:block;min-height:56px;border-radius:16px;background:linear-gradient(180deg,#ffe16b 0%,#ffc525 58%,#dba214 100%)!important;color:#151005!important;border:1px solid #ffe08b!important;box-shadow:0 7px 19px #d9a10f28;font-size:17px;font-weight:850;text-transform:none;margin:12px 0;width:100%}
 #nrRepTela #nrRepFechar,#nrRepReceber #nrRepCancelarRecebido,#nrRepReceber #nrRepRecusar,#corrida #recusarRide,#corrida #cancelarRide{background:#29191a!important;color:#feb9b6!important;border:1px solid #694044!important;box-shadow:none;text-transform:none;border-radius:13px;font-size:14px;min-height:46px}
@@ -840,6 +843,7 @@ body.nr-cadastro-aberto{overflow:hidden}
         <label for="nrRepRua">Rua</label><input id="nrRepRua" list="nrRepRuas" maxlength="200" required autocomplete="off" placeholder="Digite a rua"><datalist id="nrRepRuas"></datalist>
         </div>
       <label for="nrRepLocal">📍 Localização do embarque</label><div class="nr-rep-paste"><input id="nrRepLocal" type="text" maxlength="2200" autocomplete="off" placeholder="Cole a localização do WhatsApp ou Maps"><button type="button" id="nrRepColar">Colar</button></div><p id="nrRepLocalHint" class="small" role="status">Aceita links curtos e localização compartilhada.</p>
+      <button type="button" id="nrRepSelecionarMapa" aria-haspopup="dialog" aria-controls="nrDriverMapStage">📍 Selecionar no mapa <span aria-hidden="true">›</span></button>
       <label for="nrRepRef">✎ Endereço por escrito</label><input id="nrRepRef" maxlength="500" placeholder="Rua, número, setor ou referência (opcional)">
       <label for="nrRepValor">R$ · Valor da corrida</label><input id="nrRepValor" type="text" inputmode="decimal" required placeholder="Ex.: 35,00" maxlength="13">
 
@@ -3431,8 +3435,27 @@ function modo(){const manual=tipo.value==='manual';el('nrRepManual').classList.t
 tipo.addEventListener('change',modo);modo();
 function nrRepTextoLocal(raw){const x=String(raw||'').trim();if(!x)return '';const place=nrRepPlace(x);if(nrRepURL(x)?.protocol==='geo:'&&place)return place;return !/(?:https?:|geo:|www\.|[a-z0-9-]+\.(?:com|gl|br|net|org)\b)/i.test(x)&&/[\p{L}]/u.test(x)&&x.length<=500?x:'';}
 function nrRepHint(){const v=el('nrRepLocal').value.trim(),hint=el('nrRepLocalHint'),valid=nrRepLocalizacao(v),written=nrRepTextoLocal(v);hint.dataset.state=!v?'':valid||written?'valid':'invalid';hint.textContent=!v?'Aceita links curtos e localização compartilhada.':nrRepCoordenadas(v)?'✓ Localização recebida. Maps e Waze disponíveis.':valid&&nrRepLinkCurto(valid)?'✓ Link recebido. O trajeto será preparado ao enviar.':valid?'✓ Link de localização recebido.':written?'✓ Endereço por escrito identificado.':'Cole o link de localização do WhatsApp, Maps ou Waze.';}
-form.addEventListener('reset',()=>setTimeout(nrRepHint,0));el('nrRepLocal').addEventListener('input',nrRepHint);
-el('nrRepColar').onclick=async()=>{if(busy||pending)return;try{const value=await navigator.clipboard.readText();if(value){el('nrRepLocal').value=value;nrRepHint();}else el('nrRepLocal').focus();}catch(_){el('nrRepLocal').focus();el('nrRepLocalHint').textContent='Pressione o campo e escolha Colar.';}};
+let nrRepMapAddress='',nrRepMapDraft=0;
+function nrRepMapClearAddress(){const ref=el('nrRepRef');if(nrRepMapAddress&&ref.value===nrRepMapAddress)ref.value='';nrRepMapAddress='';}
+form.addEventListener('reset',()=>{nrRepMapAddress='';nrRepMapDraft++;setTimeout(nrRepHint,0);});el('nrRepLocal').addEventListener('input',()=>{nrRepMapClearAddress();nrRepHint();});
+el('nrRepSelecionarMapa').onclick=async()=>{
+ if(busy||pending||cancelBusy||activeSent.length||!owner||!el('nrRepasseArea').open)return;
+ if(typeof window.nrDriverSelecionarMapa!=='function'){el('nrRepLocalHint').textContent='Mapa indisponível. Você ainda pode colar a localização.';return;}
+ const user=owner,ticket=++nrRepMapDraft;
+ const coords=nrRepCoordenadas(el('nrRepLocal').value);
+ try{
+  const point=await window.nrDriverSelecionarMapa(coords?coords.split(',').map(Number):null);
+  if(!point||ticket!==nrRepMapDraft||owner!==user||busy||pending||activeSent.length||!el('nrRepasseArea').open||el('conta').classList.contains('hidden'))return;
+  const local=nrRepCoordPair(point.lat+','+point.lng);
+  if(!local)throw Error('Localização inválida.');
+  const ref=el('nrRepRef');
+  const manual=tipo.value==='manual'?[rua.value.trim(),setor.value.trim()].filter(Boolean).join(', '):'';
+  if(!ref.value.trim()||ref.value===nrRepMapAddress){nrRepMapAddress=manual||String(point.address||'').slice(0,500);ref.value=nrRepMapAddress;}
+  tipo.value='whatsapp';modo();el('nrRepLocal').value=local;nrRepHint();el('nrRepLocalHint').textContent='✓ Local selecionado no mapa. Maps e Waze disponíveis.';
+  el('nrRepSelecionarMapa').focus({preventScroll:true});
+ }catch(e){if(owner===user&&ticket===nrRepMapDraft){el('nrRepLocalHint').textContent='Não foi possível selecionar no mapa. Tente novamente ou cole uma localização.';}}
+};
+el('nrRepColar').onclick=async()=>{if(busy||pending)return;try{const value=await navigator.clipboard.readText();if(value){nrRepMapClearAddress();el('nrRepLocal').value=value;nrRepHint();}else el('nrRepLocal').focus();}catch(_){el('nrRepLocal').focus();el('nrRepLocalHint').textContent='Pressione o campo e escolha Colar.';}};
 async function nrRepExpand(local){if(!nrRepLinkCurto(local))return local;try{const response=await Promise.race([db.functions.invoke('resolver-localizacao-repasse',{body:{url:local}}),new Promise(resolve=>setTimeout(()=>resolve(null),6500))]);const expanded=response?.data?.link;if(typeof expanded==='string'){const valid=nrRepLocalizacao(expanded);if(valid&&(nrRepCoordenadas(valid)||nrRepPlace(valid)))return valid;}}catch(_){}return local;}
 el('nrRepAbrir').onclick=()=>{if(busy||cancelBusy||activeSent.length)return;if(!draftOpen&&!pending){draftOpen=true;controls();return;}if(enabled)form.requestSubmit();};
 
@@ -3584,7 +3607,7 @@ el('nrRepCancelarRecebido').onclick=()=>{if(incoming?.status==='accepted')cancel
 window.nrReceberRepasseCompartilhado=(raw,replace=false)=>{
  if(typeof raw!=='string'||raw.length>2200||(!nrRepLocalizacao(raw)&&!nrRepTextoLocal(raw)))return 'invalid';
  const area=el('nrRepasseArea');
- if(!owner||motoristaCompartilha?.user_id!==owner||sentEventOwner!==owner||polling||busy||cancelBusy||actionBusy||pending||activeSent.length||incoming||el('conta').classList.contains('hidden')||area.classList.contains('hidden')||document.body.classList.contains('modo-corrida')||document.querySelector('dialog[open]'))return 'wait';
+ if(!owner||motoristaCompartilha?.user_id!==owner||sentEventOwner!==owner||polling||busy||cancelBusy||actionBusy||pending||activeSent.length||incoming||document.body.classList.contains('nr-rep-map-picking')||el('conta').classList.contains('hidden')||area.classList.contains('hidden')||document.body.classList.contains('modo-corrida')||document.querySelector('dialog[open]'))return 'wait';
  const input=el('nrRepLocal');
  const editing=!!(input.value.trim()||el('nrRepRef').value.trim()||el('nrRepValor').value.trim()||tipo.value==='manual'&&(setor.value.trim()||rua.value.trim()));
  if(editing&&input.value.trim()!==raw&&!replace)return 'draft';
@@ -3592,7 +3615,7 @@ window.nrReceberRepasseCompartilhado=(raw,replace=false)=>{
  area.open=true;draftOpen=true;
  // Never change the fare, written address or other entered fields.
  tipo.value='whatsapp';modo();
- input.value=raw;nrRepHint();controls();
+ if(input.value.trim()!==raw)nrRepMapClearAddress();input.value=raw;nrRepHint();controls();
  input.scrollIntoView({block:'nearest'});
  return 'ok';
 };
@@ -4387,6 +4410,23 @@ body.nr-driver-home #conta.nr-driver-home-ready.nr-mov-available>.driver-shell.c
 #conta #nrDriverDrawer #nrPushOficialEstado{font-size:11px;line-height:1.5;margin:16px 3px 0!important}
 @media(max-width:360px){#conta.nr-driver-home-ready .nr-home-queue{padding:15px 14px 12px!important}#conta.nr-driver-home-ready #btnEntrarFila.nr-power,#conta.nr-driver-home-ready #btnSairFila.nr-power{height:56px!important;min-height:56px!important}#nrDriverMapStage .nr-drive-mapbar{left:10px;right:10px}#nrDriverMapStage .nr-drive-mapnote{left:10px}}
 @media(prefers-reduced-motion:reduce){#nrDriverDrawer[open],#nrDriverMapStage .nr-drive-mapfallback span{animation:none!important}#conta.nr-driver-home-ready .nr-power{transition:none}}
+/* Seleção de embarque: reutiliza a mesma instância do mapa da central. */
+#nrRepMapHeader[hidden],#nrRepMapCard[hidden]{display:none!important}
+body.nr-rep-map-picking #conta.nr-driver-home-ready #nrDriverMapStage{position:fixed!important;inset:0!important;height:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;width:100%!important;z-index:10000!important;border-radius:0;overflow:hidden;background:#20292d}
+body.nr-rep-map-picking #nrRepTela{visibility:hidden!important;pointer-events:none!important}
+body.nr-rep-map-picking #nrDriverMapStage .nr-drive-mapbar,body.nr-rep-map-picking #nrDriverMapStage .nr-drive-mapnote{display:none!important}
+body.nr-rep-map-picking #nrDriverHomeMap{inset:0 0 174px;cursor:crosshair}
+body.nr-rep-map-picking #nrDriverMapStage .nr-drive-map-wash{height:100px}
+body.nr-rep-map-picking #conta #nrDriverMapLocate{bottom:187px}
+#nrRepMapHeader{position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:12px;right:12px;z-index:3;display:flex;align-items:center;gap:12px;pointer-events:none}
+#nrRepMapHeader>button{pointer-events:auto;flex:0 0 46px;width:46px!important;height:46px;min-height:46px;margin:0!important;padding:0!important;border-radius:14px;border:1px solid #485156;background:#171d22f5;color:#ffda37;font-size:23px;font-weight:800;box-shadow:0 6px 18px #0006}
+#nrRepMapHeader>strong{display:block;max-width:calc(100% - 58px);padding:12px 15px;color:#fff;background:#171d22ee;border:1px solid #485156;border-radius:14px;font-size:16px;box-shadow:0 6px 18px #0005}
+#nrRepMapCard{position:absolute;z-index:3;bottom:0;left:0;right:0;min-height:174px;box-sizing:border-box;padding:17px 18px max(15px,env(safe-area-inset-bottom,0px));background:linear-gradient(145deg,#1e252a,#151a1e);border:1px solid #3b4549;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px #0007;display:flex;flex-direction:column;justify-content:center;gap:9px}
+#nrRepMapCard strong{font-size:18px;color:#fff;font-weight:850}
+#nrRepMapStatus{margin:0;color:#c7cbd0;font-size:13px;line-height:1.4;min-height:18px;overflow-wrap:anywhere}
+#nrRepMapConfirm{width:100%;min-height:49px;margin:2px 0 0!important;padding:11px;border-radius:13px;background:#ffd000;color:#141413;border:1px solid #ffd94f;font-weight:850;font-size:15px}
+#nrRepMapConfirm:disabled{opacity:.42;cursor:default}
+@media(max-height:420px){body.nr-rep-map-picking #nrDriverHomeMap{inset:0 0 126px}body.nr-rep-map-picking #conta #nrDriverMapLocate{bottom:136px}#nrRepMapCard{min-height:126px;padding:9px 13px;gap:4px}#nrRepMapCard strong{font-size:15px}#nrRepMapConfirm{min-height:38px}}
 </style>
 <script id="nr-driver-home-v3-js">
 (()=>{
@@ -4397,6 +4437,10 @@ const stage=document.createElement('section');stage.id='nrDriverMapStage';stage.
 stage.innerHTML='<div id="nrDriverHomeMap" aria-label="Mapa da região"></div><div class="nr-drive-map-wash" aria-hidden="true"></div><div class="nr-drive-mapfallback" aria-hidden="true"><span></span><strong id="nrDriverMapFallbackText">Carregando mapa</strong></div><div class="nr-drive-mapbar"><button type="button" id="nrDriverMenuOpen" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrDriverDrawer">☰</button><div class="nr-drive-brand"><span class="nr-drive-mark" aria-hidden="true">N</span><span><strong>NERO<b>CAR</b></strong><small>Motorista</small></span></div></div><div class="nr-drive-mapnote" id="nrDriverMapNote" role="status">Carregando mapa…</div><button type="button" id="nrDriverMapLocate" aria-label="Centralizar na minha localização">◎</button>';
 const drawer=document.createElement('dialog');drawer.id='nrDriverDrawer';drawer.setAttribute('aria-label','Menu do motorista');drawer.innerHTML='<div class="nr-drive-drawerhead"><span class="nr-drive-mark" aria-hidden="true">N</span><strong>Minha Nerocar</strong><button type="button" id="nrDriverMenuClose" aria-label="Fechar menu">×</button></div>';
 shell.prepend(stage);shell.append(drawer);
+const pickHeader=document.createElement('div');pickHeader.id='nrRepMapHeader';pickHeader.hidden=true;pickHeader.innerHTML='<button type="button" id="nrRepMapCancel" aria-label="Cancelar seleção">‹</button><strong>Local de embarque</strong>';
+const pickCard=document.createElement('div');pickCard.id='nrRepMapCard';pickCard.hidden=true;pickCard.innerHTML='<strong>Marque o endereço do cliente</strong><p id="nrRepMapStatus" role="status" aria-live="polite">Toque no mapa para marcar o local.</p><button type="button" id="nrRepMapConfirm" disabled>Confirmar local</button>';
+stage.append(pickHeader,pickCard);
+const pickCancel=$('nrRepMapCancel'),pickStatus=$('nrRepMapStatus'),pickConfirm=$('nrRepMapConfirm');
 
 const menu=$('nrDriverMenuOpen'),locate=$('nrDriverMapLocate'),mapNote=$('nrDriverMapNote'),fallback=$('nrDriverMapFallbackText');
 menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>';
@@ -4445,6 +4489,59 @@ drawer.addEventListener('click',e=>{if(e.target===drawer){const rect=drawer.getB
 for(const button of [...services.querySelectorAll('button'),$('nrBloqueiosAbrir'),$('nrHistoricoAbrir'),profileTop.querySelector('button')].filter(Boolean))button.addEventListener('click',()=>closeMenu(false),true);
 $('nrRepVoltar')?.addEventListener('click',()=>{if(active())menu.focus({preventScroll:true});});
 let map=null,mapJob=null,marker=null,gpsBusy=false,mapState='loading',gpsState='idle',lastFix=null,account=null,epoch=0,wasActive=false;
+let pickCtx=null;
+const pickAllowed=()=>active()&&!!account&&rep.open&&!rep.classList.contains('hidden')&&!incoming()&&!$('nrRepForm').classList.contains('hidden')&&!$('nrRepSelecionarMapa').disabled&&!document.body.classList.contains('nr-startup-loading');
+function pickValid(lat,lng){return Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180;}
+function pickInert(ctx){
+ for(let node=stage;node&&node!==document.body;node=node.parentElement)for(const sib of node.parentElement.children){if(sib===node||sib.inert||['STYLE','SCRIPT','LINK'].includes(sib.tagName)||sib.id==='nrRepChegadaAviso'||sib.id==='toastContainer')continue;sib.inert=true;ctx.inert.push(sib);}
+}
+function pickClose(value=null){
+ const ctx=pickCtx;if(!ctx)return;
+ pickCtx=null;ctx.listener?.remove();ctx.marker?.setMap(null);
+ pickHeader.hidden=pickCard.hidden=true;pickConfirm.disabled=true;pickConfirm.textContent='Confirmar local';
+ stage.removeAttribute('role');stage.removeAttribute('aria-modal');stage.setAttribute('aria-label','Mapa da região do motorista');
+ document.body.classList.remove('nr-rep-map-picking');
+ for(const sib of ctx.inert)sib.inert=false;
+ if(map){requestAnimationFrame(()=>{if(pickCtx)return;google.maps.event.trigger(map,'resize');if(ctx.account===account&&ctx.center){map.setCenter(ctx.center);map.setZoom(ctx.zoom);}});}
+ if(value===null&&pickAllowed())$('nrRepSelecionarMapa').focus({preventScroll:true});
+ ctx.resolve(value);
+}
+function pickPoint(ctx,lat,lng){
+ if(pickCtx!==ctx||ctx.confirming||!pickValid(lat,lng))return;
+ ctx.point={lat,lng};if(!ctx.marker)ctx.marker=new google.maps.Marker({map,position:ctx.point,title:'Embarque do cliente',zIndex:50});else ctx.marker.setPosition(ctx.point);
+ pickStatus.textContent='Local marcado. Confirme ou toque em outro ponto.';pickConfirm.disabled=false;
+}
+window.nrDriverSelecionarMapa=initial=>{
+ if(!pickAllowed()||pickCtx||drawer.open)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const ctx={account,resolve,inert:[],point:null,marker:null,listener:null,confirming:false,center:map?.getCenter(),zoom:map?.getZoom()};pickCtx=ctx;
+  pickHeader.hidden=pickCard.hidden=false;pickStatus.textContent='Carregando mapa…';pickConfirm.disabled=true;pickConfirm.textContent='Confirmar local';
+  stage.setAttribute('role','dialog');stage.setAttribute('aria-modal','true');stage.setAttribute('aria-label','Selecionar endereço de embarque');
+  document.body.classList.add('nr-rep-map-picking');pickInert(ctx);pickCancel.focus({preventScroll:true});
+  initMap().then(m=>{
+   if(pickCtx!==ctx)return;if(!pickAllowed()){pickClose();return;}
+   if(!ctx.center){ctx.center=m.getCenter();ctx.zoom=m.getZoom();}
+   mapState='ready';note();google.maps.event.trigger(m,'resize');
+   pickStatus.textContent='Toque no mapa para marcar o local.';
+   ctx.listener=m.addListener('click',e=>{if(e.latLng)pickPoint(ctx,e.latLng.lat(),e.latLng.lng());});
+   if(initial&&pickValid(initial[0],initial[1])){m.setCenter({lat:initial[0],lng:initial[1]});m.setZoom(17);pickPoint(ctx,initial[0],initial[1]);}
+   else if(lastFix){m.setCenter({lat:lastFix.lat,lng:lastFix.lng});m.setZoom(16);}
+  }).catch(()=>{if(pickCtx===ctx){mapState='error';note();pickStatus.textContent='Mapa indisponível. Volte e cole a localização ou informe o endereço.';}});
+ });
+};
+pickCancel.onclick=()=>pickClose();
+pickConfirm.onclick=async()=>{
+ const ctx=pickCtx;if(!ctx?.point||ctx.confirming||!pickAllowed())return;
+ ctx.confirming=true;pickConfirm.disabled=true;pickConfirm.textContent='Confirmando…';pickStatus.textContent='Identificando endereço…';
+ const point=ctx.point;let address='';
+ try{const result=await Promise.race([(async()=>{const {Geocoder}=await google.maps.importLibrary('geocoding');const r=await new Geocoder().geocode({location:point});return r.results?.[0]?.formatted_address||'';})(),new Promise(r=>setTimeout(()=>r(''),3500))]);address=String(result||'');}catch(_){}
+ if(pickCtx!==ctx)return;
+ if(!pickAllowed()||ctx.account!==account){pickClose();return;}
+ pickClose({...point,address});
+};
+rep.addEventListener('toggle',()=>{if(pickCtx&&!pickAllowed())pickClose();});
+const pickObserver=new MutationObserver(()=>{if(pickCtx&&!pickAllowed())pickClose();});pickObserver.observe($('nrRepForm'),{attributes:true,attributeFilter:['class']});pickObserver.observe($('nrRepSelecionarMapa'),{attributes:true,attributeFilter:['disabled']});pickObserver.observe(rep,{attributes:true,attributeFilter:['class']});
+document.addEventListener('keydown',e=>{if(pickCtx&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();pickClose();}},true);
 const styles=[{elementType:'geometry',stylers:[{color:'#252d31'}]},{elementType:'labels.text.fill',stylers:[{color:'#aebbc0'}]},{elementType:'labels.text.stroke',stylers:[{color:'#242d31'}]},{featureType:'road',elementType:'geometry',stylers:[{color:'#465156'}]},{featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#303b40'}]},{featureType:'road.arterial',elementType:'geometry',stylers:[{color:'#63635a'}]},{featureType:'road.highway',elementType:'geometry',stylers:[{color:'#afa06a'}]},{featureType:'road.highway',elementType:'labels.text.fill',stylers:[{color:'#f4e4b9'}]},{featureType:'water',elementType:'geometry',stylers:[{color:'#192f3a'}]},{featureType:'poi.park',elementType:'geometry',stylers:[{color:'#2b3b32'}]},{featureType:'poi.business',stylers:[{visibility:'off'}]},{featureType:'transit',stylers:[{visibility:'off'}]}];
 function note(){stage.dataset.map=mapState;fallback.textContent=mapState==='error'?'Mapa indisponível':'Carregando mapa';let parts=[];if(mapState==='loading')parts.push('Carregando mapa…');else if(mapState==='error')parts.push('Mapa indisponível');if(gpsState==='loading')parts.push('Localizando você…');if(gpsState==='ready')parts.push(lastFix?.accuracy>80?'GPS aproximado':'Sua localização');if(gpsState==='error')parts.push('GPS indisponível · toque no alvo');if(!parts.length)parts.push('Nerópolis · região');mapNote.textContent=parts.join(' · ');}
 const prevAuth=window.gm_authFailure;
@@ -4466,21 +4563,21 @@ function gps(){
  if(!navigator.geolocation)return Promise.reject(Error('GPS indisponível'));
  return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>{const {latitude:lat,longitude:lng,accuracy}=p.coords;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return reject(Error('GPS inválido'));resolve({lat,lng,accuracy,time:Date.now()});},reject,{enableHighAccuracy:true,maximumAge:10000,timeout:12000}));
 }
-async function locateNow(){
+async function locateNow(centerPick=false){
  if(!active()||document.hidden||gpsBusy||!account)return;
  gpsBusy=true;locate.disabled=true;gpsState='loading';mapState=nrGoogleAuthFailed?'error':map?'ready':'loading';note();
  const ticket=epoch;const valid=()=>account&&ticket===epoch&&active();
- const mapTask=initMap().then(()=>{if(valid()){mapState='ready';note();placeFix();}}).catch(()=>{if(valid()){mapState='error';note();}});
- const gpsTask=gps().then(p=>{if(valid()){lastFix=p;gpsState='ready';note();placeFix();}}).catch(()=>{if(valid()){gpsState='error';note();}});
+ const mapTask=initMap().then(()=>{if(valid()){mapState='ready';note();placeFix(!pickCtx||centerPick===true);}}).catch(()=>{if(valid()){mapState='error';note();}});
+ const gpsTask=gps().then(p=>{if(valid()){lastFix=p;gpsState='ready';note();placeFix(!pickCtx||centerPick===true);}}).catch(()=>{if(valid()){gpsState='error';note();}});
  try{await Promise.allSettled([mapTask,gpsTask]);}finally{gpsBusy=false;locate.disabled=false;if(ticket!==epoch&&active())sync();}
 }
-locate.addEventListener('click',locateNow);
+locate.addEventListener('click',()=>locateNow(true));
 function sync(){
  const logged=!conta.classList.contains('hidden');document.body.classList.toggle('nr-driver-home',logged);
  const uid=logged?(motoristaCompartilha?.user_id||null):null;
  const changed=uid!==account;
- if(changed){account=uid;epoch++;lastFix=null;gpsState='idle';if(marker){marker.setMap(null);marker=null;}if(map){map.setCenter({lat:-16.406,lng:-49.222});map.setZoom(14);}}
- const home=active();if(!home&&wasActive){epoch++;if(gpsState==='loading')gpsState='idle';}wasActive=home;
+ if(changed){if(pickCtx)pickClose();account=uid;epoch++;lastFix=null;gpsState='idle';if(marker){marker.setMap(null);marker=null;}if(map){map.setCenter({lat:-16.406,lng:-49.222});map.setZoom(14);}}
+ const home=active();if(pickCtx&&!pickAllowed())pickClose();if(!home&&wasActive){epoch++;if(gpsState==='loading')gpsState='idle';}wasActive=home;
  syncMovement();
  if(!home||incoming()){closeMenu(false);return;}
  if(map&&!nrGoogleAuthFailed)mapState='ready';
