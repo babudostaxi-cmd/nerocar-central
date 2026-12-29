@@ -4211,7 +4211,7 @@ body.nr-driver-home{padding:0!important;background:#101317}
 body.nr-driver-home:not(.modo-corrida) .container{max-width:760px!important;width:100%;margin:0 auto!important}
 body.nr-driver-home:not(.modo-corrida) .container>header{display:none!important}
 body.nr-driver-home #conta>.driver-shell.card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#101317!important;overflow:visible}
-#conta.nr-driver-home-ready #nrDriverMapStage{display:block;position:relative;isolation:isolate;overflow:hidden;min-height:280px;height:clamp(280px,calc(100vh - 278px),600px);height:clamp(280px,calc(100dvh - 278px),600px);background:#20292d}
+#conta.nr-driver-home-ready #nrDriverMapStage{display:block;position:relative;isolation:isolate;overflow:hidden;min-height:200px;height:clamp(200px,calc(100vh - 335px),600px);height:clamp(200px,calc(100dvh - 335px),600px);background:#20292d}
 #nrDriverHomeMap{position:absolute;inset:0 0 22px;background:#20292d;z-index:0}
 #nrDriverMapStage .nr-drive-map-wash{position:absolute;inset:0 0 auto;height:150px;z-index:1;pointer-events:none;background:linear-gradient(180deg,#101317d9,transparent)}
 #nrDriverMapStage .nr-drive-mapbar{position:absolute;left:14px;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:2}
@@ -4261,8 +4261,12 @@ body.nr-driver-home #conta>.driver-shell.card{padding:0!important;margin:0!impor
 #conta.nr-driver-home-ready .nr-power-area:empty,#conta.nr-driver-home-ready .nr-power-area.nr-no-power{display:none}
 #conta.nr-driver-home-ready #mensagemFila{margin:8px 0 0;color:#c7d1d4;font-size:12px;line-height:1.35}
 #conta.nr-driver-home-ready #mensagemFila:empty{display:none}
-#conta.nr-driver-home-ready #nrMovimento{margin:0 0 0!important;border:0;border-top:1px solid #30383d;border-radius:0;background:#151a1e;box-shadow:none}
-#conta.nr-driver-home-ready #nrMovimento>summary{padding:13px 19px!important;font-size:15px!important;color:#f2f5f5;background:transparent}
+/* Movimento em destaque na borda inferior do mapa, acima da disponibilidade. */
+#conta.nr-driver-home-ready #nrMovimento{position:relative;z-index:3;margin:-22px 0 0!important;border:1px solid #3b4549;border-bottom:0;border-radius:24px 24px 0 0;background:#151a1e;box-shadow:0 -8px 24px #0003}
+#conta.nr-driver-home-ready #nrMovimento>summary{min-height:48px;padding:12px 19px!important;font-size:15px!important;color:#f2f5f5;background:transparent}
+#conta.nr-driver-home-ready #nrMovimento[open]>summary{min-height:36px;padding:0 7px 9px!important}
+#conta.nr-driver-home-ready #nrMovimento:not([hidden])+.nr-home-queue{margin:0!important;border-radius:0;border-top:1px solid #30383d;box-shadow:none}
+@media(max-height:650px){#conta.nr-driver-home-ready .nr-home-queue{padding-top:12px!important;padding-bottom:10px!important}#conta .nr-drive-queue-head{margin-bottom:8px}#conta.nr-driver-home-ready .nr-online-row{gap:9px}#conta.nr-driver-home-ready .nr-state-area #posicaoFila{padding:8px 11px!important;margin-top:5px!important}#conta.nr-driver-home-ready #nrMovimento>summary{min-height:44px;padding-top:10px!important;padding-bottom:10px!important}}
 #conta.nr-driver-home-ready #nrAvisoAdm{margin:10px 14px!important}
 #conta.nr-driver-home-ready #areaCompartilhaMotorista[open]{margin:12px 13px!important}
 #nrDriverDrawer:not([open]){display:none!important}
@@ -4298,6 +4302,8 @@ const stage=document.createElement('section');stage.id='nrDriverMapStage';stage.
 stage.innerHTML='<div id="nrDriverHomeMap" aria-label="Mapa da região"></div><div class="nr-drive-map-wash" aria-hidden="true"></div><div class="nr-drive-mapfallback" aria-hidden="true"><span></span><strong id="nrDriverMapFallbackText">Carregando mapa</strong></div><div class="nr-drive-mapbar"><button type="button" id="nrDriverMenuOpen" aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nrDriverDrawer">☰</button><div class="nr-drive-brand"><span class="nr-drive-mark" aria-hidden="true">N</span><span><strong>NERO<b>CAR</b></strong><small>Motorista</small></span></div></div><div class="nr-drive-mapnote" id="nrDriverMapNote" role="status">Carregando mapa…</div><button type="button" id="nrDriverMapLocate" aria-label="Centralizar na minha localização">◎</button>';
 const drawer=document.createElement('dialog');drawer.id='nrDriverDrawer';drawer.setAttribute('aria-label','Menu do motorista');drawer.innerHTML='<div class="nr-drive-drawerhead"><span class="nr-drive-mark" aria-hidden="true">N</span><strong>Minha Nerocar</strong><button type="button" id="nrDriverMenuClose" aria-label="Fechar menu">×</button></div>';
 shell.prepend(stage);shell.append(drawer);
+ // Reposiciona o mesmo painel para preservar eventos, histórico e permissões.
+ if(movement)queue.before(movement);
 const menu=$('nrDriverMenuOpen'),locate=$('nrDriverMapLocate'),mapNote=$('nrDriverMapNote'),fallback=$('nrDriverMapFallbackText');
 menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>';
 locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>';
