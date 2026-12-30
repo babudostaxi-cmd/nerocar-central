@@ -24,6 +24,8 @@
   if(typeof module==='object'&&module.exports){module.exports={levels,tier,level,nextCelebration};return;}
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const month=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return '';return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(v+'T12:00:00Z'));};
+  // Rótulo curto para o painel, sem alterar as datas completas do perfil e histórico.
+  const monthCompact=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return '';const parts=new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'}).formatToParts(new Date(v+'T12:00:00Z'));const m=parts.find(p=>p.type==='month')?.value?.replace('.',''),y=parts.find(p=>p.type==='year')?.value;return m&&y?m+'/'+y:'';};
   function chest(id){
     const n=el('span','nr-bau-chest nr-bau-'+level(id).id);
     n.setAttribute('aria-hidden','true');
@@ -40,11 +42,13 @@
   // Destaca as categorias de colaboração sem confundir com a posição no Top 10.
   function featured(){
     const section=el('section','nr-bau-featured');
-    section.append(el('h3','','Categorias em destaque'));
+    const head=el('div','nr-bau-featured-head');head.append(el('h3','','Categorias em destaque'),el('small','nr-bau-featured-unit','repasses/mês'));
+    section.append(head);
     const grid=el('div','nr-bau-featured-grid');
     ['ouro','prata','bronze'].forEach(id=>{
       const l=level(id),item=el('div','nr-bau-feature-card nr-bau-feature-'+id);
-      item.append(chest(id),el('strong','nr-bau-feature-name',l.name.replace('Nerocar ','')),el('span','nr-bau-feature-goal',l.min+'+'),el('small','nr-bau-feature-unit','repasses/mês'));
+      const copy=el('span','nr-bau-feature-copy');copy.append(el('strong','nr-bau-feature-name',l.name.replace('Nerocar ','')),el('span','nr-bau-feature-goal',l.min+'+'));
+      item.append(chest(id),copy);
       grid.append(item);
     });
     section.append(grid);return section;
@@ -188,12 +192,19 @@
       const count=Math.max(0,Number(data.current_count)||0),cur=tier(count),next=levels[levels.indexOf(cur)+1];
       profileBadge.replaceChildren(badge(data.profile_level,data.king),el('small','nr-bau-date','Baú de '+month(data.profile_month)));profileBadge.hidden=false;
       status.textContent=count.toLocaleString('pt-BR')+' rep.';
-      const headline=el('div','nr-bau-current');headline.append(badge(data.profile_level,data.king),el('small','nr-bau-date','Baú de '+month(data.profile_month)));
-      const title=el('span','nr-bau-goal-label','Evolução em '+month(data.current_month));
-      const amount=el('strong','nr-bau-count',count.toLocaleString('pt-BR')+' repasses');
+      const headline=el('div','nr-bau-current');
+      const currentBadge=badge(data.profile_level,data.king),badgeCopy=currentBadge.querySelector('.nr-bau-copy');
+      const profileDate=el('small','nr-bau-date',monthCompact(data.profile_month)?'Baú de '+monthCompact(data.profile_month):'Baú do mês anterior');profileDate.setAttribute('aria-label','Baú de '+month(data.profile_month));badgeCopy.append(profileDate);
+      const crown=badgeCopy.querySelector('.nr-bau-crown');if(crown)crown.textContent='👑 Rei permanente';
+      const metric=el('div','nr-bau-month-metric');
+      const amount=el('strong','nr-bau-count');amount.append(el('span','nr-bau-count-value',count.toLocaleString('pt-BR')),el('span','nr-bau-count-unit',count===1?' repasse':' repasses'));
+      const title=el('span','nr-bau-goal-label',monthCompact(data.current_month)?'Mês atual · '+monthCompact(data.current_month):'Mês atual');title.setAttribute('aria-label','Repasses em '+month(data.current_month));
+      metric.append(amount,title);headline.append(currentBadge,metric);
       const bar=el('progress','nr-bau-progress');bar.max=next?next.min-cur.min:1;bar.value=next?Math.min(bar.max,count-cur.min):1;bar.setAttribute('aria-label','Progresso para o próximo baú');
-      const goal=el('p','nr-bau-goal',next?'Faltam '+(next.min-count)+' para '+next.name+'.':'Você alcançou a categoria máxima deste mês!');
-      personal.replaceChildren(headline,title,amount,el('small','nr-bau-date','Categoria em disputa: '+cur.name),bar,goal);
+      const summary=el('div','nr-bau-progress-meta');
+      const category=el('span','nr-bau-progress-category','Categoria do mês: '+cur.name.replace(/^Nerocar /,''));
+      const goal=el('p','nr-bau-goal',next?'Faltam '+(next.min-count)+' para '+next.name.replace(/^Nerocar /,'')+'.':'Categoria máxima conquistada!');
+      summary.append(category,goal);personal.replaceChildren(headline,bar,summary);
       rank.replaceChildren();
       const ranking=Array.isArray(data.ranking)?data.ranking:[];
       if(!ranking.length)rank.append(el('p','nr-bau-message','Ainda não há repasses confirmados neste mês.'));
