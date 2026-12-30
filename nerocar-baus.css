@@ -26,3 +26,37 @@
 .nr-bau-dialog-title{flex:1;min-width:0}.nr-bau-dialog-title h2{font-size:19px;line-height:1.2;font-weight:850;margin:0 0 4px;color:#f6d475}.nr-bau-dialog-title small{display:block;font-size:11px;line-height:1.3;color:#cfc6ae}
 #conta #nrBauRanking .nr-bau-close{display:grid;place-items:center;flex:0 0 40px;width:40px!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0!important;border:1px solid #62563a;background:#38352b;color:#fbe6b1;font-size:28px;line-height:1;border-radius:12px!important;box-shadow:none;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#nrBauRanking[open]{animation:none}}
+
+/* Destaque individual dos três metais — faixas de categoria, não posições do ranking. */
+.nr-bau-feature-ouro,.nr-bau-badge-ouro,.nr-bau-rank-ouro,.nr-bau-help-ouro{--tier-ink:#ffe8a3;--tier-border:#b98b35;--tier-bg:#4b3718;--tier-deep:#241d14;--tier-glow:#edbb4840}
+.nr-bau-feature-prata,.nr-bau-badge-prata,.nr-bau-rank-prata,.nr-bau-help-prata{--tier-ink:#edf3fc;--tier-border:#9daab9;--tier-bg:#36404b;--tier-deep:#1c2229;--tier-glow:#c2d3e530}
+.nr-bau-feature-bronze,.nr-bau-badge-bronze,.nr-bau-rank-bronze,.nr-bau-help-bronze{--tier-ink:#ffd0a0;--tier-border:#ad784d;--tier-bg:#4c3023;--tier-deep:#251b18;--tier-glow:#eea37135}
+.nr-bau-featured{margin:2px 0 7px;min-width:0}
+.nr-bau-panel-body .nr-bau-featured h3{font-size:14px;font-weight:800;margin:0 0 10px;color:#eadcc1}
+.nr-bau-featured-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch}
+.nr-bau-feature-card{position:relative;display:flex;align-items:center;flex-direction:column;gap:3px;padding:15px 4px 10px;border:1px solid var(--tier-border);border-radius:13px;background:radial-gradient(ellipse at 50% 28%,var(--tier-glow),transparent 62%),linear-gradient(160deg,var(--tier-bg),var(--tier-deep) 72%);min-width:0;box-shadow:0 4px 14px #0004;text-align:center;isolation:isolate}
+.nr-bau-feature-card:before{content:'';position:absolute;top:0;left:15%;right:15%;height:1px;background:var(--tier-ink);opacity:.75}
+.nr-bau-feature-card .nr-bau-chest{flex:none;width:54px;height:38px;margin:9px 0 8px;filter:drop-shadow(0 0 7px var(--tier-glow))}
+.nr-bau-feature-card .nr-bau-lid{height:18px;top:-11px;border-radius:12px 12px 3px 3px}
+.nr-bau-feature-card .nr-bau-lock{width:12px;height:14px;top:5px}
+.nr-bau-feature-card .nr-bau-lock:after{left:4px;top:4px}
+.nr-bau-feature-name{font-size:14px;line-height:1.1;color:var(--tier-ink);font-weight:850;letter-spacing:.25px;text-transform:uppercase}
+.nr-bau-feature-goal{font-size:20px;font-weight:900;line-height:1.2;letter-spacing:-.5px;color:#f7f4ef;font-variant-numeric:tabular-nums;margin-top:1px}
+.nr-bau-feature-unit{font-size:9px;color:#dedbd4;line-height:1.2;white-space:nowrap}
+.nr-bau-ouro{--metal:#cf9c2c;--light:#fff0a7;--dark:#765015;background:linear-gradient(115deg,#8e5a13 0%,#f6c951 20%,#fff1a5 34%,#d69d24 49%,#8a5511 75%,#e6b94a 98%);box-shadow:0 0 10px #e8b74750,0 3px 7px #0007,inset 0 -4px 0 #0004}
+.nr-bau-prata{--metal:#a8b6c9;--light:#f1f7ff;--dark:#5a6575;background:linear-gradient(115deg,#536172 0%,#b9c6d5 20%,#f9fcff 34%,#94a4b7 49%,#5a6776 75%,#d5e0ee 98%);box-shadow:0 0 9px #d5e3f645,0 3px 7px #0007,inset 0 -4px 0 #0004}
+.nr-bau-bronze{--metal:#b87138;--light:#ffd0a0;--dark:#63381f;background:linear-gradient(115deg,#754125 0%,#d08b4d 20%,#ffcf96 34%,#b06a35 49%,#744124 75%,#e2a36b 98%);box-shadow:0 0 9px #e3a06a40,0 3px 7px #0007,inset 0 -4px 0 #0004}
+.nr-bau-chest:is(.nr-bau-ouro,.nr-bau-prata,.nr-bau-bronze)::before{content:'';position:absolute;inset:0 4px;border-left:3px solid var(--light);border-right:3px solid var(--light);opacity:.85;box-shadow:inset 1px 0 0 var(--dark),inset -1px 0 0 var(--dark);pointer-events:none}
+.nr-bau-chest:is(.nr-bau-ouro,.nr-bau-prata,.nr-bau-bronze) .nr-bau-lid{background:linear-gradient(155deg,var(--dark),var(--light) 30%,var(--metal) 55%,var(--dark))}
+.nr-bau-prata .nr-bau-lock{background:#edf5ff}.nr-bau-bronze .nr-bau-lock{background:#ffd0a0}
+.nr-bau-badge:is(.nr-bau-badge-ouro,.nr-bau-badge-prata,.nr-bau-badge-bronze){padding:11px 9px;gap:10px;align-self:stretch;border:1px solid var(--tier-border);border-radius:11px;background:linear-gradient(125deg,var(--tier-bg),var(--tier-deep));box-shadow:0 0 12px var(--tier-glow);box-sizing:border-box}
+.nr-bau-badge:is(.nr-bau-badge-ouro,.nr-bau-badge-prata,.nr-bau-badge-bronze) .nr-bau-copy strong{color:var(--tier-ink);font-size:14px;font-weight:850}
+.nr-bau-badge:is(.nr-bau-badge-ouro,.nr-bau-badge-prata,.nr-bau-badge-bronze) .nr-bau-chest{width:43px;height:31px;flex-basis:43px}
+.nr-bau-rank-person{display:flex;flex-direction:column;min-width:0;flex:1;gap:3px}
+.nr-bau-rank-person .nr-bau-rank-name{font-weight:650;line-height:1.3}
+.nr-bau-rank-tier{color:#c3c0b8;font-size:10px;font-weight:650;line-height:1.2}
+.nr-bau-rank-row:is(.nr-bau-rank-ouro,.nr-bau-rank-prata,.nr-bau-rank-bronze){background:linear-gradient(120deg,var(--tier-bg),var(--tier-deep));border:1px solid var(--tier-border);border-radius:9px;margin:2px 0;padding:10px 5px}
+.nr-bau-rank-row:is(.nr-bau-rank-ouro,.nr-bau-rank-prata,.nr-bau-rank-bronze) :is(.nr-bau-rank-tier,.nr-bau-rank-count,.nr-bau-position){color:var(--tier-ink)}
+.nr-bau-help-body li:is(.nr-bau-help-ouro,.nr-bau-help-prata,.nr-bau-help-bronze){background:linear-gradient(125deg,var(--tier-bg),var(--tier-deep));border-radius:6px;border:1px solid var(--tier-border);padding:7px 3px;margin:3px 0;color:var(--tier-ink);font-weight:750}
+.nr-bau-help-body li:is(.nr-bau-help-ouro,.nr-bau-help-prata,.nr-bau-help-bronze) strong{color:var(--tier-ink)}
+@media(max-width:350px){.nr-bau-featured-grid{gap:5px}.nr-bau-feature-name{font-size:12px}.nr-bau-feature-card .nr-bau-chest{width:45px;height:33px}.nr-bau-feature-goal{font-size:18px}.nr-bau-feature-unit{font-size:8px}}

@@ -23,10 +23,22 @@
     return n;
   }
   function badge(id,king){
-    const n=el('span','nr-bau-badge');n.append(chest(id));
+    const n=el('span','nr-bau-badge nr-bau-badge-'+level(id).id);n.append(chest(id));
     const copy=el('span','nr-bau-copy');copy.append(el('strong','',level(id).name));
     if(king)copy.append(el('small','nr-bau-crown','👑 Rei Nerocar · título permanente'));
     n.append(copy);return n;
+  }
+  // Destaca as categorias de colaboração sem confundir com a posição no Top 10.
+  function featured(){
+    const section=el('section','nr-bau-featured');
+    section.append(el('h3','','Categorias em destaque'));
+    const grid=el('div','nr-bau-featured-grid');
+    ['ouro','prata','bronze'].forEach(id=>{
+      const l=level(id),item=el('div','nr-bau-feature-card nr-bau-feature-'+id);
+      item.append(chest(id),el('strong','nr-bau-feature-name',l.name.replace('Nerocar ','')),el('span','nr-bau-feature-goal',l.min+'+'),el('small','nr-bau-feature-unit','repasses/mês'));
+      grid.append(item);
+    });
+    section.append(grid);return section;
   }
   function help(){
     const d=el('details','nr-bau-help');d.append(el('summary','','Como funcionam os baús?'));
@@ -34,7 +46,7 @@
     body.append(el('p','','Os baús reconhecem a colaboração dos motoristas. Cada repasse enviado e concluído por outro motorista, com confirmação, vale uma corrida. Cancelamentos não contam. O reconhecimento não altera a fila, tarifas, avaliações nem descontos semanais.'));
     const table=el('ul','nr-bau-levels');
     levels.slice().reverse().forEach((l,i,a)=>{
-      const li=el('li');li.append(chest(l.id),el('span','',l.name),el('strong','',i===0?'250+':l.min+'–'+(a[i-1].min-1)));table.append(li);
+      const li=el('li','nr-bau-help-'+l.id);li.append(chest(l.id),el('span','',l.name),el('strong','',i===0?'250+':l.min+'–'+(a[i-1].min-1)));table.append(li);
     });
     body.append(table,el('p','','O baú visível no perfil é o do último mês encerrado. A cada novo mês, a contagem começa do zero e o baú pode subir, descer ou permanecer. Ao alcançar 250 repasses em um único mês, a coroa de Rei Nerocar é permanente, mesmo se o baú do próximo mês mudar. O ranking mensal mostra os 10 maiores números de repasses confirmados.'));
     d.append(body);return d;
@@ -56,7 +68,7 @@
     const personal=el('div','nr-bau-personal'),rank=el('div','nr-bau-rank'),message=el('p','nr-bau-message','Carregando conquistas…');
     message.setAttribute('role','status');
     const history=el('details','nr-bau-history');history.append(el('summary','','Histórico de conquistas'));const past=el('div');history.append(past);
-    body.append(personal,el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);conta.append(panel);
+    body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);conta.append(panel);
     function closed(){launch.setAttribute('aria-expanded','false');}
     function closeRanking(restore=true){
       if(!panel.open)return;
@@ -95,8 +107,9 @@
       const ranking=Array.isArray(data.ranking)?data.ranking:[];
       if(!ranking.length)rank.append(el('p','nr-bau-message','Ainda não há repasses confirmados neste mês.'));
       ranking.slice(0,10).forEach((r,i)=>{
-        const line=el('div','nr-bau-rank-row'+(r.me?' nr-bau-me':''));
-        line.append(el('strong','nr-bau-position',(i+1)+'º'),chest(r.level),el('span','nr-bau-rank-name',(r.name||'Motorista')+(r.me?' (você)':'')),el('strong','nr-bau-rank-count',String(r.count)));rank.append(line);
+        const line=el('div','nr-bau-rank-row nr-bau-rank-'+level(r.level).id+(r.me?' nr-bau-me':''));
+        const identity=el('span','nr-bau-rank-person');identity.append(el('span','nr-bau-rank-name',(r.name||'Motorista')+(r.me?' (você)':'')),el('small','nr-bau-rank-tier',level(r.level).name));
+        line.append(el('strong','nr-bau-position',(i+1)+'º'),chest(r.level),identity,el('strong','nr-bau-rank-count',String(r.count)));rank.append(line);
       });
       past.replaceChildren();const rows=Array.isArray(data.history)?data.history:[];
       if(!rows.length)past.append(el('p','nr-bau-message','Nenhum mês com repasses confirmados encerrado ainda.'));
