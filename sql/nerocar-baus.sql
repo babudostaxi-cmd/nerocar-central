@@ -41,7 +41,7 @@ on conflict(repasse_id) do nothing;
 
 create or replace function nerocar_baus_private.nivel(n bigint)
 returns text language sql immutable set search_path='' as $$
-select case when n>=250 then 'rei' when n>=150 then 'ouro' when n>=100 then 'prata' when n>=80 then 'bronze' when n>=50 then 'platina' when n>=10 then 'junior' else 'novato' end
+select case when n>=300 then 'rei' when n>=150 then 'ouro' when n>=100 then 'prata' when n>=80 then 'bronze' when n>=50 then 'platina' when n>=10 then 'junior' else 'novato' end
 $$;
 revoke all on function nerocar_baus_private.nivel(bigint) from public, anon, authenticated;
 
@@ -56,7 +56,7 @@ atual.mes as mes_corrente, (atual.mes-interval '1 month')::date as mes_anterior
 from atual)
 select jsonb_build_object('current_count',corrente,'current_level',nerocar_baus_private.nivel(corrente),
 'profile_level',nerocar_baus_private.nivel(anterior),'profile_month',mes_anterior,'current_month',mes_corrente,
-'king',exists(select 1 from meses where total>=250),
+'king',exists(select 1 from meses where total>=300),
 'history',coalesce((select jsonb_agg(jsonb_build_object('month',mes,'count',total,'level',nerocar_baus_private.nivel(total)) order by mes desc) from meses where mes<mes_corrente),'[]'::jsonb))
 from contagem
 $$;

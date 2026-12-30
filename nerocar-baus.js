@@ -8,7 +8,7 @@
     {id:'bronze',name:'Nerocar Bronze',min:80},
     {id:'prata',name:'Nerocar Prata',min:100},
     {id:'ouro',name:'Nerocar Ouro',min:150},
-    {id:'rei',name:'Rei Nerocar',min:250}
+    {id:'rei',name:'Rei Nerocar',min:300}
   ];
   function tier(n){return levels.reduce((a,l)=>n>=l.min?l:a,levels[0]);}
   function level(id){return levels.find(l=>l.id===id)||levels[0];}
@@ -58,9 +58,9 @@
     body.append(el('p','','Os baús reconhecem a colaboração dos motoristas. Cada repasse enviado e concluído por outro motorista, com confirmação, vale uma corrida. Cancelamentos não contam. O reconhecimento não altera a fila, tarifas, avaliações nem descontos semanais.'));
     const table=el('ul','nr-bau-levels');
     levels.slice().reverse().forEach((l,i,a)=>{
-      const li=el('li','nr-bau-help-'+l.id);li.append(chest(l.id),el('span','',l.name),el('strong','',i===0?'250+':l.min+'–'+(a[i-1].min-1)));table.append(li);
+      const li=el('li','nr-bau-help-'+l.id);li.append(chest(l.id),el('span','',l.name),el('strong','',i===0?l.min+'+':l.min+'–'+(a[i-1].min-1)));table.append(li);
     });
-    body.append(table,el('p','','O baú visível no perfil é o do último mês encerrado. A cada novo mês, a contagem começa do zero e o baú pode subir, descer ou permanecer. Ao alcançar 250 repasses em um único mês, a coroa de Rei Nerocar é permanente, mesmo se o baú do próximo mês mudar. O ranking mensal mostra os 10 maiores números de repasses confirmados.'));
+    body.append(table,el('p','','O baú visível no perfil é o do último mês encerrado. A cada novo mês, a contagem começa do zero e o baú pode subir, descer ou permanecer. Ao alcançar 300 repasses em um único mês, a coroa de Rei Nerocar é permanente, mesmo se o baú do próximo mês mudar. O ranking mensal mostra os 10 maiores números de repasses confirmados.'));
     return body;
   }
   function actionButton(text,kind){
