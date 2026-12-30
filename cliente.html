@@ -2649,6 +2649,7 @@ async function nrConfirmarSaida(){
   nrAtualizarSaida("A conexão está demorando. Você pode fechar este aviso; a tentativa de saída continuará.");
  },8000);
  try{
+  try{await window.nrWebPushLogout?.();}catch(_){}
   const {error}=await db.auth.signOut();
   if(error)throw error;
   nrConcluirSaida();
@@ -5394,6 +5395,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)set(false);
 })();
 </script>
 
+<script src="nerocar-webpush.js?v=1"></script>
+<script>window.nrWebPushInit?.({db,app:'passageiro',menuId:'nrHomeDrawer',rootId:'areaPassageiro',isReady:()=>!!usuarioAtual?.id});</script>
 </body>
 </html>
 
