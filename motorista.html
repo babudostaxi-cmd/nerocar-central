@@ -4281,8 +4281,29 @@ body.nr-mapa-corrida #painelCorrida{inset:auto 8px 8px!important;width:auto!impo
 body.nr-mapa-corrida #painelCorrida>h3{display:none}
 body.nr-mapa-corrida #contadorPrazoMotorista:not(.hidden){position:static!important;width:100%!important;box-shadow:none!important}
 #nrMapaAtalhos{display:flex;gap:6px}#nrMapaAtalhos button{flex:1;min-width:0;margin:3px 0;padding:8px;font-size:12px}
-body.nr-mapa-corrida #nrMapaDetalhes:not([open])>.info{display:none!important}
-#nrMapaDetalhes>summary{cursor:pointer;color:#ffd000;font-weight:700;padding:7px 0}
+#painelCorrida #nrMapaDetalhes[hidden],#painelCorrida #nrMapaDetalhesDialog:not([open]),#painelCorrida #nrMapaDetalhesDialog [hidden]{display:none!important}
+#painelCorrida #nrMapaDetalhes{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:43px;margin:5px 0 8px!important;padding:9px 12px!important;text-align:left;color:#ffe17b;background:linear-gradient(135deg,#29271d,#202228);border:1px solid #68572d;border-radius:12px!important;font-size:13px;font-weight:800;box-shadow:none;cursor:pointer}
+#nrMapaDetalhes .nr-mapa-detalhes-chevron{font-size:23px;line-height:1;color:#ffd000}
+#painelCorrida #nrMapaDetalhesDialog[open]{display:block!important;position:fixed;inset:0;margin:auto;width:min(94vw,440px);max-width:calc(100vw - 20px);height:max-content;max-height:86vh;max-height:min(86dvh,720px);overflow:auto;overscroll-behavior:contain;padding:0;box-sizing:border-box;background:linear-gradient(155deg,#23252a,#14161b);color:#f6f4ec;border:1px solid #8f7536;border-radius:22px;box-shadow:0 20px 60px #000b;animation:nrMapaDetalhesIn .2s ease-out}
+#nrMapaDetalhesDialog::backdrop{background:#07080bd1;backdrop-filter:blur(4px)}
+#nrMapaDetalhesDialog .nr-mapa-detalhes-head{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 14px 12px;background:#24262b;border-bottom:1px solid #52482f}
+#nrMapaDetalhesDialog .nr-mapa-detalhes-head h2{margin:0;font-size:19px;font-weight:850;line-height:1.2;letter-spacing:-.3px;color:#fff}
+#painelCorrida #nrMapaDetalhesFechar{display:grid;place-items:center;flex:0 0 39px;width:39px!important;height:39px!important;min-height:39px!important;margin:0!important;padding:0!important;border:1px solid #786333;border-radius:11px!important;background:#3b3322;color:#ffe3a0;font-size:27px;line-height:1;box-shadow:none;cursor:pointer}
+#painelCorrida #nrMapaDetalhesDialog .info{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:13px;border:0;border-radius:0;background:transparent;box-shadow:none;align-items:start}
+#painelCorrida #nrMapaDetalhesDialog .info>p{min-width:0;margin:0!important;padding:10px;background:#25282e;border:1px solid #393c44;border-radius:12px;line-height:1.4;font-size:13px;text-align:left;overflow-wrap:anywhere;color:#f3f3f5}
+#painelCorrida #nrMapaDetalhesDialog .info>p.hidden{display:none!important}
+#nrMapaDetalhesDialog .info>p:first-child,#nrMapaDetalhesDialog .nr-mapa-detalhe-largo,#nrMapaDetalhesDialog #nrFotoClienteCorrida,#nrMapaDetalhesDialog #reputacaoPassageiroCorrida{grid-column:1/-1}
+#painelCorrida #nrMapaDetalhesDialog .info>p>strong{display:block;color:#bdbdc5;font-size:10px;font-weight:750;letter-spacing:.35px;margin:0 0 4px;text-transform:uppercase}
+#painelCorrida #nrMapaDetalhesDialog .info>p>span,#painelCorrida #nrMapaDetalhesDialog .info>p>a{font-size:14px;line-height:1.4;font-weight:700;overflow-wrap:anywhere;color:#f6f4ef}
+#painelCorrida #nrMapaDetalhesDialog .info .nr-endereco-link{display:block;color:#f9d677;text-decoration:underline;text-underline-offset:2px}
+#painelCorrida #nrMapaDetalhesDialog .info .nr-mapa-detalhe-valor{background:#edd066;border-color:#e5c44e;color:#17181a}
+#painelCorrida #nrMapaDetalhesDialog .info .nr-mapa-detalhe-valor>strong,#painelCorrida #nrMapaDetalhesDialog .info #valorCorrida{color:#17181a}
+#painelCorrida #nrMapaDetalhesDialog .info #blocoRegiaoCorrida:not(.hidden){background:#392b16;border-color:#9e7534}
+#painelCorrida #nrMapaDetalhesDialog #nrMapaDetalhesVoltarAtendimento{display:block;width:calc(100% - 26px);min-height:39px;margin:0 13px 14px!important;padding:8px 10px!important;background:transparent;border:1px solid #4d4637;border-radius:10px!important;color:#d9ca9c;font-size:12px;box-shadow:none}
+#painelCorrida #nrMapaDetalhes:focus-visible,#painelCorrida #nrMapaDetalhesDialog button:focus-visible{outline:2px solid #ffd000;outline-offset:3px}
+@keyframes nrMapaDetalhesIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:350px){#painelCorrida #nrMapaDetalhesDialog .info{gap:6px;padding:10px}#painelCorrida #nrMapaDetalhesDialog .info>p{padding:8px}}
+@media(prefers-reduced-motion:reduce){#painelCorrida #nrMapaDetalhesDialog[open]{animation:none}}
 #nrMapaResumo{display:flex;justify-content:space-between;gap:8px;font-weight:800;color:#ffd000;padding:4px 0}
 #nrMapaResumo[hidden]{display:none!important}
 @media(max-height:500px){body.nr-mapa-corrida #painelCorrida{max-height:48dvh}body.nr-mapa-corrida #nrDiagNav .nr-nav-tools{bottom:50%;}body.nr-mapa-corrida #nrDiagNav .nr-nav-bottom{bottom:50%;right:145px}body.nr-mapa-corrida #nrDiagNav .nr-nav-info{max-width:55%;margin-top:4px}}
@@ -4290,17 +4311,51 @@ body.nr-mapa-corrida #nrMapaDetalhes:not([open])>.info{display:none!important}
 <script id="nr-mapa-integrado-js">
 (()=>{
 const $=id=>document.getElementById(id),panel=$('painelCorrida'),info=panel.querySelector(':scope > .info');
-const details=document.createElement('details');details.id='nrMapaDetalhes';details.open=true;const label=document.createElement('summary');label.textContent='Detalhes da corrida';details.append(label);info.before(details);details.append(info);
+// Move o bloco original em vez de duplicar os IDs, mantendo dados, links e atualizações.
+const details=document.createElement('button');details.id='nrMapaDetalhes';details.type='button';details.hidden=true;details.setAttribute('aria-haspopup','dialog');details.setAttribute('aria-controls','nrMapaDetalhesDialog');details.setAttribute('aria-expanded','false');
+details.innerHTML='<span>Detalhes da corrida</span><span class="nr-mapa-detalhes-chevron" aria-hidden="true">›</span>';
+const detailDialog=document.createElement('dialog');detailDialog.id='nrMapaDetalhesDialog';detailDialog.setAttribute('aria-labelledby','nrMapaDetalhesTitulo');
+detailDialog.innerHTML='<div class="nr-mapa-detalhes-head"><h2 id="nrMapaDetalhesTitulo">Detalhes da corrida</h2><button type="button" id="nrMapaDetalhesFechar" aria-label="Fechar detalhes da corrida" autofocus>×</button></div><button type="button" id="nrMapaDetalhesVoltarAtendimento" hidden>← Voltar à tela de atendimento</button>';
+info.before(details,detailDialog);
+const detailClose=$('nrMapaDetalhesFechar'),detailBack=$('nrMapaDetalhesVoltarAtendimento'),diagClose=$('nrDiagClose'),originalDiagClose=diagClose.onclick;
+$('origem').closest('p').classList.add('nr-mapa-detalhe-largo');$('valorCorrida').closest('p').classList.add('nr-mapa-detalhe-valor');
+let detailRide='',detailOpener=details;
+function closeDetails(restore=true){
+ if(detailDialog.open){if(typeof detailDialog.close==='function')detailDialog.close();else detailDialog.removeAttribute('open');}
+ details.setAttribute('aria-expanded','false');diagClose.setAttribute('aria-expanded','false');detailRide='';
+ if(restore&&corridaAtual?.status==='accepted'&&!panel.classList.contains('hidden'))detailOpener?.focus?.({preventScroll:true});
+}
+function setDetails(c){
+ const accepted=c?.status==='accepted'&&!!c.ride_id&&!panel.classList.contains('hidden');
+ if(!accepted){closeDetails(false);details.hidden=true;if(info.parentElement===detailDialog)detailDialog.after(info);return;}
+ if(detailDialog.open&&detailRide!==String(c.ride_id))closeDetails(false);
+ details.hidden=false;if(info.parentElement!==detailDialog)detailDialog.insertBefore(info,detailBack);
+}
+function openDetails(opener=details){
+ setDetails(corridaAtual);if(details.hidden||detailDialog.open)return;
+ try{if(typeof detailDialog.showModal==='function')detailDialog.showModal();else detailDialog.setAttribute('open','');}catch(_){return;}
+ detailOpener=opener;detailRide=String(corridaAtual.ride_id);details.setAttribute('aria-expanded','true');diagClose.setAttribute('aria-expanded','true');
+ detailBack.hidden=!document.body.classList.contains('nr-mapa-corrida');detailDialog.scrollTop=0;detailClose.focus?.({preventScroll:true});
+}
+details.addEventListener('click',()=>openDetails());
+detailClose.addEventListener('click',()=>closeDetails());
+detailDialog.addEventListener('cancel',e=>{e.preventDefault();closeDetails();});
+detailDialog.addEventListener('close',()=>{if(!detailDialog.open){details.setAttribute('aria-expanded','false');diagClose.setAttribute('aria-expanded','false');detailRide='';}});
+detailDialog.addEventListener('click',e=>{if(e.target!==detailDialog)return;const r=detailDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDetails();});
+// O atalho "DETALHES" do GPS usa a mesma janela; preserva a ação de sair do mapa no rodapé da ficha.
+diagClose.setAttribute('aria-haspopup','dialog');diagClose.setAttribute('aria-controls',detailDialog.id);diagClose.setAttribute('aria-expanded','false');
+diagClose.onclick=e=>{if(document.body.classList.contains('nr-mapa-corrida')&&corridaAtual?.status==='accepted')openDetails(diagClose);else originalDiagClose?.call(diagClose,e);};
+detailBack.addEventListener('click',()=>{closeDetails(false);originalDiagClose?.call(diagClose);details.focus?.({preventScroll:true});});
 const resumo=document.createElement('div');resumo.id='nrMapaResumo';resumo.hidden=true;const nome=document.createElement('span'),valor=document.createElement('span');resumo.append(nome,valor);details.before(resumo);
 const atalhos=document.createElement('div');atalhos.id='nrMapaAtalhos';atalhos.hidden=true;
 for(const [label,waze] of [['Waze',true],['Google Maps',false]]){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=()=>{try{const c=corridaAtual,v=window.nrMapaAlvoAtual;if(c?.status!=='accepted')return;const dest=c.fase_viagem==='em_viagem';nrAbrirUrlNavegacao(nrUrlNavegacao(nrAlvoNavegacao(c,dest,dest?v?.alvo??null:null),waze));}catch(e){mostrarNotificacao('NAVEGAÇÃO',e.message,'erro');}};atalhos.append(b);}
 $('nrAcaoViagem').after(atalhos);const reabrir=document.createElement('button');reabrir.id='nrMapaReabrir';reabrir.type='button';reabrir.className='secondary';reabrir.textContent='ABRIR MAPA DA CORRIDA';reabrir.hidden=true;atalhos.after(reabrir);
 let key='',paused=false;
-function layout(on){document.body.classList.toggle('nr-mapa-corrida',on);atalhos.hidden=!on;resumo.hidden=!on;reabrir.hidden=on||corridaAtual?.status!=='accepted';details.open=!on;$('nrDiagClose').textContent=on?'DETALHES':'← VOLTAR';nrRenderAcao(corridaAtual);}
+function layout(on){document.body.classList.toggle('nr-mapa-corrida',on);atalhos.hidden=!on;resumo.hidden=corridaAtual?.status!=='accepted';reabrir.hidden=on||corridaAtual?.status!=='accepted';setDetails(corridaAtual);detailBack.hidden=!on;diagClose.textContent=on?'DETALHES':'← VOLTAR';nrRenderAcao(corridaAtual);}
 window.nrMapaIniciar=(c,local)=>{paused=false;window.nrDiagnosticoNav({id:String(c.ride_id),dest:false,acao:false,alvo:null,...local},c);layout(true);};
 window.nrMapaPausar=()=>{paused=true;layout(false);};reabrir.onclick=()=>{paused=false;key='';sync();};
-function sync(){const c=corridaAtual;if(c?.status!=='accepted'){if(key){window.nrFecharMapaCorrida?.();key='';paused=false;layout(false);}return;}
-const phase=c.fase_viagem||'embarque',nextKey=String(c.ride_id)+':'+phase;nome.textContent=c.passenger_name||'Passageiro';valor.textContent=$('valorCorrida').textContent;
+function sync(){const c=corridaAtual;setDetails(c);if(c?.status!=='accepted'){resumo.hidden=true;if(key||document.body.classList.contains('nr-mapa-corrida')){window.nrFecharMapaCorrida?.();key='';paused=false;layout(false);}return;}
+resumo.hidden=false;const phase=c.fase_viagem||'embarque',nextKey=String(c.ride_id)+':'+phase;nome.textContent=c.passenger_name||'Passageiro';valor.textContent=$('valorCorrida').textContent;
 if(key===nextKey)return;key=nextKey;if(paused)return;
 try{const dest=phase==='em_viagem',local=nrAlvoNavegacao(c,dest);window.nrDiagnosticoNav({id:String(c.ride_id),dest,acao:false,alvo:null,...local,preview:phase==='embarque'&&!nrFoiAberta(c)},c);layout(true);}catch(e){layout(false);console.warn('Mapa integrado:',e);}}
 const render=nrDriverRender;nrDriverRender=function(c){render(c);sync();};const hide=esconderCorrida;esconderCorrida=function(){hide();sync();};
