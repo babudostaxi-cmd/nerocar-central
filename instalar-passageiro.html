@@ -116,6 +116,18 @@ body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset
 @keyframes nrDirectionBounce{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
 @media(prefers-reduced-motion:reduce){.nr-safari-direction-arrow{animation:none}}
 
+/* Guia visual compacto: diagrama não interativo, baseado na posição do menu do Safari. */
+.demo-compact{display:grid;justify-items:center;gap:9px;min-height:0;padding:12px 10px}
+.diagram-callout{width:min(100%,275px);color:var(--gold);font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
+.diagram-callout span{font-size:19px;line-height:1}
+.diagram-address{display:flex;align-items:center;gap:10px;width:min(100%,275px);border:1px solid #50525a;border-radius:28px;background:#282b30;padding:7px 10px;color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
+.diagram-menu{flex:none;display:grid;place-items:center;width:31px;height:31px;border:2px solid var(--gold);border-radius:9px;color:var(--gold);font-size:19px;line-height:1;box-shadow:0 0 0 3px #f3cb7020}
+.diagram-route{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;color:#d0d0d4;font-size:11px;font-weight:650;text-align:center}
+.diagram-route span:last-child{color:var(--gold)}
+.demo-add-label{border-top:1px solid #43454a;padding:9px 0 2px;color:#d5d2c9;text-align:center;font-size:12px}
+.demo-add-label b{color:var(--gold)}
+.nr-safari-direction{grid-template-columns:36px minmax(0,1fr)}
+.nr-safari-direction-arrow{display:none}
 </style>
 </head>
 <body>
@@ -124,40 +136,42 @@ body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset
 <header class="hero">
 <div class="hero-brand"><img src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="64" height="64"><div class="brand-label"><strong>Nerocar Passageiro</strong><small>Instalação gratuita</small></div></div>
 <h1>O Nerocar agora <em>na sua tela.</em></h1>
-<p>Siga os três passos abaixo no Safari. Depois, abra o Nerocar pelo ícone na tela de início.</p>
+<p>Instale pelo menu do próprio Safari em três passos. As imagens abaixo servem apenas para mostrar onde tocar no seu iPhone ou iPad.</p>
 </header>
 <p class="browser-note" id="nrSafariNote" hidden>Se estiver no navegador do WhatsApp ou de outro aplicativo, abra esta página no Safari antes de continuar.</p>
 <section class="install-tutorial" aria-label="Tutorial ilustrado de instalação">
   <details class="tutorial-step" id="nrInstallStep1" open>
-    <summary><span class="tutorial-number">1</span><span class="tutorial-title"><strong>Abra o menu do Safari</strong><small>Compartilhar</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <summary><span class="tutorial-number">1</span><span class="tutorial-title"><strong>Abra o menu do Safari</strong><small>Ao lado do endereço do site</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="tutorial-content">
-      <p>Não precisa entrar nas configurações do iPhone. Na barra do Safari, toque no ícone de <b>Compartilhar</b> (seta para cima). Se aparecer o botão <b>Mais (⋯)</b>, toque nele e escolha Compartilhar.</p>
-      <div class="demo demo-browser" role="img" aria-label="Ilustração de uma página no Safari, com a opção Compartilhar destacada na barra de navegação">
-        <div class="demo-phone" aria-hidden="true"><div class="demo-address"><span>▣</span> nerocarviagens.com.br</div><div class="demo-page"><img src="nerocar-passageiro-icon.png" alt=""><div class="demo-lines"><i></i><i></i></div></div><div class="demo-browser-bar"><span class="demo-arrow">‹</span><span class="demo-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><span class="demo-more">⋯</span></div></div>
-        <div class="demo-pointer" aria-hidden="true"><span>↖</span> Toque aqui<br><b>Compartilhar</b></div>
+      <p>Na barra de endereço do Safari, toque no <b>Menu da Página (☰)</b>, à esquerda do endereço do site. Se necessário, abra <b>Mais (⋯)</b> e escolha <b>Compartilhar</b>.</p>
+      <div class="demo demo-compact" role="img" aria-label="Diagrama: o menu do Safari fica à esquerda do endereço nerocarviagens.com.br. No menu, procure Compartilhar ou Mais.">
+        <div class="diagram-callout" aria-hidden="true">Toque no menu do Safari <span>↓</span></div>
+        <div class="diagram-address" aria-hidden="true"><span class="diagram-menu">☰</span><span>nerocarviagens.com.br</span></div>
+        <div class="diagram-route" aria-hidden="true"><span>Menu da Página</span><span>→</span><span>Mais (⋯), se necessário</span><span>→</span><span>Compartilhar ↥</span></div>
       </div>
-      <p class="demo-caption">Ilustração: a posição dos botões pode variar conforme o iOS.</p>
+      <p class="demo-caption">Exemplo do Safari com barra compacta. Se o ícone de Compartilhar ↥ já estiver visível na barra (em cima ou embaixo), toque diretamente nele.</p>
       <button type="button" class="tutorial-next" data-install-next="2">Próximo passo <span>→</span></button>
     </div>
   </details>
   <details class="tutorial-step" id="nrInstallStep2">
     <summary><span class="tutorial-number">2</span><span class="tutorial-title"><strong>Adicione à tela de início</strong><small>Encontre a opção no menu</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="tutorial-content">
-      <p>Role a lista de opções para baixo até encontrar <b>Adicionar à Tela de Início</b> e toque nela.</p>
+      <p>No menu de compartilhamento do iPhone, deslize a lista para cima até encontrar <b>Adicionar à Tela de Início</b> e toque nessa opção.</p>
       <div class="demo demo-menu" role="img" aria-label="Ilustração de um menu de compartilhamento, com Adicionar à Tela de Início destacado">
         <div class="demo-sheet" aria-hidden="true"><div class="demo-sheet-handle"></div><div class="demo-menu-label">Compartilhar</div><div class="demo-menu-row"><span>⎘</span> Copiar</div><div class="demo-menu-row"><span>☆</span> Favoritos</div><div class="demo-menu-row demo-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><b>Adicionar à Tela de Início</b><span class="demo-tap">●</span></div></div>
       </div>
-      <p class="demo-caption">Não encontrou? Procure em Editar Ações ou Ver Mais.</p>
+      <p class="demo-caption">Se não aparecer, vá até o fim da lista e toque em Editar Ações. A ilustração acima não é um menu clicável.</p>
       <button type="button" class="tutorial-next" data-install-next="3">Próximo passo <span>→</span></button>
     </div>
   </details>
   <details class="tutorial-step" id="nrInstallStep3">
     <summary><span class="tutorial-number">3</span><span class="tutorial-title"><strong>Confirme a instalação</strong><small>Abrir como App da Web</small></span><svg class="tutorial-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="tutorial-content">
-      <p>Se aparecer a opção <b>Abrir como App da Web</b>, deixe-a ativada. Depois, toque em <b>Adicionar</b>.</p>
+      <p>Na janela do próprio iPhone, mantenha <b>Abrir como App da Web</b> ativado, se aparecer. Em seguida, confirme em <b>Adicionar</b>.</p>
       <div class="demo demo-confirm" role="img" aria-label="Ilustração da confirmação: Abrir como App da Web ativado e botão Adicionar destacado">
-        <div class="demo-dialog" aria-hidden="true"><div class="demo-dialog-top"><img src="nerocar-passageiro-icon.png" alt=""><div><b>Nerocar Passageiro</b><small>nerocarviagens.com.br</small></div></div><div class="demo-switch-row">Abrir como App da Web <span class="demo-switch"></span></div><div class="demo-add">Adicionar <span>＋</span></div></div>
+        <div class="demo-dialog" aria-hidden="true"><div class="demo-dialog-top"><img src="nerocar-passageiro-icon.png" alt=""><div><b>Nerocar Passageiro</b><small>nerocarviagens.com.br</small></div></div><div class="demo-switch-row">Abrir como App da Web <span class="demo-switch"></span></div><div class="demo-add-label">Confirme em <b>Adicionar</b> no iPhone</div></div>
       </div>
+      <p class="demo-caption">Exemplo ilustrativo. O site não pode adicionar o ícone automaticamente.</p>
       <button type="button" class="tutorial-next" id="nrInstalledDone">Já adicionei à tela de início <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></button>
     </div>
   </details>
@@ -171,12 +185,12 @@ body.nr-safari-direction-visible{padding-bottom:calc(108px + env(safe-area-inset
   <ol class="home-actions"><li>Saia do Safari: deslize de baixo para cima ou pressione o botão de início.</li><li>Encontre e toque em <strong>Nerocar Passageiro</strong>. O aplicativo abre direto, sem repetir a instalação.</li></ol>
 </section>
 <section class="referral" id="nrRef" hidden><strong>Seu código de indicação</strong><p>Copie o código e informe no cadastro, caso ele não apareça automaticamente.</p><div class="referral-row"><input id="nrRefCode" aria-label="Código de indicação" readonly><button type="button" id="nrRefCopy">Copiar</button></div><p id="nrRefStatus" role="status"></p></section>
-<details><summary>Não encontrou a opção de adicionar?</summary><p>Role a lista de compartilhamento para baixo. Em algumas versões, toque em Editar Ações ou em Ver Mais para encontrar Adicionar à Tela de Início.</p></details>
+<details><summary>Não encontrou a opção de adicionar?</summary><p>Abra o site no Safari (não dentro do WhatsApp). Depois, abra Compartilhar e deslize a lista para cima. Se Adicionar à Tela de Início não estiver visível, toque em Editar Ações no final da lista para incluí-la.</p></details>
 <footer><a href="privacidade.html">Política de Privacidade</a> · <a href="excluir-conta.html">Exclusão de conta</a></footer>
 </main>
 <aside class="nr-safari-direction" id="nrSafariDirection" hidden aria-label="Orientação para compartilhar pelo Safari">
   <span class="nr-safari-direction-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span>
-  <div><strong>Toque em Compartilhar ou ⋯</strong><small>Na barra do Safari. Se estiver no topo, procure por lá.</small></div>
+  <div><strong>Use o menu real do Safari</strong><small>Toque em ☰ ao lado do endereço, ou em Compartilhar ↥ se já estiver visível.</small></div>
   <span class="nr-safari-direction-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17m-6-6 6 6 6-6"/></svg></span>
 </aside>
 <script>
@@ -217,7 +231,9 @@ if(ref&&/^[a-fA-F0-9]{12}$/.test(ref)){
     completed=true;steps.forEach(s=>s.open=false);syncHome();
     home.classList.add('is-ready');home.focus({preventScroll:true});scrollTo(home);
   });
-  syncHome();
+  function resetTutorial(){completed=false;steps.forEach((s,i)=>s.open=i===0);home.classList.remove('is-ready');syncHome();}
+  resetTutorial();
+  window.addEventListener('pageshow',event=>{if(event.persisted)resetTutorial();});
 })();
 </script>
 <script id="nrSafariDirectionGuide">
