@@ -812,7 +812,7 @@ body.nr-cadastro-aberto{overflow:hidden}
   </button>
   <button type="button" id="nrAtalhoRepasse" class="secondary nr-atalho" hidden aria-controls="nrRepasseArea" aria-expanded="false" aria-label="Repasses de corridas">
     <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg></span>
-    <span class="nr-atalho-nome">Repasses</span>
+    <span class="nr-atalho-nome">Repasse</span>
   </button>
   <button type="button" id="nrAtalhoCompartilha" class="secondary nr-atalho" aria-controls="areaCompartilhaMotorista" aria-expanded="false" aria-label="Nerocar Compartilha">
     <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg></span>
@@ -4328,6 +4328,15 @@ body.nr-driver-home #conta>.driver-shell.card{padding:0!important;margin:0!impor
 #nrDriverMapStage .nr-drive-mark,#nrDriverDrawer .nr-drive-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;background:#ffd000;color:#101317;border-radius:10px;font:italic 950 25px/1 system-ui,sans-serif;letter-spacing:-1.5px}
 #nrDriverMapStage .nr-drive-brand strong{display:block;font-size:17px;letter-spacing:-.6px;line-height:1.05;white-space:nowrap}
 #nrDriverMapStage .nr-drive-brand b{color:#ffd000}
+#conta #nrDriverMapStage #nrAtalhoRepasse{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0 0 0 auto!important;padding:5px 11px!important;min-width:64px;width:auto!important;min-height:52px!important;height:52px!important;border:1px solid #ffe47c;border-radius:15px!important;background:linear-gradient(150deg,#ffe55b,#ffd000 60%,#eeb600)!important;color:#17170e!important;box-shadow:0 6px 20px #0005;font-weight:850;line-height:1;touch-action:manipulation}
+#conta #nrDriverMapStage #nrAtalhoRepasse[hidden]{display:none!important}
+#conta #nrDriverMapStage #nrAtalhoRepasse .nr-atalho-icone{display:grid;place-items:center;width:23px;height:23px;min-width:0;min-height:0;flex:none;background:transparent!important;border:0;box-shadow:none;color:inherit;margin:0;padding:0}
+#conta #nrDriverMapStage #nrAtalhoRepasse .nr-atalho-icone svg{width:23px;height:23px}
+#conta #nrDriverMapStage #nrAtalhoRepasse .nr-atalho-nome{font-size:11px;font-weight:850;color:inherit;white-space:nowrap;line-height:1.15}
+#conta #nrDriverMapStage #nrAtalhoRepasse:active{transform:scale(.96)}
+#conta #nrDriverMapStage #nrAtalhoRepasse:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body.modo-corrida #conta #nrDriverMapStage #nrAtalhoRepasse{display:none!important}
+@media(max-width:360px){#nrDriverMapStage .nr-drive-mapbar{gap:6px}#nrDriverMapStage .nr-drive-brand{gap:5px;padding:7px}#nrDriverMapStage .nr-drive-brand strong{font-size:15px}#nrDriverMapStage .nr-drive-brand small{font-size:8px;letter-spacing:.9px}#conta #nrDriverMapStage #nrAtalhoRepasse{min-width:60px;padding:5px 8px!important}#conta #nrDriverMapStage #nrDriverMenuOpen{width:42px!important;flex-basis:42px;height:42px!important;min-height:42px!important}}
 #nrDriverMapStage .nr-drive-brand small{display:block;color:#bcc7cc;font-size:9px;font-weight:750;letter-spacing:1.35px;margin-top:4px;text-transform:uppercase}
 #nrDriverMapStage .nr-drive-mapnote{position:absolute;z-index:1;top:81px;left:15px;max-width:calc(100% - 30px);padding:8px 11px;border-radius:100px;border:1px solid #404b50;background:#171d22e8;color:#e1e8ea;font-size:11px;line-height:1.3;font-weight:650;box-shadow:0 3px 14px #0003;pointer-events:none}
 #nrDriverMapStage .nr-drive-mapnote:empty{display:none}
@@ -4447,6 +4456,8 @@ menu.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="
 locate.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>';
 // Move, never clone: original IDs, listeners, permissions and business rules stay intact.
 drawer.append(profile,services,profileTop,$('nrPushOficialEstado'));profileTop.querySelector('span').textContent='Minha conta';
+// O atalho original sai do menu e entra na barra do mesmo mapa, com suas permissões e eventos intactos.
+const homeRep=$('nrAtalhoRepasse');if(homeRep)stage.querySelector('.nr-drive-mapbar').append(homeRep);
 const meter=$('nrMacAtalho');if(meter)services.prepend(meter);
 const row=queue.querySelector('.nr-online-row'),power=queue.querySelector('.nr-power-area'),label=queue.querySelector('.nr2-section-label'),actions=queue.querySelector('.nr-home-actions');
 const qhead=document.createElement('div');qhead.className='nr-drive-queue-head';queue.prepend(qhead);qhead.append(label,actions);label.textContent='Disponibilidade • fila de corridas';actions.querySelector('button').textContent='Atualizar';actions.querySelector('button').setAttribute('aria-label','Atualizar situação da fila');row.append(power);
@@ -4487,7 +4498,7 @@ menu.addEventListener('click',openMenu);$('nrDriverMenuClose').addEventListener(
 drawer.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');if(drawer.dataset.restore!=='no'&&active()&&!incoming())menu.focus({preventScroll:true});delete drawer.dataset.restore;});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const rect=drawer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeMenu();}});
 for(const button of [...services.querySelectorAll('button'),$('nrBloqueiosAbrir'),$('nrHistoricoAbrir'),profileTop.querySelector('button')].filter(Boolean))button.addEventListener('click',()=>closeMenu(false),true);
-$('nrRepVoltar')?.addEventListener('click',()=>{if(active())menu.focus({preventScroll:true});});
+$('nrRepVoltar')?.addEventListener('click',()=>{if(active())(homeRep&&!homeRep.hidden?homeRep:menu).focus({preventScroll:true});});
 let map=null,mapJob=null,marker=null,gpsBusy=false,mapState='loading',gpsState='idle',lastFix=null,account=null,epoch=0,wasActive=false;
 let pickCtx=null;
 const pickAllowed=()=>active()&&!!account&&rep.open&&!rep.classList.contains('hidden')&&!incoming()&&!$('nrRepForm').classList.contains('hidden')&&!$('nrRepSelecionarMapa').disabled&&!document.body.classList.contains('nr-startup-loading');
