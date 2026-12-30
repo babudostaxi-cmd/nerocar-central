@@ -40,8 +40,7 @@
     });
     section.append(grid);return section;
   }
-  function help(){
-    const d=el('details','nr-bau-help');d.append(el('summary','','Como funcionam os baús?'));
+  function helpContent(){
     const body=el('div','nr-bau-help-body');
     body.append(el('p','','Os baús reconhecem a colaboração dos motoristas. Cada repasse enviado e concluído por outro motorista, com confirmação, vale uma corrida. Cancelamentos não contam. O reconhecimento não altera a fila, tarifas, avaliações nem descontos semanais.'));
     const table=el('ul','nr-bau-levels');
@@ -49,7 +48,16 @@
       const li=el('li','nr-bau-help-'+l.id);li.append(chest(l.id),el('span','',l.name),el('strong','',i===0?'250+':l.min+'–'+(a[i-1].min-1)));table.append(li);
     });
     body.append(table,el('p','','O baú visível no perfil é o do último mês encerrado. A cada novo mês, a contagem começa do zero e o baú pode subir, descer ou permanecer. Ao alcançar 250 repasses em um único mês, a coroa de Rei Nerocar é permanente, mesmo se o baú do próximo mês mudar. O ranking mensal mostra os 10 maiores números de repasses confirmados.'));
-    d.append(body);return d;
+    return body;
+  }
+  function actionButton(text,kind){
+    const b=el('button','nr-bau-action nr-bau-action-'+kind);b.type='button';b.append(el('span','',text),el('span','nr-bau-action-arrow','›'));return b;
+  }
+  function makeInfoPane(id){
+    const pane=el('section','nr-bau-info-pane');pane.id=id;pane.hidden=true;
+    const header=el('header','nr-bau-dialog-head'),heading=el('div','nr-bau-dialog-title'),h=el('h2','','Como funcionam os baús?');h.id=id+'Title';heading.append(h);
+    const close=el('button','nr-bau-close','×');close.type='button';close.setAttribute('aria-label','Fechar explicação');
+    header.append(chest('ouro'),heading,close);pane.append(header,helpContent());pane.setAttribute('aria-labelledby',h.id);return {pane,close};
   }
   function initDriver({db,getAccount}){
     const conta=document.getElementById('conta'),menu=document.getElementById('nrDriverDrawer'),profile=menu?.querySelector('.nr-profile-compact');
@@ -67,35 +75,54 @@
     const body=el('div','nr-bau-panel-body');
     const personal=el('div','nr-bau-personal'),rank=el('div','nr-bau-rank'),message=el('p','nr-bau-message','Carregando conquistas…');
     message.setAttribute('role','status');
-    const history=el('details','nr-bau-history');history.append(el('summary','','Histórico de conquistas'));const past=el('div');history.append(past);
-    body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);menu.append(panel);
-    // Uma única janela nativa: troque a visão do menu, sem empilhar diálogos no WebView.
-    let previousScroll=0,previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
+    const historyButton=actionButton('Histórico de conquistas','history'),helpButton=actionButton('Como funcionam os baús?','help');
+    historyButton.setAttribute('aria-controls','nrBauHistoryPane');helpButton.setAttribute('aria-controls','nrBauHelpPane');
+    const actions=el('div','nr-bau-actions');actions.append(historyButton,helpButton);
+    const history=el('section','nr-bau-subview');history.id='nrBauHistoryPane';history.hidden=true;
+    const past=el('div','nr-bau-history-list');history.append(el('p','nr-bau-sub-caption','Baús conquistados nos meses encerrados.'),past);
+    const helpPane=el('section','nr-bau-subview');helpPane.id='nrBauHelpPane';helpPane.hidden=true;helpPane.append(helpContent());
+    body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,actions);panel.append(body,history,helpPane);menu.append(panel);
+    // Uma única janela nativa: navegação pelo menu, ranking, histórico e explicação.
+    let previousScroll=0,previousLabel=menu.getAttribute('aria-label')||'Menu do motorista',rankingScroll=0,view='ranking';
+    const subtitle=heading.children[1];
+    function setView(next,restore=true){
+      if(view==='ranking'&&next!=='ranking')rankingScroll=menu.scrollTop;
+      const prior=view;view=next;
+      body.hidden=next!=='ranking';history.hidden=next!=='history';helpPane.hidden=next!=='help';
+      const name=next==='history'?'Histórico de conquistas':next==='help'?'Como funcionam os baús?':'Ranking Nerocar';
+      title.textContent=name;subtitle.textContent=next==='ranking'?'Elite Nerocar • Top 10 mensal':'Elite Nerocar';
+      menu.setAttribute('aria-label',name);
+      close.setAttribute('aria-label',next==='ranking'?'Fechar ranking':'Voltar ao ranking');
+      if(restore){menu.scrollTop=next==='ranking'?rankingScroll:0;(next==='ranking'?(prior==='history'?historyButton:helpButton):close).focus?.({preventScroll:true});}
+    }
     function closeRanking(restore=true){
       if(panel.hidden)return;
-      panel.hidden=true;menu.classList.remove('nr-bau-show-ranking');
+      setView('ranking',false);panel.hidden=true;menu.classList.remove('nr-bau-show-ranking');
       menu.setAttribute('aria-label',previousLabel);
       launch.setAttribute('aria-expanded','false');
       if(restore&&menu.open&&!launch.hidden){menu.scrollTop=previousScroll;launch.focus?.({preventScroll:true});}
     }
+    function back(){if(view==='ranking')closeRanking();else setView('ranking');}
     function openRanking(){
       if(launch.hidden||!panel.hidden||!menu.open)return;
-      previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
-      menu.classList.add('nr-bau-show-ranking');panel.hidden=false;
-      menu.setAttribute('aria-label','Ranking Nerocar');launch.setAttribute('aria-expanded','true');
+      previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';rankingScroll=0;
+      menu.classList.add('nr-bau-show-ranking');panel.hidden=false;setView('ranking',false);
+      launch.setAttribute('aria-expanded','true');
       menu.scrollTop=0;close.focus?.({preventScroll:true});refresh(true);
     }
     launch.addEventListener('click',openRanking);
-    close.addEventListener('click',()=>closeRanking());
-    // Voltar/ESC e toque no fundo saem apenas do ranking, preservando o menu aberto.
-    menu.addEventListener('cancel',e=>{if(!panel.hidden){e.preventDefault();e.stopImmediatePropagation?.();closeRanking();}},true);
-    menu.addEventListener('click',e=>{if(!panel.hidden&&e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopImmediatePropagation?.();closeRanking();}}},true);
+    close.addEventListener('click',back);
+    historyButton.addEventListener('click',()=>setView('history'));
+    helpButton.addEventListener('click',()=>setView('help'));
+    // Voltar/ESC e toque no fundo voltam uma tela, nunca fechando o menu indevidamente.
+    menu.addEventListener('cancel',e=>{if(!panel.hidden){e.preventDefault();e.stopImmediatePropagation?.();back();}},true);
+    menu.addEventListener('click',e=>{if(!panel.hidden&&e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopImmediatePropagation?.();back();}}},true);
     new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
     const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;
     function clear(){
       uid=null;epoch++;last=0;pending=false;launch.hidden=true;closeRanking(false);profileBadge.hidden=true;
-      profileBadge.replaceChildren();personal.replaceChildren();rank.replaceChildren();past.replaceChildren();status.textContent='';history.open=false;message.textContent='Carregando conquistas…';
+      profileBadge.replaceChildren();personal.replaceChildren();rank.replaceChildren();past.replaceChildren();status.textContent='';message.textContent='Carregando conquistas…';
     }
     function render(data){
       if(!data||!('current_count' in data)){message.textContent='Conquistas disponíveis para motoristas aprovados.';return;}
@@ -142,14 +169,39 @@
   }
   function initPassenger({db,menuId,getRide}){
     const menu=document.getElementById(menuId);
-    if(menu){const helpItem=help();helpItem.classList.add('nr-bau-menu-help');menu.append(helpItem);}
+    if(menu){
+      const open=actionButton('Como funcionam os baús?','help');open.classList.add('nr-bau-menu-help');open.setAttribute('aria-controls','nrBauHelpMenuPane');
+      const {pane,close}=makeInfoPane('nrBauHelpMenuPane');menu.append(open,pane);
+      let previousScroll=0,previousLabel='';
+      function resetHelp(restore=true){
+        if(pane.hidden)return;pane.hidden=true;menu.classList.remove('nr-bau-show-help');menu.setAttribute('aria-label',previousLabel);
+        if(restore&&menu.open){menu.scrollTop=previousScroll;open.focus?.({preventScroll:true});}
+      }
+      open.addEventListener('click',()=>{if(!menu.open||!pane.hidden)return;previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu Nerocar';pane.hidden=false;menu.classList.add('nr-bau-show-help');menu.setAttribute('aria-label','Como funcionam os baús?');menu.scrollTop=0;close.focus?.({preventScroll:true});});
+      close.addEventListener('click',()=>resetHelp());
+      menu.addEventListener('cancel',ev=>{if(!pane.hidden){ev.preventDefault();ev.stopImmediatePropagation?.();resetHelp();}},true);
+      menu.addEventListener('click',ev=>{if(!pane.hidden&&ev.target===menu){const r=menu.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom){ev.preventDefault();ev.stopImmediatePropagation?.();resetHelp();}}},true);
+      new MutationObserver(()=>{if(!menu.open)resetHelp(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
+    }
     const container=document.getElementById('dadosMotorista');if(!container)return;
+    // Na ficha da corrida, a explicação abre um diálogo próprio, pois não há menu aberto.
+    const rideDialog=el('dialog','nr-bau-passenger-dialog');rideDialog.id='nrBauRideHelpDialog';
+    const info=makeInfoPane('nrBauRideHelpPane');info.pane.hidden=false;rideDialog.append(info.pane);rideDialog.setAttribute('aria-labelledby','nrBauRideHelpPaneTitle');
+    document.body.append(rideDialog);
+    function closeRideHelp(){if(rideDialog.open){if(typeof rideDialog.close==='function')rideDialog.close();else rideDialog.removeAttribute('open');}}
+    info.close.addEventListener('click',closeRideHelp);
+    rideDialog.addEventListener('cancel',ev=>{ev.preventDefault();closeRideHelp();});
+    rideDialog.addEventListener('click',ev=>{if(ev.target===rideDialog){const r=rideDialog.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeRideHelp();}});
+    function rideHelpButton(){
+      const btn=actionButton('Como funcionam os baús?','help');btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-controls',rideDialog.id);
+      btn.addEventListener('click',()=>{if(rideDialog.open)return;try{if(typeof rideDialog.showModal==='function')rideDialog.showModal();else rideDialog.setAttribute('open','');info.close.focus?.({preventScroll:true});}catch(_){}});return btn;
+    }
     let key='',pending=false,last=0,result=null,part=null;
     function reset(k){key=k;pending=false;last=0;result=null;part=null;}
     function draw(){
       const identity=container.querySelector('.nr-driver-identity');
       if(!identity||!result?.profile_level)return;
-      if(!part){part=el('div','nr-bau-passenger');part.append(badge(result.profile_level,result.king),el('small','nr-bau-date','Baú de '+month(result.profile_month)),help());}
+      if(!part){part=el('div','nr-bau-passenger');part.append(badge(result.profile_level,result.king),el('small','nr-bau-date','Baú de '+month(result.profile_month)),rideHelpButton());}
       if(!identity.contains(part))identity.append(part);
     }
     async function render(){

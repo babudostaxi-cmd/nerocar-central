@@ -65,3 +65,19 @@
 #conta.nr-driver-home-ready #nrDriverDrawer.nr-bau-show-ranking[open]{position:fixed!important;inset:0!important;margin:auto!important;padding:0!important;width:min(94vw,450px)!important;max-width:calc(100vw - 24px)!important;height:max-content!important;max-height:88vh!important;max-height:min(88dvh,760px)!important;overflow:auto!important;overscroll-behavior:contain;border:1px solid #89743d!important;border-radius:22px!important;background:linear-gradient(150deg,#242321,#15181c)!important;color:#fff;box-shadow:0 24px 75px #000a!important;scrollbar-width:thin}
 #nrDriverDrawer.nr-bau-show-ranking> :not(#nrBauRanking){display:none!important}
 #nrDriverDrawer.nr-bau-show-ranking>#nrBauRanking:not([hidden]){display:block!important}
+
+/* Ações abrem telas próprias; nunca expandem uma lista no menu. */
+.nr-bau-panel-body[hidden],.nr-bau-subview[hidden],.nr-bau-info-pane[hidden],#nrBauRideHelpDialog:not([open]){display:none!important}
+.nr-bau-actions{display:grid;gap:9px;margin:6px 0 2px}
+#conta .nr-bau-action,#nrHomeDrawer .nr-bau-action,#dadosMotorista .nr-bau-action{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:44px;margin:0!important;padding:11px 12px!important;box-sizing:border-box;text-align:left;border-radius:11px!important;border:1px solid #655534;background:#28261f;color:#f2d78d!important;font-size:13px!important;font-weight:750;line-height:1.3;box-shadow:none;cursor:pointer}
+.nr-bau-action-arrow{font-size:22px;line-height:1;color:#f1d58b}
+.nr-bau-subview{padding:0 13px 16px;min-width:0;color:#f1eee6}.nr-bau-sub-caption{font-size:12px;margin:4px 0 12px;color:#cfc6b2;line-height:1.4}
+.nr-bau-history-list{display:grid;gap:6px}.nr-bau-history-list .nr-bau-past-row{background:#202123;border:1px solid #403b30;border-radius:10px;padding:10px 8px}
+.nr-bau-info-pane>.nr-bau-help-body{margin:0 13px 14px;padding:10px}
+#nrHomeDrawer .nr-bau-menu-help{width:calc(100% - 24px)!important;margin:10px 12px!important}
+#nrHomeDrawer.nr-bau-show-help[open],#nrBauRideHelpDialog[open]{position:fixed!important;inset:0!important;margin:auto!important;padding:0!important;width:min(94vw,450px)!important;max-width:calc(100vw - 24px)!important;height:max-content!important;max-height:88vh!important;max-height:min(88dvh,760px)!important;overflow:auto!important;overscroll-behavior:contain;border:1px solid #89743d!important;border-radius:22px!important;background:linear-gradient(150deg,#242321,#15181c)!important;color:#fff;box-shadow:0 24px 75px #000a!important;scrollbar-width:thin}
+#nrHomeDrawer.nr-bau-show-help> :not(#nrBauHelpMenuPane){display:none!important}
+#nrHomeDrawer.nr-bau-show-help>#nrBauHelpMenuPane:not([hidden]){display:block!important}
+#nrHomeDrawer.nr-bau-show-help::backdrop,#nrBauRideHelpDialog::backdrop{background:#06070bd1;backdrop-filter:blur(5px)}
+#nrHomeDrawer .nr-bau-close,#nrBauRideHelpDialog .nr-bau-close{display:grid;place-items:center;flex:0 0 40px;width:40px!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0!important;border:1px solid #62563a;background:#38352b;color:#fbe6b1;font-size:28px;line-height:1;border-radius:12px!important;box-shadow:none;cursor:pointer}
+#dadosMotorista .nr-bau-action{margin-top:8px!important;min-height:36px;padding:6px 8px!important;font-size:11px!important}
