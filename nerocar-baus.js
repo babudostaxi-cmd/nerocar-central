@@ -55,10 +55,10 @@
     const conta=document.getElementById('conta'),menu=document.getElementById('nrDriverDrawer'),profile=menu?.querySelector('.nr-profile-compact');
     if(!conta||!menu||!profile)return;
     const launch=el('button','nr-bau-launch');launch.id='nrBauRankingAbrir';launch.type='button';launch.hidden=true;
-    launch.setAttribute('aria-haspopup','dialog');launch.setAttribute('aria-controls','nrBauRanking');launch.setAttribute('aria-expanded','false');
+    launch.setAttribute('aria-controls','nrBauRanking');launch.setAttribute('aria-expanded','false');
     const label=el('span','nr-bau-summary-label');label.append(el('strong','','Ranking Nerocar'),el('small','','Elite Nerocar • Top 10'));
     const status=el('span','nr-bau-mini-status','');launch.append(chest('ouro'),label,status,el('span','nr-bau-chevron','›'));profile.after(launch);
-    const panel=el('dialog','nr-bau-panel');panel.id='nrBauRanking';panel.setAttribute('aria-labelledby','nrBauRankingTitle');
+    const panel=el('section','nr-bau-panel');panel.id='nrBauRanking';panel.hidden=true;panel.setAttribute('aria-labelledby','nrBauRankingTitle');
     const head=el('header','nr-bau-dialog-head');
     const heading=el('div','nr-bau-dialog-title');const title=el('h2','','Ranking Nerocar');title.id='nrBauRankingTitle';
     heading.append(title,el('small','','Elite Nerocar • Top 10 mensal'));
@@ -68,23 +68,28 @@
     const personal=el('div','nr-bau-personal'),rank=el('div','nr-bau-rank'),message=el('p','nr-bau-message','Carregando conquistas…');
     message.setAttribute('role','status');
     const history=el('details','nr-bau-history');history.append(el('summary','','Histórico de conquistas'));const past=el('div');history.append(past);
-    body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);conta.append(panel);
-    function closed(){launch.setAttribute('aria-expanded','false');}
+    body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);menu.append(panel);
+    // Uma única janela nativa: troque a visão do menu, sem empilhar diálogos no WebView.
+    let previousScroll=0,previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
     function closeRanking(restore=true){
-      if(!panel.open)return;
-      if(typeof panel.close==='function')panel.close();else panel.removeAttribute('open');
-      closed();if(restore&&menu.open&&!launch.hidden)launch.focus?.({preventScroll:true});
+      if(panel.hidden)return;
+      panel.hidden=true;menu.classList.remove('nr-bau-show-ranking');
+      menu.setAttribute('aria-label',previousLabel);
+      launch.setAttribute('aria-expanded','false');
+      if(restore&&menu.open&&!launch.hidden){menu.scrollTop=previousScroll;launch.focus?.({preventScroll:true});}
     }
     function openRanking(){
-      if(launch.hidden||panel.open||!menu.open)return;
-      try{if(typeof panel.showModal==='function')panel.showModal();else panel.setAttribute('open','');}catch(_){return;}
-      launch.setAttribute('aria-expanded','true');close.focus?.({preventScroll:true});refresh(true);
+      if(launch.hidden||!panel.hidden||!menu.open)return;
+      previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
+      menu.classList.add('nr-bau-show-ranking');panel.hidden=false;
+      menu.setAttribute('aria-label','Ranking Nerocar');launch.setAttribute('aria-expanded','true');
+      menu.scrollTop=0;close.focus?.({preventScroll:true});refresh(true);
     }
     launch.addEventListener('click',openRanking);
     close.addEventListener('click',()=>closeRanking());
-    panel.addEventListener('cancel',e=>{e.preventDefault();closeRanking();});
-    panel.addEventListener('close',closed);
-    panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeRanking();}});
+    // Voltar/ESC e toque no fundo saem apenas do ranking, preservando o menu aberto.
+    menu.addEventListener('cancel',e=>{if(!panel.hidden){e.preventDefault();e.stopImmediatePropagation?.();closeRanking();}},true);
+    menu.addEventListener('click',e=>{if(!panel.hidden&&e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopImmediatePropagation?.();closeRanking();}}},true);
     new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
     const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;

@@ -4,8 +4,8 @@
 .nr-bau-lock{position:absolute;z-index:1;top:3px;left:50%;transform:translateX(-50%);width:9px;height:11px;border:1px solid var(--dark);border-radius:2px;background:#ffe8a3;box-sizing:border-box}
 .nr-bau-lock:after{content:'';position:absolute;width:2px;height:4px;top:3px;left:3px;background:#604c19;border-radius:1px}
 .nr-bau-junior{--metal:#a36732;--light:#d8ad72;--dark:#613d22}.nr-bau-platina{--metal:#90cadb;--light:#eaffff;--dark:#3d6977}.nr-bau-bronze{--metal:#c3793f;--light:#efb577;--dark:#724327}.nr-bau-prata{--metal:#a9b5c2;--light:#f5faff;--dark:#626e7b}.nr-bau-ouro{--metal:#dbaa2b;--light:#ffec96;--dark:#82600c}.nr-bau-rei{--metal:#c14e14;--light:#ffdb64;--dark:#802313;box-shadow:0 0 12px #ff742b88,0 3px 7px #0007}.nr-bau-fire{position:absolute;top:-18px;right:-10px;z-index:2;font-size:19px;line-height:1}
-#conta #nrBauRanking{position:fixed;inset:0;margin:auto!important;padding:0!important;width:min(94vw,450px)!important;max-width:calc(100vw - 24px);max-height:88vh;max-height:min(88dvh,760px);height:auto;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #89743d;border-radius:22px;background:linear-gradient(150deg,#242321,#15181c);color:#fff;box-shadow:0 24px 75px #000a;z-index:10020;scrollbar-width:thin}
-#nrBauRanking:not([open]),#nrBauRankingAbrir[hidden],.nr-bau-profile[hidden],body.modo-corrida #nrBauRanking,body.nr-rep-map-picking #nrBauRanking{display:none!important}
+#conta #nrBauRanking{position:relative;width:100%;margin:0;padding:0;box-sizing:border-box;min-width:0;color:#fff;background:transparent}
+#nrBauRanking[hidden],#nrBauRankingAbrir[hidden],.nr-bau-profile[hidden],body.modo-corrida #nrBauRanking,body.nr-rep-map-picking #nrBauRanking{display:none!important}
 #nrDriverDrawer #nrBauRankingAbrir{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;margin:0 0 14px!important;padding:11px 13px!important;box-sizing:border-box;border-radius:15px!important;border:1px solid #62542e;background:linear-gradient(135deg,#242321,#171b1d);color:#f9d66d;text-align:left;box-shadow:none;cursor:pointer}
 .nr-bau-summary::-webkit-details-marker,.nr-bau-help summary::-webkit-details-marker{display:none}
 .nr-bau-summary-label{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}.nr-bau-summary-label strong{font-size:15px}.nr-bau-summary-label small,.nr-bau-mini-status{font-size:11px;color:#d4cfbf;font-weight:600}.nr-bau-chevron{font-size:18px;line-height:1}
@@ -19,13 +19,13 @@
 @media(max-width:350px){.nr-bau-summary-label small{font-size:10px}.nr-bau-mini-status{font-size:10px}.nr-bau-help-body{padding:7px}.nr-bau-levels li{gap:3px;font-size:10px}}
 
 
-#nrBauRanking::backdrop{background:#06070bd1;backdrop-filter:blur(5px)}
-#nrBauRanking[open]{animation:nrBauFloatIn .22s ease-out}
+#nrDriverDrawer.nr-bau-show-ranking::backdrop{background:#06070bd1;backdrop-filter:blur(5px)}
+#nrDriverDrawer.nr-bau-show-ranking[open]{animation:nrBauFloatIn .22s ease-out}
 @keyframes nrBauFloatIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 .nr-bau-dialog-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:11px;padding:17px 15px 14px;background:#202123;border-bottom:1px solid #51462b;margin-bottom:12px}
 .nr-bau-dialog-title{flex:1;min-width:0}.nr-bau-dialog-title h2{font-size:19px;line-height:1.2;font-weight:850;margin:0 0 4px;color:#f6d475}.nr-bau-dialog-title small{display:block;font-size:11px;line-height:1.3;color:#cfc6ae}
 #conta #nrBauRanking .nr-bau-close{display:grid;place-items:center;flex:0 0 40px;width:40px!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0!important;border:1px solid #62563a;background:#38352b;color:#fbe6b1;font-size:28px;line-height:1;border-radius:12px!important;box-shadow:none;cursor:pointer}
-@media(prefers-reduced-motion:reduce){#nrBauRanking[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){#nrDriverDrawer.nr-bau-show-ranking[open]{animation:none!important}}
 
 /* Destaque individual dos três metais — faixas de categoria, não posições do ranking. */
 .nr-bau-feature-ouro,.nr-bau-badge-ouro,.nr-bau-rank-ouro,.nr-bau-help-ouro{--tier-ink:#ffe8a3;--tier-border:#b98b35;--tier-bg:#4b3718;--tier-deep:#241d14;--tier-glow:#edbb4840}
@@ -60,3 +60,8 @@
 .nr-bau-help-body li:is(.nr-bau-help-ouro,.nr-bau-help-prata,.nr-bau-help-bronze){background:linear-gradient(125deg,var(--tier-bg),var(--tier-deep));border-radius:6px;border:1px solid var(--tier-border);padding:7px 3px;margin:3px 0;color:var(--tier-ink);font-weight:750}
 .nr-bau-help-body li:is(.nr-bau-help-ouro,.nr-bau-help-prata,.nr-bau-help-bronze) strong{color:var(--tier-ink)}
 @media(max-width:350px){.nr-bau-featured-grid{gap:5px}.nr-bau-feature-name{font-size:12px}.nr-bau-feature-card .nr-bau-chest{width:45px;height:33px}.nr-bau-feature-goal{font-size:18px}.nr-bau-feature-unit{font-size:8px}}
+
+/* O drawer permanece aberto; somente seu conteúdo e formato mudam no ranking. */
+#conta.nr-driver-home-ready #nrDriverDrawer.nr-bau-show-ranking[open]{position:fixed!important;inset:0!important;margin:auto!important;padding:0!important;width:min(94vw,450px)!important;max-width:calc(100vw - 24px)!important;height:max-content!important;max-height:88vh!important;max-height:min(88dvh,760px)!important;overflow:auto!important;overscroll-behavior:contain;border:1px solid #89743d!important;border-radius:22px!important;background:linear-gradient(150deg,#242321,#15181c)!important;color:#fff;box-shadow:0 24px 75px #000a!important;scrollbar-width:thin}
+#nrDriverDrawer.nr-bau-show-ranking> :not(#nrBauRanking){display:none!important}
+#nrDriverDrawer.nr-bau-show-ranking>#nrBauRanking:not([hidden]){display:block!important}
