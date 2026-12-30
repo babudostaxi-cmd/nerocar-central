@@ -42,19 +42,42 @@
   function initDriver({db,getAccount}){
     const conta=document.getElementById('conta'),menu=document.getElementById('nrDriverDrawer'),profile=menu?.querySelector('.nr-profile-compact');
     if(!conta||!menu||!profile)return;
-    const panel=el('details','nr-bau-panel');panel.id='nrBauRanking';panel.hidden=true;
-    const summary=el('summary','nr-bau-summary');
+    const launch=el('button','nr-bau-launch');launch.id='nrBauRankingAbrir';launch.type='button';launch.hidden=true;
+    launch.setAttribute('aria-haspopup','dialog');launch.setAttribute('aria-controls','nrBauRanking');launch.setAttribute('aria-expanded','false');
     const label=el('span','nr-bau-summary-label');label.append(el('strong','','Ranking Nerocar'),el('small','','Elite Nerocar • Top 10'));
-    const status=el('span','nr-bau-mini-status','');summary.append(chest('ouro'),label,status,el('span','nr-bau-chevron','⌄'));panel.append(summary);
+    const status=el('span','nr-bau-mini-status','');launch.append(chest('ouro'),label,status,el('span','nr-bau-chevron','›'));profile.after(launch);
+    const panel=el('dialog','nr-bau-panel');panel.id='nrBauRanking';panel.setAttribute('aria-labelledby','nrBauRankingTitle');
+    const head=el('header','nr-bau-dialog-head');
+    const heading=el('div','nr-bau-dialog-title');const title=el('h2','','Ranking Nerocar');title.id='nrBauRankingTitle';
+    heading.append(title,el('small','','Elite Nerocar • Top 10 mensal'));
+    const close=el('button','nr-bau-close','×');close.type='button';close.setAttribute('aria-label','Fechar ranking');close.setAttribute('autofocus','');
+    head.append(chest('ouro'),heading,close);panel.append(head);
     const body=el('div','nr-bau-panel-body');
     const personal=el('div','nr-bau-personal'),rank=el('div','nr-bau-rank'),message=el('p','nr-bau-message','Carregando conquistas…');
     message.setAttribute('role','status');
     const history=el('details','nr-bau-history');history.append(el('summary','','Histórico de conquistas'));const past=el('div');history.append(past);
-    body.append(personal,el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);profile.after(panel);
+    body.append(personal,el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);conta.append(panel);
+    function closed(){launch.setAttribute('aria-expanded','false');}
+    function closeRanking(restore=true){
+      if(!panel.open)return;
+      if(typeof panel.close==='function')panel.close();else panel.removeAttribute('open');
+      closed();if(restore&&menu.open&&!launch.hidden)launch.focus?.({preventScroll:true});
+    }
+    function openRanking(){
+      if(launch.hidden||panel.open||!menu.open)return;
+      try{if(typeof panel.showModal==='function')panel.showModal();else panel.setAttribute('open','');}catch(_){return;}
+      launch.setAttribute('aria-expanded','true');close.focus?.({preventScroll:true});refresh(true);
+    }
+    launch.addEventListener('click',openRanking);
+    close.addEventListener('click',()=>closeRanking());
+    panel.addEventListener('cancel',e=>{e.preventDefault();closeRanking();});
+    panel.addEventListener('close',closed);
+    panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeRanking();}});
+    new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
     const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;
     function clear(){
-      uid=null;epoch++;last=0;pending=false;panel.hidden=true;panel.open=false;profileBadge.hidden=true;
+      uid=null;epoch++;last=0;pending=false;launch.hidden=true;closeRanking(false);profileBadge.hidden=true;
       profileBadge.replaceChildren();personal.replaceChildren();rank.replaceChildren();past.replaceChildren();status.textContent='';history.open=false;message.textContent='Carregando conquistas…';
     }
     function render(data){
@@ -84,7 +107,7 @@
       const account=getAccount();
       if(conta.classList.contains('hidden')||!account?.user_id||!account.approved){if(uid!==null)clear();return;}
       if(uid!==account.user_id){clear();uid=account.user_id;}
-      panel.hidden=false;
+      launch.hidden=false;
       if(pending||(!force&&Date.now()-last<30000)||document.hidden)return;
       const token=epoch;pending=true;last=Date.now();
       try{
@@ -95,7 +118,6 @@
       }catch(e){if(token===epoch){message.textContent='Não foi possível atualizar. Reabra o ranking para tentar novamente.';last=0;}}
       finally{if(token===epoch)pending=false;}
     }
-    panel.addEventListener('toggle',()=>{if(panel.open)refresh(true);});
     new MutationObserver(()=>refresh()).observe(conta,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
     setInterval(()=>refresh(),30000);refresh();

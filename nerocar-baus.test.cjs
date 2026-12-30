@@ -16,6 +16,9 @@ class Element {
   replaceChildren(...nodes){for(const n of this.children)n.parent=null;this.children=[];this._text='';this.append(...nodes);}
   setAttribute(k,v){this.attributes[k]=v;}
   addEventListener(k,v){this.listeners[k]=v;}
+  focus(){}
+  showModal(){this.open=true;}
+  close(){this.open=false;this.listeners.close?.();}
   contains(node){return this===node||this.children.some(c=>c.contains(node));}
   querySelector(sel){for(const c of this.children){if(sel[0]==='#'&&c.id===sel.slice(1)||sel[0]==='.'&&c.classList.contains(sel.slice(1)))return c;const nested=c.querySelector(sel);if(nested)return nested;}return null;}
 }
@@ -25,9 +28,9 @@ const document={hidden:false,createElement:t=>new Element(t),getElementById:id=>
 const window={};const context={window,document,MutationObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(target){this.target=target;}},Intl,Date,setInterval:()=>{},console};
 vm.runInNewContext(fs.readFileSync(require.resolve('./nerocar-baus.js'),'utf8'),context);
 let account={user_id:'u',approved:true};const db={rpc:async name=>({data:name==='nerocar_baus_motorista'?{current_count:151,current_level:'ouro',profile_level:'bronze',king:true,current_month:'2026-12-01',profile_month:'2026-11-01',history:[{month:'2026-11-01',count:85,level:'bronze'}],ranking:[{name:'Adryan',count:151,level:'ouro',me:true}]}:{profile_level:'bronze',king:true,profile_month:'2026-11-01'}})};
-(async()=>{window.NerocarBaus.initDriver({db,getAccount:()=>account});await new Promise(resolve=>setImmediate(resolve));const panel=document.getElementById('nrBauRanking');assert.equal(panel.parent,drawer);assert.equal(conta.querySelector('.nr-home-queue').contains(panel),false);
+(async()=>{window.NerocarBaus.initDriver({db,getAccount:()=>account});await new Promise(resolve=>setImmediate(resolve));const panel=document.getElementById('nrBauRanking');const launch=document.getElementById('nrBauRankingAbrir');assert.equal(launch.parent,drawer);assert.equal(panel.parent,conta);assert.equal(panel.open,false);drawer.open=true;launch.listeners.click();assert.equal(panel.open,true);assert.equal(launch.attributes['aria-expanded'],'true');panel.querySelector('.nr-bau-close').listeners.click();assert.equal(panel.open,false);assert.equal(launch.attributes['aria-expanded'],'false');launch.listeners.click();assert.equal(panel.open,true);
 assert.match(panel.textContent,/151 repasses/);assert.match(panel.textContent,/99 para Rei Nerocar/);assert.match(profile.textContent,/Nerocar Bronze/);assert.match(panel.textContent,/Como funcionam os baús\?/);assert.match(panel.textContent,/250\+/);
 window.NerocarBaus.initPassenger({db,menuId:'nrHomeDrawer',getRide:()=>({uid:'p',ride:'r',token:'t',driver:'d'})});await window.nrBausPassageiroAtualizar();assert.match(dados.textContent,/título permanente/);assert.match(document.getElementById('nrHomeDrawer').textContent,/Como funcionam/);
 dados.replaceChildren();add(dados,'div','','nr-driver-identity');await window.nrBausPassageiroAtualizar();assert.match(dados.textContent,/Nerocar Bronze/);
-account=null;conta.classList.add('hidden');assert.equal(panel.hidden,true);assert.equal(profile.querySelector('.nr-bau-profile').hidden,true);
+account=null;conta.classList.add('hidden');assert.equal(panel.open,false);assert.equal(launch.hidden,true);assert.equal(profile.querySelector('.nr-bau-profile').hidden,true);
 console.log('14 limiares + integração de DOM simulado (ranking, perfil, ajuda, recriação da ficha e saída): OK');})().catch(e=>{console.error(e);process.exitCode=1;});
