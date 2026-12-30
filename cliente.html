@@ -2099,9 +2099,15 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
     </div>
 
     <div id="nrTripResumo" hidden style="margin:12px 0;padding:14px;background:#171717;border:1px solid #665337;border-radius:12px;font-size:14px"></div>
-    <div id="dadosMotorista"
-         class="motorista escondido nerocar-motorista">
-    </div>
+    <button type="button" id="nrFichaMotoristaAbrir" hidden aria-haspopup="dialog" aria-controls="nrFichaMotoristaDialog" aria-expanded="false">
+      <span class="nr-ficha-avatar" aria-hidden="true"><img id="nrFichaMotoristaFoto" alt="" hidden><span id="nrFichaMotoristaAvatar">👤</span></span>
+      <span class="nr-ficha-identidade"><small>Seu motorista</small><strong id="nrFichaMotoristaNome"></strong><span id="nrFichaMotoristaVeiculo"></span></span>
+      <span class="nr-ficha-lateral"><span id="nrFichaMotoristaPlaca" class="nr-ficha-placa"></span><span class="nr-ficha-ver">Ver ficha <span aria-hidden="true">›</span></span></span>
+    </button>
+    <dialog id="nrFichaMotoristaDialog" aria-labelledby="nrFichaMotoristaTitulo">
+      <div class="nr-ficha-cabecalho"><h2 id="nrFichaMotoristaTitulo">Ficha do motorista</h2><button type="button" id="nrFichaMotoristaFechar" aria-label="Fechar ficha do motorista" autofocus>×</button></div>
+      <div id="dadosMotorista" class="motorista escondido nerocar-motorista"></div>
+    </dialog>
 
     <div class="nr-ride-quick-actions"><button type="button" id="nrChatToggle" class="escondido" aria-expanded="false" aria-controls="areaChat" onclick="nrToggleChat()">Abrir chat</button><button type="button" id="nrRideBlock" hidden onclick="document.getElementById('nrBloqueiosAbrir')?.click()">Motoristas bloqueados</button></div>
     <div id="areaChat" class="escondido nerocar-chat">
@@ -4919,7 +4925,7 @@ window.nrReporteBotao=(c,id,status)=>{
  if(!usuarioAtual?.id||!id||!c.driver_name||!['accepted','arrived','in_progress','completed'].includes(status))return;
  const b=document.createElement('button');b.id='nrReporteBotao';b.type='button';b.textContent='⚑ REPORTAR MOTORISTA';
  const contexto={id,uid:usuarioAtual.id,nome:c.driver_name};
- b.onclick=()=>{if(enviando||usuarioAtual?.id!==contexto.uid||corridaId!==contexto.id)return;alvo=contexto;el('nrReporteForm').reset();el('nrReporteNome').textContent=contexto.nome;el('nrReporteMsg').textContent='';modal.hidden=false;el('nrReporteMotivo').focus();};dadosMotorista.append(b);
+ b.onclick=()=>{if(enviando||usuarioAtual?.id!==contexto.uid||corridaId!==contexto.id)return;alvo=contexto;el('nrReporteForm').reset();el('nrReporteNome').textContent=contexto.nome;el('nrReporteMsg').textContent='';window.nrFichaMotoristaFechar?.(false);modal.hidden=false;el('nrReporteMotivo').focus();};dadosMotorista.append(b);
 };
 el('nrReporteFechar').onclick=()=>{if(!enviando)fechar();};
 el('nrReporteForm').onsubmit=async e=>{e.preventDefault();if(enviando||!alvo||usuarioAtual?.id!==alvo.uid||corridaId!==alvo.id)return;const descricao=el('nrReporteDescricao').value.trim();if(!descricao){el('nrReporteMsg').textContent='Descreva o ocorrido.';return;}enviando=true;el('nrReporteEnviar').disabled=true;el('nrReporteFechar').disabled=true;el('nrReporteMsg').textContent='Enviando...';try{const {data,error}=await db.rpc('enviar_reporte_motorista',{p_corrida_id:alvo.id,p_motivo:el('nrReporteMotivo').value,p_descricao:descricao});if(error)throw error;if(data?.success!==true)throw new Error('Não foi possível confirmar o envio.');fechar();notificar('Reporte enviado','Seu relato foi encaminhado à administração.','sucesso');}catch(e){el('nrReporteMsg').textContent='Não foi possível enviar: '+(e.message||'Tente novamente.');}finally{enviando=false;el('nrReporteEnviar').disabled=false;el('nrReporteFechar').disabled=false;}};
@@ -5416,6 +5422,87 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)set(false);
 <script>window.nrWebPushInit?.({db,app:'passageiro',menuId:'nrHomeDrawer',rootId:'areaPassageiro',isReady:()=>!!usuarioAtual?.id});</script>
 <link rel="stylesheet" href="nerocar-baus.css?v=7"><script src="nerocar-baus.js?v=10"></script>
 <script>window.NerocarBaus?.initPassenger({db,getRide:()=>({uid:usuarioAtual?.id,ride:corridaId,token:passageiroToken,driver:window.nrBauRideDriver})});</script>
+
+<style id="nr-ficha-motorista-flutuante">
+#telaCorrida #nrFichaMotoristaAbrir{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:84px;width:100%;box-sizing:border-box;margin:12px 0 0!important;padding:11px 12px!important;background:linear-gradient(135deg,#292927,#202124);color:#f6f0e3;border:1px solid #50483b;border-radius:16px!important;box-shadow:none;text-align:left;cursor:pointer}
+#telaCorrida #nrFichaMotoristaAbrir[hidden],#telaCorrida #nrFichaMotoristaDialog:not([open]){display:none!important}
+#telaCorrida #nrFichaMotoristaAbrir:focus-visible,#telaCorrida #nrFichaMotoristaFechar:focus-visible{outline:2px solid #f1cb77;outline-offset:3px}
+.nr-ficha-avatar{display:grid;place-items:center;width:46px;height:46px;box-sizing:border-box;border-radius:50%;border:1.5px solid #d7ad5f;overflow:hidden;background:#302d26;font-size:22px}
+.nr-ficha-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.nr-ficha-identidade{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nr-ficha-identidade small{font-size:10px;font-weight:550;color:#bbb5aa;line-height:1.1}
+.nr-ficha-identidade strong{font-size:clamp(14px,4.1vw,18px);font-weight:850;line-height:1.15;letter-spacing:-.2px;color:#f7f2e7;overflow-wrap:anywhere}
+.nr-ficha-identidade>span{font-size:11px;font-weight:550;color:#c6bfb1;line-height:1.2;overflow-wrap:anywhere}
+.nr-ficha-lateral{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0}
+.nr-ficha-placa{display:block;padding:6px 7px;border:1px solid #675638;border-radius:7px;background:#17191b;color:#ffda87;font-size:clamp(12px,3.8vw,16px);font-weight:900;line-height:1.1;letter-spacing:.2px;white-space:nowrap}
+.nr-ficha-ver{display:flex;align-items:center;gap:4px;color:#e8bf6d;font-size:10px;font-weight:750;white-space:nowrap}
+.nr-ficha-ver span{font-size:20px;line-height:.8}
+#telaCorrida #nrFichaMotoristaDialog[open]{display:block;position:fixed;inset:0;margin:auto;width:min(94vw,450px);max-width:calc(100vw - 20px);height:max-content;max-height:88vh;max-height:min(88dvh,720px);padding:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#242424,#181a1d);color:#f8f4eb;border:1px solid #8c7442;border-radius:22px;box-shadow:0 22px 60px #000b;animation:nrFichaMotoristaIn .22s ease-out}
+#nrFichaMotoristaDialog::backdrop{background:#07080bcc;backdrop-filter:blur(4px)}
+#telaCorrida #nrFichaMotoristaDialog .nr-ficha-cabecalho{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 14px 12px;background:#222326;border-bottom:1px solid #554932}
+#telaCorrida .nr-ficha-cabecalho h2{min-width:0;font-size:19px;line-height:1.2;margin:0;color:#f8f3e6;font-weight:850;letter-spacing:-.3px}
+#telaCorrida #nrFichaMotoristaFechar{display:grid;place-items:center;flex:0 0 38px;width:38px!important;height:38px!important;min-height:38px!important;margin:0!important;padding:0!important;font-size:27px;line-height:1;border-radius:10px!important;border:1px solid #72603c;background:#3b3426;color:#ffe6a7;box-shadow:none}
+#telaCorrida #nrFichaMotoristaDialog #dadosMotorista{margin:0!important;padding:14px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+@keyframes nrFichaMotoristaIn{from{opacity:0;transform:translateY(13px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:350px){#telaCorrida #nrFichaMotoristaAbrir{grid-template-columns:40px minmax(0,1fr) auto;gap:7px;padding:10px 8px!important}.nr-ficha-avatar{width:40px;height:40px}.nr-ficha-placa{padding:5px}.nr-ficha-identidade>span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#telaCorrida #nrFichaMotoristaDialog[open]{animation:none}}
+</style>
+
+<script id="nr-ficha-motorista-flutuante-js">
+(()=>{
+ const el=id=>document.getElementById(id), ride=el('telaCorrida'), card=el('dadosMotorista'), trigger=el('nrFichaMotoristaAbrir'), dialog=el('nrFichaMotoristaDialog'), close=el('nrFichaMotoristaFechar');
+ const pic=el('nrFichaMotoristaFoto'), avatar=el('nrFichaMotoristaAvatar');
+ if(!ride||!card||!trigger||!dialog||!close)return;
+ let currentKey='',currentStatus='';
+ function closeCard(restore=true){
+   if(dialog.open){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
+   trigger.setAttribute('aria-expanded','false');
+   if(restore&&!trigger.hidden&&!ride.classList.contains('escondido'))trigger.focus?.({preventScroll:true});
+ }
+ function sync(){
+   const name=card.querySelector('.nr-driver-name');
+   const visible=!!name&&!card.classList.contains('escondido')&&!ride.classList.contains('escondido');
+   const key=visible&&corridaId?JSON.stringify([String(corridaId),String(window.nrBauRideDriver||'')]):'';
+   const status=ride.dataset.rideStatus||'';
+   if(!key){
+     trigger.hidden=true;closeCard(false);currentKey='';currentStatus='';
+     if(pic.hasAttribute('src'))pic.removeAttribute('src');pic.hidden=true;avatar.hidden=false;
+     el('nrFichaMotoristaNome').textContent='';el('nrFichaMotoristaVeiculo').textContent='';el('nrFichaMotoristaPlaca').textContent='';
+     return;
+   }
+   if((currentKey&&key!==currentKey)||(currentStatus&&status!==currentStatus&&status==='completed'))closeCard(false);
+   currentKey=key;currentStatus=status;
+   const model=card.querySelector('.nr-driver-car-info strong')?.textContent||'';
+   const color=card.querySelector('.nr-driver-car-info span')?.textContent||'';
+   const plate=card.querySelector('.nr-driver-plate strong')?.textContent||'—';
+   el('nrFichaMotoristaNome').textContent=name.textContent;
+   el('nrFichaMotoristaVeiculo').textContent=[model,color].filter(Boolean).join(' · ');
+   el('nrFichaMotoristaPlaca').textContent=plate;
+   const src=card.querySelector('#nrFotoMotoristaViagem img')?.getAttribute('src')||'';
+   if(src&&/^data:image\/jpeg;base64,/.test(src)){
+     if(pic.getAttribute('src')!==src){pic.src=src;pic.hidden=false;avatar.hidden=true;}
+   }else{if(pic.hasAttribute('src'))pic.removeAttribute('src');pic.hidden=true;avatar.hidden=false;}
+   trigger.hidden=false;
+ }
+ function openCard(){
+   sync();if(trigger.hidden||dialog.open)return;
+   try{if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
+   catch(_){return;}
+   trigger.setAttribute('aria-expanded','true');
+   dialog.scrollTop=0;close.focus?.({preventScroll:true});
+ }
+ trigger.addEventListener('click',openCard);
+ close.addEventListener('click',()=>closeCard());
+ dialog.addEventListener('cancel',e=>{e.preventDefault();closeCard();});
+ dialog.addEventListener('close',()=>{if(!dialog.open)trigger.setAttribute('aria-expanded','false');});
+ dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeCard();});
+ pic.addEventListener('error',()=>{pic.hidden=true;avatar.hidden=false;});
+ window.nrFichaMotoristaFechar=closeCard;
+ new MutationObserver(sync).observe(card,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','src']});
+ new MutationObserver(sync).observe(ride,{attributes:true,attributeFilter:['class','data-ride-status']});
+ sync();
+})();
+</script>
 </body>
 </html>
 
