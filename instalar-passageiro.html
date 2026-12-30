@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nerocar Passageiro">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Nerocar Passageiro · Instalar ou acessar</title>
+<title>Instalar Nerocar Passageiro no iPhone</title>
 <link rel="manifest" href="nerocar-passageiro.webmanifest">
 <link rel="apple-touch-icon" href="nerocar-passageiro-icon.png">
 <meta name="robots" content="noindex">
@@ -51,45 +51,62 @@ details[open] .num{background:var(--gold);color:#20190c}
 footer{font-size:11px;text-align:center;margin:20px 0;color:var(--muted)}footer a{color:#bfc2c8}
 :focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:350px){body{padding-left:12px;padding-right:12px}.hero h1{font-size:19px}h2{font-size:26px}}
+/* Guia dedicado ao iPhone: todas as etapas ficam visíveis sem menus de outras plataformas. */
+.hero{margin:12px 0 15px}
+h2{font-size:clamp(25px,7vw,32px);margin-bottom:7px}
+#nrIntro{font-size:13px;margin-bottom:15px}
+.install-card{background:#191b1f;border:1px solid #5a4d30;border-radius:18px;padding:12px}
+.install-heading{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--gold)}
+.install-heading .share-symbol{width:43px;height:43px;background:#322a1a;border-color:#69552e}
+.install-heading .share-symbol svg{width:25px;height:25px}
+.install-heading strong{display:block;font-size:15px;letter-spacing:-.3px}
+.install-heading small{display:block;font-size:11px;line-height:1.4;color:#c2beb3;margin-top:3px}
+.install-card details{margin:7px 0 0;border-radius:12px}
+.install-card summary{min-height:54px;padding:9px 10px}
+.step-label{display:flex;flex-direction:column;gap:2px}
+.step-label strong{font-size:14px;line-height:1.2}
+.step-label small{font-size:11px;font-weight:500;color:#b7b8bd}
+.step-body p{font-size:13px;line-height:1.45;margin:0 0 7px}
+.step-body p:last-child{margin-bottom:0}
+.step-body .tiny,.tiny{font-size:11.5px;color:#b8b7bc}
+.install-help summary{font-size:12px;min-height:43px}
+.install-help a{color:var(--gold)}
+#nrOtherBrowser p{color:#f1deb1;font-size:12.5px;margin:5px 0}
+#nrHomeGuide{scroll-margin-top:12px}
 </style>
 </head>
 <body>
 <main>
-<nav><a href="./">‹ Voltar ao site</a><span id="nrPlatform">Nerocar</span></nav>
-<header class="hero"><img src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="60" height="60"><div><h1>Nerocar Passageiro</h1><p>Seu transporte em Nerópolis</p></div></header>
-<h2 id="nrTitle">Seu próximo destino, <em>a um toque.</em></h2>
-<p id="nrIntro">Instale o aplicativo ou acesse o Nerocar agora.</p>
-<section id="nrAndroid" hidden class="access">
-<h3>Aplicativo para Android</h3><p>Instale ou abra o Nerocar pela loja oficial.</p>
-<a class="action primary" href="https://play.google.com/store/apps/details?id=com.nerocarviagens.clientes">Abrir na Google Play →</a>
-</section>
-<section id="nrAccess" class="access">
-<h3>Precisa de uma corrida agora?</h3>
-<p>Entre no Nerocar mesmo sem instalar.</p>
-<a class="action primary" id="nrOpenWeb" href="cliente.html?modo=web">Acessar Nerocar agora →</a>
-<p id="nrWebNote" class="small">Você pode solicitar corridas pelo navegador. Para receber notificações no iPhone, instale o aplicativo na tela de início.</p>
-</section>
-<section id="nrIos" hidden>
-<h3 class="section-title">Adicionar à tela de início</h3>
-<p>Use os controles reais do Safari. O iPhone não permite instalar um site automaticamente.</p>
-<div id="nrOtherBrowser" class="notice" hidden>Abra o Safari e cole o endereço abaixo. Se estiver no WhatsApp, saia do navegador interno do aplicativo.
-<div class="field"><input id="nrInstallLink" readonly aria-label="Endereço para abrir no Safari" value="https://nerocarviagens.com.br/instalar-passageiro.html"><button type="button" class="action secondary" id="nrCopyLink">Copiar link</button></div><span id="nrCopyStatus" role="status"></span></div>
+<nav><a href="./">‹ Voltar ao site</a><span id="nrPlatform">iPhone / iPad</span></nav>
+<header class="hero"><img src="nerocar-passageiro-icon.png" alt="Ícone Nerocar Passageiro" width="60" height="60"><div><h1>Nerocar Passageiro</h1><p>Instalação gratuita no iPhone e iPad</p></div></header>
+<h2 id="nrTitle">Nerocar na <em>tela de início.</em></h2>
+<p id="nrIntro">Adicione o ícone do Nerocar para abrir o aplicativo como qualquer outro app.</p>
+<div id="nrOtherBrowser" class="notice" hidden>
+<strong id="nrBrowserTitle">Abra esta página no Safari</strong>
+<p id="nrBrowserText">Copie o endereço, abra o Safari e cole na barra de endereço.</p>
+<div class="field"><input id="nrInstallLink" readonly aria-label="Endereço para abrir no Safari" value="https://nerocarviagens.com.br/instalar-passageiro.html"><button type="button" class="action primary" id="nrCopyLink">Copiar link</button></div><span id="nrCopyStatus" role="status"></span>
+</div>
+<section id="nrIos" aria-label="Instalação no iPhone ou iPad">
+<div class="install-card">
+<div class="install-heading"><span class="share-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><div><strong>Instale pelo menu do Safari</strong><small>Use o botão real do navegador, não um botão da página.</small></div></div>
 <details id="nrInstallStep1" open>
-<summary><span class="num">1</span> Abra Compartilhar no Safari</summary>
-<div class="step-body"><p>Se a barra do navegador estiver oculta, toque na barra de endereço ou role um pouco a página para cima. Na barra real do Safari, toque em <b>Compartilhar</b> ou em <b>Mais (•••)</b> e depois em Compartilhar.</p>
-<div class="safari-tip"><span class="share-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg></span><span>Procure este símbolo na barra do navegador, não dentro da página.</span></div><button class="action secondary" type="button" data-next="2">Próximo passo →</button></div>
+<summary><span class="num">1</span><span class="step-label"><strong>Compartilhar</strong><small>Na barra do Safari</small></span></summary>
+<div class="step-body"><p>Toque no símbolo de compartilhar <b>↑</b> na barra do Safari. Se houver <b>•••</b>, toque nele e escolha <b>Compartilhar</b>.</p><p class="tiny">Se a barra estiver oculta, role a página um pouco para cima para mostrá-la. Ela pode estar em cima ou embaixo.</p></div>
 </details>
 <details id="nrInstallStep2">
-<summary><span class="num">2</span> Adicione à Tela de Início</summary>
-<div class="step-body"><p>No menu de compartilhamento do Safari, deslize as opções para cima até encontrar <b>Adicionar à Tela de Início</b>.</p><p>Se não aparecer, toque em <b>Editar Ações</b> no fim da lista e procure essa ação. Não é necessário abrir os Ajustes do iPhone.</p><button class="action secondary" type="button" data-next="3">Próximo passo →</button></div>
+<summary><span class="num">2</span><span class="step-label"><strong>Adicionar à Tela de Início</strong><small>Role o menu de compartilhamento</small></span></summary>
+<div class="step-body"><p>Deslize a lista de ações para cima e toque em <b>Adicionar à Tela de Início</b>. Se não estiver na lista, toque em <b>Editar Ações</b> ao final e procure essa opção.</p></div>
 </details>
 <details id="nrInstallStep3">
-<summary><span class="num">3</span> Confirme em Adicionar</summary>
-<div class="step-body"><p>Se houver a opção <b>Abrir como App da Web</b>, mantenha-a ativada. Toque em <b>Adicionar</b>, na própria tela do iPhone.</p><button class="action primary" type="button" id="nrInstalledDone">Já adicionei à tela de início</button></div>
+<summary><span class="num">3</span><span class="step-label"><strong>Adicionar</strong><small>Confirme no iPhone</small></span></summary>
+<div class="step-body"><p>Se aparecer, mantenha <b>Abrir como App da Web</b> ligado. Toque em <b>Adicionar</b> na tela do iPhone.</p><button class="action primary" type="button" id="nrInstalledDone">Já adicionei à tela de início</button></div>
 </details>
-<section id="nrHomeGuide" hidden tabindex="-1"><h3>Abra pelo ícone na tela de início</h3><p>Saia do Safari, vá à tela inicial e procure pelo Nerocar Passageiro. Ao tocar no ícone, o aplicativo deve abrir sem o tutorial.</p><div class="brand"><img src="nerocar-passageiro-icon.png" alt=""><strong>Nerocar Passageiro</strong></div></section>
-<p class="small">Se a opção de instalação não estiver disponível, use <b>Acessar Nerocar agora</b> acima.</p>
-<p class="small"><a style="color:#e4c16d" href="https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener">Ajuda oficial da Apple sobre instalar sites</a></p>
+</div>
+<section id="nrHomeGuide" hidden tabindex="-1"><h3>Agora abra pelo ícone!</h3><p>Saia do Safari, volte à tela inicial do iPhone e toque em Nerocar Passageiro.</p><div class="brand"><img src="nerocar-passageiro-icon.png" alt=""><strong>Nerocar Passageiro</strong></div></section>
+<details class="install-help" id="nrHelp">
+<summary>Não encontrou a opção de adicionar?</summary>
+<div class="step-body"><p>Confira se está no Safari completo, e não no navegador interno do WhatsApp. No menu Compartilhar, vá até o final da lista de ações e procure <b>Editar Ações</b>.</p><p class="tiny"><a href="https://support.apple.com/pt-br/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener">Ver instruções oficiais da Apple</a></p><p class="tiny">Se não conseguir instalar agora, é possível <a id="nrOpenWeb" href="cliente.html?modo=web">acessar temporariamente pelo navegador</a>. As notificações no iPhone dependem da instalação.</p></div>
+</details>
 </section>
 <section class="notice" id="nrRef" hidden><strong>Seu código de indicação</strong><p>Copie o código caso ele não apareça automaticamente no cadastro.</p><div class="field"><input id="nrRefCode" aria-label="Código de indicação" readonly><button type="button" class="action secondary" id="nrRefCopy">Copiar</button></div><span id="nrRefStatus" role="status"></span></section>
 <footer><a href="privacidade.html">Política de Privacidade</a> · <a href="excluir-conta.html">Exclusão de conta</a></footer>
@@ -99,19 +116,15 @@ footer{font-size:11px;text-align:center;margin:20px 0;color:var(--muted)}footer 
 const by=id=>document.getElementById(id);
 const ua=navigator.userAgent||'';
 const ios=/iPhone|iPad|iPod/i.test(ua)||((navigator.platform==='MacIntel'||/Macintosh/i.test(ua))&&(navigator.maxTouchPoints||0)>1);
-const android=/Android/i.test(ua);
 const safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV|WhatsApp|GSA/i.test(ua);
-const query=new URLSearchParams(location.search),preview=query.get('demonstracao')==='1';
+const query=new URLSearchParams(location.search);
 const ref=query.get('indicacao');
 const app=new URL('cliente.html',location.href);
 app.search=location.search;app.hash=location.hash;app.searchParams.delete('demonstracao');app.searchParams.set('modo','web');
 by('nrOpenWeb').href=app.href;
-by('nrPlatform').textContent=ios||preview?'iPhone / iPad':android?'Android':'Acesso web';
-by('nrIos').hidden=!(ios||preview);
-by('nrAndroid').hidden=!android||preview;
-if(android&&!preview){by('nrIntro').textContent='Instale pela Google Play ou acesse pelo navegador.';by('nrWebNote').textContent='Alternativa para acessar sua conta pelo navegador.';}
-if(!ios&&!android&&!preview){by('nrWebNote').textContent='Acesse sua conta pelo navegador.';}
-by('nrOtherBrowser').hidden=!(ios&&!safari);
+by('nrOtherBrowser').hidden=ios&&safari;
+if(!ios){by('nrBrowserTitle').textContent='Abra este link no seu iPhone ou iPad';by('nrBrowserText').textContent='Copie o link, envie ao iPhone e abra pelo Safari. Esta página é exclusiva para instalação no iOS.';}
+else if(!safari){by('nrBrowserTitle').textContent='Abra o link no Safari';by('nrBrowserText').textContent='Copie o endereço, abra o Safari e cole na barra de endereço. Se estiver no WhatsApp, saia do navegador interno.';}
 const link=new URL('instalar-passageiro.html',location.href);
 if(ref&&/^[a-f0-9]{12}$/i.test(ref))link.searchParams.set('indicacao',ref);
 by('nrInstallLink').value=link.href;
@@ -121,7 +134,7 @@ if(ref&&/^[a-f0-9]{12}$/i.test(ref)){by('nrRefCode').value=ref.toUpperCase();by(
 const steps=[1,2,3].map(n=>by('nrInstallStep'+n)),home=by('nrHomeGuide');
 const reveal=element=>{element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
 steps.forEach(step=>step.addEventListener('toggle',()=>{if(step.open){steps.forEach(other=>{if(other!==step)other.open=false;});home.hidden=true;}}));
-document.querySelectorAll('[data-next]').forEach(button=>button.onclick=()=>{const target=steps[Number(button.dataset.next)-1];if(!target)return;steps.forEach(step=>step.open=step===target);reveal(target);target.querySelector('summary').focus({preventScroll:true});});
+
 by('nrInstalledDone').onclick=()=>{steps.forEach(step=>step.open=false);home.hidden=false;home.focus({preventScroll:true});reveal(home);};
 })();
 </script>
