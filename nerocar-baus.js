@@ -83,15 +83,17 @@
     const helpPane=el('section','nr-bau-subview');helpPane.id='nrBauHelpPane';helpPane.hidden=true;helpPane.append(helpContent());
     body.append(personal,featured(),el('h3','','Top 10 do mês'),rank,message,actions);panel.append(body,history,helpPane);menu.append(panel);
     // Uma única janela nativa: navegação pelo menu, ranking, histórico e explicação.
-    let previousScroll=0,previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
+    let previousScroll=0,previousLabel=menu.getAttribute('aria-label')||'Menu do motorista',rankingScroll=0,view='ranking';
     const subtitle=heading.children[1];
     function setView(next,restore=true){
+      if(view==='ranking'&&next!=='ranking')rankingScroll=menu.scrollTop;
+      const prior=view;view=next;
       body.hidden=next!=='ranking';history.hidden=next!=='history';helpPane.hidden=next!=='help';
       const name=next==='history'?'Histórico de conquistas':next==='help'?'Como funcionam os baús?':'Ranking Nerocar';
       title.textContent=name;subtitle.textContent=next==='ranking'?'Elite Nerocar • Top 10 mensal':'Elite Nerocar';
       menu.setAttribute('aria-label',name);
-      close.setAttribute('aria-label','Fechar e voltar ao menu');
-      if(restore){menu.scrollTop=0;close.focus?.({preventScroll:true});}
+      close.setAttribute('aria-label',next==='ranking'?'Fechar ranking':'Voltar ao ranking');
+      if(restore){menu.scrollTop=next==='ranking'?rankingScroll:0;(next==='ranking'?(prior==='history'?historyButton:helpButton):close).focus?.({preventScroll:true});}
     }
     function closeRanking(restore=true){
       if(panel.hidden)return;
@@ -100,10 +102,10 @@
       launch.setAttribute('aria-expanded','false');
       if(restore&&menu.open&&!launch.hidden){menu.scrollTop=previousScroll;launch.focus?.({preventScroll:true});}
     }
-    function back(){closeRanking();}
+    function back(){if(view==='ranking')closeRanking();else setView('ranking');}
     function openRanking(){
       if(launch.hidden||!panel.hidden||!menu.open)return;
-      previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';
+      previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu do motorista';rankingScroll=0;
       menu.classList.add('nr-bau-show-ranking');panel.hidden=false;setView('ranking',false);
       launch.setAttribute('aria-expanded','true');
       menu.scrollTop=0;close.focus?.({preventScroll:true});refresh(true);
@@ -112,7 +114,7 @@
     close.addEventListener('click',back);
     historyButton.addEventListener('click',()=>setView('history'));
     helpButton.addEventListener('click',()=>setView('help'));
-    // Fechar, Voltar/ESC e toque no fundo retornam diretamente ao menu do motorista.
+    // Voltar/ESC e toque no fundo voltam uma tela, nunca fechando o menu indevidamente.
     menu.addEventListener('cancel',e=>{if(!panel.hidden){e.preventDefault();e.stopImmediatePropagation?.();back();}},true);
     menu.addEventListener('click',e=>{if(!panel.hidden&&e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopImmediatePropagation?.();back();}}},true);
     new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
