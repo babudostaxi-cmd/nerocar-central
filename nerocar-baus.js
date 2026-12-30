@@ -40,17 +40,17 @@
     d.append(body);return d;
   }
   function initDriver({db,getAccount}){
-    const conta=document.getElementById('conta'),queue=conta?.querySelector('.nr-home-queue'),profile=conta?.querySelector('.nr-profile-compact');
-    if(!conta||!queue||!profile)return;
+    const conta=document.getElementById('conta'),menu=document.getElementById('nrDriverDrawer'),profile=menu?.querySelector('.nr-profile-compact');
+    if(!conta||!menu||!profile)return;
     const panel=el('details','nr-bau-panel');panel.id='nrBauRanking';panel.hidden=true;
     const summary=el('summary','nr-bau-summary');
-    const label=el('span','nr-bau-summary-label');label.append(el('strong','','Elite Nerocar'),el('small','','Top 10 • Repasses do mês'));
+    const label=el('span','nr-bau-summary-label');label.append(el('strong','','Ranking Nerocar'),el('small','','Elite Nerocar • Top 10'));
     const status=el('span','nr-bau-mini-status','');summary.append(chest('ouro'),label,status,el('span','nr-bau-chevron','⌄'));panel.append(summary);
     const body=el('div','nr-bau-panel-body');
     const personal=el('div','nr-bau-personal'),rank=el('div','nr-bau-rank'),message=el('p','nr-bau-message','Carregando conquistas…');
     message.setAttribute('role','status');
     const history=el('details','nr-bau-history');history.append(el('summary','','Histórico de conquistas'));const past=el('div');history.append(past);
-    body.append(personal,el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);queue.after(panel);
+    body.append(personal,el('h3','','Top 10 do mês'),rank,message,history,help());panel.append(body);profile.after(panel);
     const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;
     function clear(){
