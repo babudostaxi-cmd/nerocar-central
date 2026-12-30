@@ -12,7 +12,16 @@
   ];
   function tier(n){return levels.reduce((a,l)=>n>=l.min?l:a,levels[0]);}
   function level(id){return levels.find(l=>l.id===id)||levels[0];}
-  if(typeof module==='object'&&module.exports){module.exports={levels,tier,level};return;}
+  // Cada categoria é comemorada uma vez por mês, sem repetir após uma redução de repasses.
+  function nextCelebration(data,seen){
+    const valid=v=>typeof v==='string'&&/^\d{4}-\d{2}-01$/.test(v);
+    const current=tier(Math.max(0,Number(data.current_count)||0));
+    const previous=level(data.profile_level);
+    const options=[{month:data.current_month,tier:current,count:Math.max(0,Number(data.current_count)||0),closed:false},
+      {month:data.profile_month,tier:previous,count:null,closed:true}];
+    return options.find(a=>valid(a.month)&&a.tier.min>0&&a.tier.min>seen(a.month))||null;
+  }
+  if(typeof module==='object'&&module.exports){module.exports={levels,tier,level,nextCelebration};return;}
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const month=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return '';return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(v+'T12:00:00Z'));};
   function chest(id){
@@ -120,12 +129,68 @@
     new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
     const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;
+    let celebrationData=null,celebrationNode=null,celebrationUntil=0,nextCelebrationAt=0;
+    const seenAwards=new Map();
+    function awardKey(m){return 'nr_bau_celebrado_v1:'+uid+':'+m;}
+    function seenAward(m){
+      const key=awardKey(m);
+      let saved=0;try{saved=Number(root.localStorage?.getItem(key))||0;}catch(_){}
+      return Math.max(seenAwards.get(key)||0,saved);
+    }
+    function markAward(m,n){
+      const key=awardKey(m);seenAwards.set(key,Math.max(seenAward(m),n));
+      try{root.localStorage?.setItem(key,String(seenAwards.get(key)));}catch(_){}
+    }
+    function dismissCelebration(){
+      if(celebrationNode){celebrationNode.remove();celebrationNode=null;}
+      celebrationUntil=0;
+    }
+    function safeToCelebrate(){
+      if(!uid||document.hidden||conta.classList.contains('hidden'))return false;
+      if(['modo-corrida','nr-rep-aberto','nr-rep-map-picking','nr-startup-loading'].some(c=>document.body.classList.contains(c)))return false;
+      const incoming=document.getElementById('nrRepReceber');
+      return (!incoming||incoming.classList.contains('hidden'))&&!document.getElementById('nrRepasseArea')?.open&&!document.querySelector('dialog[open]');
+    }
+    function maybeCelebrate(){
+      const now=Date.now();
+      if(celebrationNode){
+        if(now>=celebrationUntil||!safeToCelebrate())dismissCelebration();
+        return;
+      }
+      if(!celebrationData||now<nextCelebrationAt||!safeToCelebrate())return;
+      const achievement=nextCelebration(celebrationData,seenAward);
+      if(!achievement)return;
+      const l=achievement.tier;
+      const banner=el('section','nr-bau-award-toast nr-bau-award-'+l.id);
+      banner.id='nrBauCelebration';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');banner.setAttribute('aria-atomic','true');
+      const visual=el('div','nr-bau-award-visual');visual.setAttribute('aria-hidden','true');
+      visual.append(el('span','nr-bau-award-halo'),chest(l.id));
+      const confetti=el('div','nr-bau-confetti');confetti.setAttribute('aria-hidden','true');
+      for(let i=0;i<18;i++){
+        const bit=el('i','nr-bau-confetti-bit');
+        const angle=(i/18)*Math.PI*2;
+        bit.style.setProperty('--dx',Math.round(Math.cos(angle)*(105+(i%3)*21))+'px');
+        bit.style.setProperty('--dy',Math.round(Math.sin(angle)*(60+(i%4)*12))+'px');
+        bit.style.setProperty('--rot',(i*53-270)+'deg');
+        bit.style.setProperty('--wait',(i%4)*35+'ms');
+        confetti.append(bit);
+      }
+      visual.append(confetti);
+      const label=achievement.closed?'Baú conquistado • '+month(achievement.month):'Meta mensal alcançada';
+      const copy=achievement.closed?'Seu baú do mês encerrado está no perfil.':
+        l.id==='rei'&&celebrationData.king?'Você conquistou o título permanente de Rei Nerocar! Seu baú mensal será atualizado no fechamento.':
+        'Você alcançou '+achievement.count.toLocaleString('pt-BR')+' repasses confirmados! O baú do perfil será atualizado no fechamento do mês.';
+      banner.append(visual,el('span','nr-bau-award-kicker',label),el('h2','','Parabéns, motorista!'),el('strong','nr-bau-award-name',l.name),el('p','',copy));
+      document.body.append(banner);celebrationNode=banner;celebrationUntil=now+6500;nextCelebrationAt=now+12000;
+      markAward(achievement.month,l.min);
+    }
     function clear(){
+      dismissCelebration();celebrationData=null;nextCelebrationAt=0;
       uid=null;epoch++;last=0;pending=false;launch.hidden=true;closeRanking(false);profileBadge.hidden=true;
       profileBadge.replaceChildren();personal.replaceChildren();rank.replaceChildren();past.replaceChildren();status.textContent='';message.textContent='Carregando conquistas…';
     }
     function render(data){
-      if(!data||!('current_count' in data)){message.textContent='Conquistas disponíveis para motoristas aprovados.';return;}
+      if(!data||!('current_count' in data)){celebrationData=null;message.textContent='Conquistas disponíveis para motoristas aprovados.';return;}
       const count=Math.max(0,Number(data.current_count)||0),cur=tier(count),next=levels[levels.indexOf(cur)+1];
       profileBadge.replaceChildren(badge(data.profile_level,data.king),el('small','nr-bau-date','Baú de '+month(data.profile_month)));profileBadge.hidden=false;
       status.textContent=count.toLocaleString('pt-BR')+' rep.';
@@ -147,6 +212,7 @@
       if(!rows.length)past.append(el('p','nr-bau-message','Nenhum mês com repasses confirmados encerrado ainda.'));
       rows.forEach(r=>{const line=el('div','nr-bau-past-row');line.append(chest(r.level),el('span','',month(r.month)+' · '+level(r.level).name),el('strong','',String(r.count)));past.append(line);});
       message.textContent='';
+      celebrationData=data;maybeCelebrate();
     }
     async function refresh(force=false){
       const account=getAccount();
@@ -165,7 +231,7 @@
     }
     new MutationObserver(()=>refresh()).observe(conta,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
-    setInterval(()=>refresh(),30000);refresh();
+    setInterval(()=>refresh(),30000);setInterval(maybeCelebrate,1000);refresh();
   }
   function initPassenger({db,menuId,getRide}){
     const menu=document.getElementById(menuId);
