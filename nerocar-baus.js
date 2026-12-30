@@ -62,12 +62,6 @@
   function actionButton(text,kind){
     const b=el('button','nr-bau-action nr-bau-action-'+kind);b.type='button';b.append(el('span','',text),el('span','nr-bau-action-arrow','›'));return b;
   }
-  function makeInfoPane(id){
-    const pane=el('section','nr-bau-info-pane');pane.id=id;pane.hidden=true;
-    const header=el('header','nr-bau-dialog-head'),heading=el('div','nr-bau-dialog-title'),h=el('h2','','Como funcionam os baús?');h.id=id+'Title';heading.append(h);
-    const close=el('button','nr-bau-close','×');close.type='button';close.setAttribute('aria-label','Fechar explicação');
-    header.append(chest('ouro'),heading,close);pane.append(header,helpContent());pane.setAttribute('aria-labelledby',h.id);return {pane,close};
-  }
   function initDriver({db,getAccount}){
     const conta=document.getElementById('conta'),menu=document.getElementById('nrDriverDrawer'),profile=menu?.querySelector('.nr-profile-compact');
     if(!conta||!menu||!profile)return;
@@ -233,41 +227,15 @@
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true);});
     setInterval(()=>refresh(),30000);setInterval(maybeCelebrate,1000);refresh();
   }
-  function initPassenger({db,menuId,getRide}){
-    const menu=document.getElementById(menuId);
-    if(menu){
-      const open=actionButton('Como funcionam os baús?','help');open.classList.add('nr-bau-menu-help');open.setAttribute('aria-controls','nrBauHelpMenuPane');
-      const {pane,close}=makeInfoPane('nrBauHelpMenuPane');menu.append(open,pane);
-      let previousScroll=0,previousLabel='';
-      function resetHelp(restore=true){
-        if(pane.hidden)return;pane.hidden=true;menu.classList.remove('nr-bau-show-help');menu.setAttribute('aria-label',previousLabel);
-        if(restore&&menu.open){menu.scrollTop=previousScroll;open.focus?.({preventScroll:true});}
-      }
-      open.addEventListener('click',()=>{if(!menu.open||!pane.hidden)return;previousScroll=menu.scrollTop;previousLabel=menu.getAttribute('aria-label')||'Menu Nerocar';pane.hidden=false;menu.classList.add('nr-bau-show-help');menu.setAttribute('aria-label','Como funcionam os baús?');menu.scrollTop=0;close.focus?.({preventScroll:true});});
-      close.addEventListener('click',()=>resetHelp());
-      menu.addEventListener('cancel',ev=>{if(!pane.hidden){ev.preventDefault();ev.stopImmediatePropagation?.();resetHelp();}},true);
-      menu.addEventListener('click',ev=>{if(!pane.hidden&&ev.target===menu){const r=menu.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom){ev.preventDefault();ev.stopImmediatePropagation?.();resetHelp();}}},true);
-      new MutationObserver(()=>{if(!menu.open)resetHelp(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
-    }
+  // Passageiros veem apenas o distintivo; a explicação permanece no app do motorista.
+  function initPassenger({db,getRide}){
     const container=document.getElementById('dadosMotorista');if(!container)return;
-    // Na ficha da corrida, a explicação abre um diálogo próprio, pois não há menu aberto.
-    const rideDialog=el('dialog','nr-bau-passenger-dialog');rideDialog.id='nrBauRideHelpDialog';
-    const info=makeInfoPane('nrBauRideHelpPane');info.pane.hidden=false;rideDialog.append(info.pane);rideDialog.setAttribute('aria-labelledby','nrBauRideHelpPaneTitle');
-    document.body.append(rideDialog);
-    function closeRideHelp(){if(rideDialog.open){if(typeof rideDialog.close==='function')rideDialog.close();else rideDialog.removeAttribute('open');}}
-    info.close.addEventListener('click',closeRideHelp);
-    rideDialog.addEventListener('cancel',ev=>{ev.preventDefault();closeRideHelp();});
-    rideDialog.addEventListener('click',ev=>{if(ev.target===rideDialog){const r=rideDialog.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeRideHelp();}});
-    function rideHelpButton(){
-      const btn=actionButton('Como funcionam os baús?','help');btn.setAttribute('aria-haspopup','dialog');btn.setAttribute('aria-controls',rideDialog.id);
-      btn.addEventListener('click',()=>{if(rideDialog.open)return;try{if(typeof rideDialog.showModal==='function')rideDialog.showModal();else rideDialog.setAttribute('open','');info.close.focus?.({preventScroll:true});}catch(_){}});return btn;
-    }
     let key='',pending=false,last=0,result=null,part=null;
     function reset(k){key=k;pending=false;last=0;result=null;part=null;}
     function draw(){
       const identity=container.querySelector('.nr-driver-identity');
       if(!identity||!result?.profile_level)return;
-      if(!part){part=el('div','nr-bau-passenger');part.append(badge(result.profile_level,result.king),el('small','nr-bau-date','Baú de '+month(result.profile_month)),rideHelpButton());}
+      if(!part){part=el('div','nr-bau-passenger');part.append(badge(result.profile_level,result.king),el('small','nr-bau-date','Baú de '+month(result.profile_month)));}
       if(!identity.contains(part))identity.append(part);
     }
     async function render(){

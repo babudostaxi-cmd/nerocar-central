@@ -582,7 +582,8 @@ body.nr-cadastro-aberto{overflow:hidden}
 #nrRepHistorico button:focus-visible,#nrRepHistorico input:focus-visible{outline:2px solid #ffd24c;outline-offset:2px}
 #nrRepTela.nr-rep-hist-locked{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){#nrRepHistorico .nr-rep-hist-card{animation:none}}
-</style></head>
+</style><link rel="stylesheet" href="nerocar-reputacao.css?v=1"><script src="nerocar-reputacao.js?v=1"></script>
+</head>
 
 <body class="nr-startup-loading">
 <section id="nrStartup" class="nr-startup-layer" aria-label="Inicialização Nerocar Motorista">
@@ -747,7 +748,7 @@ body.nr-cadastro-aberto{overflow:hidden}
  <p id="nrFotoMensagem" class="nr-foto-small" role="status" aria-live="polite"></p></div></details>
 
 <details id="minhaReputacaoMotorista" style="margin-top:12px;border-top:1px solid #444;padding-top:12px">
-<summary style="cursor:pointer;color:#ffc629;font-weight:bold">Minha avaliação: <span id="notaMinhaReputacao">Carregando...</span></summary>
+<summary><span class="nr-reputation-heading">Minha reputação <span class="nr-reputation-chevron" aria-hidden="true">⌄</span></span><span id="notaMinhaReputacao" class="nr-reputation-grid" aria-live="polite"></span></summary>
 <p class="small">Avaliações e comentários recebidos</p><div id="listaMinhaReputacao"></div>
 </details>
 <details class="nr-conta-item" id="nrPerfilEditar">
@@ -2981,6 +2982,7 @@ async function finalizarCorrida(){
     );
 
     esconderCorrida();
+    void carregarMinhaReputacaoMotorista();
     abrirAvaliacaoPassageiro(idParaAvaliar);
     await atualizarStatus();
 
@@ -3152,17 +3154,23 @@ function textoReputacaoMotorista(d){
  const n=Math.max(0,Math.min(5,Math.round(media)));
  return "★".repeat(n)+"☆".repeat(5-n)+" "+media.toFixed(1).replace(".",",")+" ("+total+ (total===1?" avaliação)":" avaliações)");
 }
+let nrReputacaoUid=null,nrReputacaoPedido=0;
 async function carregarMinhaReputacaoMotorista(){
- const nota=document.getElementById("notaMinhaReputacao"), lista=document.getElementById("listaMinhaReputacao");
+ const nota=document.getElementById("notaMinhaReputacao"), lista=document.getElementById("listaMinhaReputacao"),uid=motoristaCompartilha?.user_id;
+ if(!uid)return;
+ const pedido=++nrReputacaoPedido;
+ if(uid!==nrReputacaoUid){nrReputacaoUid=uid;window.NerocarReputacao.render(nota,null,true);lista.replaceChildren();}
  try{
  const {data,error}=await db.rpc("minha_reputacao");if(error)throw error;
- nota.textContent=textoReputacaoMotorista(data);lista.replaceChildren();
+ if(pedido!==nrReputacaoPedido||motoristaCompartilha?.user_id!==uid||document.getElementById("conta").classList.contains("hidden"))return;
+ window.NerocarReputacao.render(nota,data);lista.replaceChildren();
  for(const a of (data?.avaliacoes||[])){
  const item=document.createElement("div");item.style.cssText="border-top:1px solid #444;padding:10px 0;overflow-wrap:anywhere";
  const estrelas=document.createElement("div"),n=Math.max(0,Math.min(5,Math.round(Number(a.nota)||0)));estrelas.style.color="#ffc629";estrelas.textContent="★".repeat(n)+"☆".repeat(5-n)+" "+n+"/5";item.append(estrelas);
  const comentario=document.createElement("p");comentario.className="small";comentario.textContent=a.comentario||"Sem comentário";item.append(comentario);lista.append(item);
  }
- }catch(e){nota.textContent="Avaliação indisponível";lista.textContent="Tente novamente mais tarde.";}
+ if(!lista.children.length)lista.textContent="Você ainda não recebeu avaliações.";
+ }catch(e){if(pedido===nrReputacaoPedido&&motoristaCompartilha?.user_id===uid){window.NerocarReputacao.render(nota,null);lista.textContent="Tente novamente mais tarde.";}}
 }
 let reputacaoCorridaId=null,reputacaoCorridaPendente=false,reputacaoCorridaHorario=0;
 async function carregarReputacaoPassageiroCorrida(id){
@@ -3175,6 +3183,9 @@ async function carregarReputacaoPassageiroCorrida(id){
  finally{if(reputacaoCorridaId===id)reputacaoCorridaPendente=false;}
 }
 document.getElementById("minhaReputacaoMotorista").addEventListener("toggle",e=>{if(e.currentTarget.open)carregarMinhaReputacaoMotorista();});
+document.querySelector(".nr-profile-compact")?.addEventListener("toggle",e=>{if(e.currentTarget.open)carregarMinhaReputacaoMotorista();});
+window.NerocarReputacao.render(document.getElementById("notaMinhaReputacao"),null,true);
+new MutationObserver(()=>{if(document.getElementById("conta").classList.contains("hidden")){nrReputacaoUid=null;nrReputacaoPedido++;window.NerocarReputacao.render(document.getElementById("notaMinhaReputacao"),null,true);document.getElementById("listaMinhaReputacao").replaceChildren();}}).observe(document.getElementById("conta"),{attributes:true,attributeFilter:["class"]});
 </script>
 <script>
 let nrMap,nrCar,nrTarget,nrLine,nrLastRoute=0,nrRouteKey='',nrBusy=false,nrEpoch=0,nrMapPromise=null,nrLastPosition=null;
@@ -4615,7 +4626,7 @@ conta.classList.add('nr-driver-home-ready');sync();
 
 <script src="nerocar-webpush.js?v=1"></script>
 <script>window.nrWebPushInit?.({db,app:'motorista',menuId:'nrDriverDrawer',rootId:'conta',isReady:()=>!!motoristaCompartilha?.user_id&&motoristaCompartilha.approved===true});</script>
-<link rel="stylesheet" href="nerocar-baus.css?v=7"><script src="nerocar-baus.js?v=9"></script>
+<link rel="stylesheet" href="nerocar-baus.css?v=7"><script src="nerocar-baus.js?v=10"></script>
 <script>window.NerocarBaus?.initDriver({db,getAccount:()=>motoristaCompartilha});</script>
 <style id="nr-confirmacoes-recolhivel">
 #conta #nrRepasseArea #nrRepConfirmacoesPainel{margin:8px 0 0;padding:0;border:1px solid #62532c;border-radius:13px;background:#19191b;overflow:hidden}

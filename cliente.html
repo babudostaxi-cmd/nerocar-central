@@ -1711,6 +1711,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 @keyframes nrBuscaPonto{0%,100%{opacity:.2;transform:scale(.75)}50%{opacity:1;transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){#nrBuscaMotorista *{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="nerocar-reputacao.css?v=1"><script src="nerocar-reputacao.js?v=1"></script>
 </head>
 
 <body class="nr-startup-loading">
@@ -3539,7 +3540,7 @@ async function acompanharCorrida(){
   const mudouMotorista=!!motoristaAtual&&!!ultimoMotorista&&motoristaAtual!==ultimoMotorista;
   const motoristaCancelou=ultimoStatus==="accepted"&&status==="pending";
 
-  if(corrida.driver_name&&["accepted","completed"].includes(status)){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual);}
+  if(corrida.driver_name&&["accepted","completed"].includes(status)){mostrarMotorista(corrida); window.nrNotaMotorista?.(corridaId, motoristaAtual, status);}
   else{dadosMotorista.classList.add("escondido");dadosMotorista.innerHTML="";}
   window.nrFotoPassageiroAtualizar?.(idConsulta,tokenConsulta,status,motoristaAtual?motoristaAtual+"|"+(corrida.assigned_at||""):"");
 
@@ -4165,9 +4166,24 @@ document.addEventListener("click", function (evento) {
 const el=id=>document.getElementById(id), modal=el('nrAvaliar');
 let nota=0, alvo=null, enviando=false, uidAnterior=null, carregando=false, ultimaConsulta=0, cache=null, consulta=null;
 const vistos=new Set();
-function resumo(d){return Number(d?.total)>0?'★ '+Number(d.media).toFixed(1).replace('.',',')+' • '+d.total+' avaliação(ões)':'Ainda sem avaliações';}
+function resumo(d){return window.NerocarReputacao.summary(d);}
 async function perfil(forcar=false){const uid=usuarioAtual?.id;if(uid!==uidAnterior){uidAnterior=uid;ultimaConsulta=0;el('nrMedia').textContent='Carregando...';el('nrComentarios').replaceChildren();if(!enviando){modal.hidden=true;alvo=null;}}if(!uid||carregando||(!forcar&&Date.now()-ultimaConsulta<30000))return;carregando=true;try{const {data,error}=await db.rpc('minha_reputacao');if(usuarioAtual?.id!==uid)return;if(error)throw error;el('nrMedia').textContent=resumo(data);const lista=el('nrComentarios');lista.replaceChildren();for(const a of data.avaliacoes||[]){const p=document.createElement('p');p.textContent='★'.repeat(Math.max(0,Math.min(5,Number(a.nota)||0)))+' — '+a.nota+'/5'+(a.comentario?'\n'+a.comentario:'');lista.append(p);}if(!lista.children.length)lista.textContent='Você ainda não recebeu avaliações.';ultimaConsulta=Date.now();}catch(e){if(usuarioAtual?.id===uid)el('nrMedia').textContent='Não foi possível consultar';}finally{carregando=false;}}
-window.nrNotaMotorista=async(id,motorista)=>{const uid=usuarioAtual?.id;if(!uid||!id)return;const chave=uid+':'+id+':'+motorista;const bloco=document.createElement('div');bloco.className='nr-driver-rating';bloco.textContent='Consultando avaliação...';dadosMotorista.append(bloco);if(cache?.chave===chave&&Date.now()-cache.tempo<15000){bloco.textContent=cache.texto;return;}if(consulta?.chave!==chave){const promessa=db.rpc('reputacao_participante_corrida',{p_corrida_id:id});consulta={chave,promessa};}const atual=consulta;try{const {data,error}=await atual.promessa;if(error)throw error;const texto=resumo(data);if(usuarioAtual?.id===uid&&corridaId===id){cache={chave,tempo:Date.now(),texto};bloco.textContent=texto;}}catch(e){bloco.textContent='Avaliação indisponível';}finally{if(consulta===atual)consulta=null;}};
+ window.nrNotaMotorista=async(id,motorista,status)=>{
+  const uid=usuarioAtual?.id;if(!uid||!id)return;
+  const chave=uid+':'+id+':'+motorista+':'+(status==='completed'?'completed':'active');
+  let bloco=dadosMotorista.querySelector('.nr-reputation-grid');
+  if(!bloco){bloco=document.createElement('div');bloco.className='nr-reputation-grid';dadosMotorista.append(bloco);}
+  const exibir=(data,loading=false)=>window.NerocarReputacao.render(bloco,data,loading);
+  if(cache?.chave===chave&&Date.now()-cache.tempo<15000){exibir(cache.data);return;}
+  exibir(null,true);
+  if(consulta?.chave!==chave){const promessa=db.rpc('reputacao_participante_corrida',{p_corrida_id:id});consulta={chave,promessa};}
+  const atual=consulta;
+  try{
+    const {data,error}=await atual.promessa;if(error)throw error;
+    if(usuarioAtual?.id===uid&&corridaId===id){cache={chave,tempo:Date.now(),data};if(dadosMotorista.contains(bloco))exibir(data);}
+  }catch(e){if(usuarioAtual?.id===uid&&corridaId===id&&dadosMotorista.contains(bloco))exibir(null);}
+  finally{if(consulta===atual)consulta=null;}
+ };
 for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('aria-label',i+' estrelas');b.onclick=()=>{nota=i;[...el('nrEstrelas').children].forEach((x,j)=>{x.classList.toggle('nrAtiva',j<i);x.setAttribute('aria-pressed',String(j<i));});el('nrEnviar').disabled=false;};el('nrEstrelas').append(b);}
 const verificandoAvaliacoes=new Set();
 window.nrAvaliarMotorista=async(id,nome)=>{const uid=usuarioAtual?.id;if(!uid||!id||enviando)return;const k=uid+':'+id;let visto=vistos.has(k);try{visto=visto||localStorage.getItem('nr_avaliacao:'+k)==='1';}catch{}if(visto||alvo?.k===k||verificandoAvaliacoes.has(k))return;verificandoAvaliacoes.add(k);try{const {data,error}=await db.rpc('pode_avaliar_corrida',{p_corrida_id:id});if(error)throw error;if(data!==true)return;}catch(e){console.warn('Falha ao verificar avaliação:',e);return;}finally{verificandoAvaliacoes.delete(k);}if(usuarioAtual?.id!==uid||enviando||alvo||vistos.has(k))return;alvo={id,uid,k};nota=0;el('nrNome').textContent=nome||'Motorista da sua corrida';el('nrComentario').value='';el('nrErro').textContent='';el('nrEnviar').disabled=true;[...el('nrEstrelas').children].forEach(x=>{x.classList.remove('nrAtiva');x.setAttribute('aria-pressed','false');});modal.hidden=false;};
@@ -5398,8 +5414,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)set(false);
 
 <script src="nerocar-webpush.js?v=1"></script>
 <script>window.nrWebPushInit?.({db,app:'passageiro',menuId:'nrHomeDrawer',rootId:'areaPassageiro',isReady:()=>!!usuarioAtual?.id});</script>
-<link rel="stylesheet" href="nerocar-baus.css?v=6"><script src="nerocar-baus.js?v=6"></script>
-<script>window.NerocarBaus?.initPassenger({db,menuId:"nrHomeDrawer",getRide:()=>({uid:usuarioAtual?.id,ride:corridaId,token:passageiroToken,driver:window.nrBauRideDriver})});</script>
+<link rel="stylesheet" href="nerocar-baus.css?v=7"><script src="nerocar-baus.js?v=10"></script>
+<script>window.NerocarBaus?.initPassenger({db,getRide:()=>({uid:usuarioAtual?.id,ride:corridaId,token:passageiroToken,driver:window.nrBauRideDriver})});</script>
 </body>
 </html>
 

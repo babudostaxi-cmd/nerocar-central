@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {summary,model}=require('./nerocar-reputacao.js');
+assert.equal(summary({media:5,total:1}),'★ 5,0 • 1 avaliação');
+assert.equal(summary({media:4.5,total:2}),'★ 4,5 • 2 avaliações');
+assert.equal(summary({media:null,total:0}),'Ainda sem avaliações');
+assert.equal(model({media:5,total:1,corridas_concluidas:1}).rides.detail,'Concluída');
+assert.equal(model({media:5,total:1,corridas_concluidas:26}).rides.value,'26');
+assert.equal(model({media:null,total:0,corridas_concluidas:0}).rating.value,'—');
+assert.equal(model({media:null,total:0,corridas_concluidas:0}).rides.value,'0');
+assert.equal(model({media:5,total:1}).rides.value,'—');
+assert.equal(model(null,true).rating.detail,'Consultando…');
+assert.equal(model(null).rides.detail,'Indisponível');
+console.log('Reputação: plural, singular, zero real, indisponibilidade e contagem de corridas OK.');
