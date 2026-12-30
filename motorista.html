@@ -1551,6 +1551,7 @@ async function carregarConta(user,restaurandoSessao=false){
   if(!data||data.user_id!==user.id){
     // Encerrar apenas esta sessão, sem desconectar o passageiro ou outros aparelhos.
     try{
+      try{await window.nrWebPushLogout?.();}catch(_){}
       const {error:erroSaida}=await db.auth.signOut({scope:"local"});
       if(erroSaida)console.warn("Sessão do motorista encerrada com aviso:",erroSaida);
     }catch(e){console.warn("Não foi possível limpar a sessão local:",e);}
@@ -3028,6 +3029,7 @@ async function sairConta(){
 
   window.nrRecibosLimpar?.();
   try { await db.rpc("nerocar_recibos_revogar_sessoes"); } catch (_) {}
+  try{await window.nrWebPushLogout?.();}catch(_){}
   await db.auth.signOut();
   location.reload();
 }
@@ -4603,5 +4605,7 @@ conta.classList.add('nr-driver-home-ready');sync();
 })();
 </script>
 
+<script src="nerocar-webpush.js?v=1"></script>
+<script>window.nrWebPushInit?.({db,app:'motorista',menuId:'nrDriverDrawer',rootId:'conta',isReady:()=>!!motoristaCompartilha?.user_id&&motoristaCompartilha.approved===true});</script>
 </body>
 </html>
