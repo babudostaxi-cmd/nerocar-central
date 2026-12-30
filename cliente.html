@@ -12,7 +12,11 @@ function appleDevice(n){return /iPhone|iPad|iPod/i.test(n.userAgent||'')||((n.pl
 function appMode(n,w){return n.standalone===true||!!(w.matchMedia&&w.matchMedia('(display-mode: standalone)').matches);}
 const p=new URLSearchParams(location.hash.slice(1));
 const recovery=p.get('type')==='recovery'||p.has('error_code');
-if(appleDevice(navigator)&&!appMode(navigator,window)&&!recovery){
+// A instalação continua recomendada. O acesso web é permitido apenas por escolha explícita nesta aba.
+const params=new URLSearchParams(location.search);
+let webMode=params.get('modo')==='web';
+try{if(webMode)sessionStorage.setItem('nrPassageiroWeb','1');else webMode=sessionStorage.getItem('nrPassageiroWeb')==='1';}catch(_){}
+if(appleDevice(navigator)&&!appMode(navigator,window)&&!recovery&&!webMode){
  document.documentElement.classList.add('nr-ios-install-redirect');
  location.replace('instalar-passageiro.html'+location.search+location.hash);
 }
