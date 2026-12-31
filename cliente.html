@@ -1886,6 +1886,11 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
        <label for="cadTelefone">Telefone com DDD</label>
        <input id="cadTelefone" type="tel" maxlength="20" placeholder="Ex.: (62) 99999-9999" autocomplete="tel">
 
+       <style>#cadCidadeStatus[hidden],#cadCidadeRepetir[hidden],#nrCidadePerfil[hidden]{display:none!important}</style>
+       <label for="cadCidade">Cidade onde utiliza a Nerocar</label>
+       <select id="cadCidade" required disabled autocomplete="address-level2" style="width:100%;padding:13px;border:1px solid #49443b;border-radius:13px;background:#202124;color:#f5f2eb;font:inherit;min-height:48px"><option value="">Carregando cidades…</option></select>
+       <p id="cadCidadeStatus" role="status" class="nr-foto-small" hidden></p>
+       <button type="button" id="cadCidadeRepetir" class="secundario" hidden onclick="nrCarregarCidadesCadastro()">Tentar carregar cidades novamente</button>
        <label for="cadCPF">CPF</label>
        <input id="cadCPF" type="text" maxlength="14" placeholder="000.000.000-00" inputmode="numeric">
 
@@ -1930,6 +1935,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
 
   <details class="nerocar-user-card" id="nrPerfilPassageiro">
     <summary><span id="nrFotoAvatar" class="nr-foto-avatar" aria-label="Foto de perfil">👤</span><span class="nerocar-user-info"><strong id="nomeUsuarioBarra">Passageiro</strong></span><span class="nr-perfil-seta" aria-hidden="true">⌄</span></summary>
+<p id="nrCidadePerfil" hidden style="margin:10px 15px;color:#ddc287;font-size:13px"></p>
 <details id="nrFotoPerfil" class="nr-foto-panel" data-nr-foto-role="passenger" hidden><summary>📷 Foto de perfil</summary><div class="nr-foto-inner">
  <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
  <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
@@ -2367,6 +2373,18 @@ function nrFecharCadastroPassageiro(){
  if(dialog?.open)dialog.close();
  nrLimparCadastroPassageiro();
 }
+let nrCidadesCadastro=new Set(),nrCidadesCadastroPedido=0;
+async function nrCarregarCidadesCadastro(){
+ const pedido=++nrCidadesCadastroPedido,sel=document.getElementById("cadCidade"),msg=document.getElementById("cadCidadeStatus"),retry=document.getElementById("cadCidadeRepetir"),anterior=sel.value;
+ nrCidadesCadastro=new Set();sel.disabled=true;sel.replaceChildren(new Option("Carregando cidades…",""));msg.hidden=true;retry.hidden=true;
+ try{
+  const {data,error}=await db.from("nerocar_cidades").select("id,nome,uf").eq("ativa",true).order("nome");
+  if(error)throw error;if(pedido!==nrCidadesCadastroPedido)return;
+  if(!Array.isArray(data)||!data.length)throw new Error("Nenhuma cidade disponível.");
+  sel.replaceChildren(new Option("Selecione sua cidade",""));for(const cidade of data){nrCidadesCadastro.add(cidade.id);sel.add(new Option(cidade.nome+" - "+cidade.uf,cidade.id));}
+  if(nrCidadesCadastro.has(anterior))sel.value=anterior;sel.disabled=false;
+ }catch(e){if(pedido!==nrCidadesCadastroPedido)return;sel.replaceChildren(new Option("Cidades indisponíveis",""));msg.textContent="Não foi possível carregar as cidades disponíveis. Tente novamente.";msg.hidden=false;retry.hidden=false;}
+}
 function mostrarFormularioAuth(tipo){
  const dialog=document.getElementById("formCadastro");
  document.getElementById("authInicio").classList.add("escondido");
@@ -2390,6 +2408,7 @@ function mostrarFormularioAuth(tipo){
  document.getElementById("nrFecharCadastroPassageiro").focus({preventScroll:true});
  nrAjustarCadastroPassageiro();
  window.nrConsultarIndicacao?.();
+ void nrCarregarCidadesCadastro();
 }
 document.getElementById("formCadastro").addEventListener("cancel",e=>{e.preventDefault();nrFecharCadastroPassageiro();});
 document.getElementById("formCadastro").addEventListener("close",nrLimparCadastroPassageiro);
@@ -2406,7 +2425,7 @@ function mostrarAreaAutenticada(){
 
 async function carregarPerfil(user){
  const {data,error}=await db.from("passengers")
-  .select("user_id,full_name,phone,cpf,email,is_blocked")
+  .select("user_id,full_name,phone,cpf,email,is_blocked,cidade_id,nerocar_cidades(nome,uf)")
   .eq("user_id",user.id)
   .maybeSingle();
 
@@ -2414,6 +2433,7 @@ async function carregarPerfil(user){
  if(!data)throw new Error("Seu cadastro de passageiro não foi encontrado. Entre em contato com a Nerocar.");
 
  perfilPassageiro=data;
+ const cidadePerfil=document.getElementById("nrCidadePerfil");cidadePerfil.textContent=data.nerocar_cidades?data.nerocar_cidades.nome+" - "+data.nerocar_cidades.uf:"";cidadePerfil.hidden=!cidadePerfil.textContent;
  window.nrGamesEligible=data.is_blocked!==true;
  nomePassageiro=data.full_name;
  localStorage.setItem("nerocar_nome_passageiro",nomePassageiro);
@@ -2498,12 +2518,16 @@ async function cadastrarConta(){
  const fotoCadastro=document.getElementById("nrFotoCadastro")?.files?.[0]||null;
  const nome=document.getElementById("cadNome").value.trim();
  const telefone=document.getElementById("cadTelefone").value.trim();
+ const cidade=document.getElementById("cadCidade").value;
  const cpf=document.getElementById("cadCPF").value.replace(/\D/g,"");
  const email=document.getElementById("cadEmail").value.trim().toLowerCase();
  const senha=document.getElementById("cadSenha").value;
  const confirmar=document.getElementById("cadConfirmarSenha").value;
  const botao=document.getElementById("btnCadastro");
 
+ if(!cidade||!nrCidadesCadastro.has(cidade)||document.getElementById("cadCidade").disabled){
+  notificar("Selecione sua cidade","Escolha uma cidade atendida pela Nerocar.","erro",false);return;
+ }
  if(!nome||!telefone||!cpf||!email||!senha||!confirmar){
   notificar("Cadastro incompleto","Preencha todos os campos.","erro",false);
   return;
@@ -2540,7 +2564,8 @@ async function cadastrarConta(){
     data:{
      full_name:nome,
      phone:telefone,
-     cpf:cpf
+     cpf:cpf,
+     cidade_id:cidade
     }
    }
   });
@@ -2559,7 +2584,8 @@ async function cadastrarConta(){
    full_name:nome,
    phone:telefone,
    cpf:cpf,
-   email:email
+   email:email,
+   cidade_id:cidade
   });
 
   if(erroPerfil){
