@@ -13,3 +13,12 @@
 #nrBloqueiosDialog button{width:auto;flex-shrink:0;margin:0;padding:10px 11px;min-height:42px;border-radius:10px;font-size:12px;background:#38302c;color:#ffcd9b;border:1px solid #765642;box-shadow:none}
 #nrBloqueiosDialog button.nr-unblock{background:#303526;color:#e7d995;border-color:#696744}
 #nrBloqueiosDialog #nrBloqueiosFechar{background:#27282c;color:#fff;border-color:#4b4b4f;font-size:17px}
+
+#nrBloqueioAvaliacao{margin:8px 0 2px;padding:10px 0;border-top:1px solid #494045;text-align:center}
+#nrBloqueioAvaliacao[hidden],#nrBloqueioAvaliacao [hidden]{display:none!important}
+#nrBloqueioAvaliacao button{width:100%!important;min-height:44px;margin:0!important;padding:10px 12px!important;font-size:13px!important;border-radius:12px!important;box-shadow:none!important}
+#nrBloqueioAvaliacao #nrBloqueioAvaliarAbrir{background:#302326!important;border:1px solid #85504e!important;color:#ffb9b5!important}
+#nrBloqueioAvaliacao #nrBloqueioAvaliarAbrir:disabled{opacity:.75}
+#nrBloqueioAvaliacao #nrBloqueioAvaliarCancelar{background:#26272b!important;border:1px solid #48484e!important;color:#eee!important;margin-top:6px!important}
+#nrBloqueioAvaliacao #nrBloqueioAvaliarMensagem{font-size:12px;line-height:1.45;margin:9px 0 3px;color:#d9ccc7}
+#modalAvaliacaoPassageiro .avaliacao-card{box-sizing:border-box;max-height:85vh;max-height:85dvh;overflow:auto}

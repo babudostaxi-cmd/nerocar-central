@@ -3052,6 +3052,8 @@ function iniciarVerificacao(){
 ========================================= */
 
 async function sairConta(){
+  window.nrBloqueioContextoAvaliacao=null;window.nrBloqueioPrepararAvaliacao?.();
+  document.getElementById('modalAvaliacaoPassageiro')?.classList.add('hidden');
   window.nrFotoClienteCorridaLimpar?.();
   window.nrFotoPerfilLimpar?.();window.nrFotoPerfilUid=null;
   window.nrGamesEligible=false;
@@ -3141,12 +3143,16 @@ if(!window.nrRecoveryMode)nrRestaurarSessaoMotorista();
 <script>
 let corridaParaAvaliarPassageiro=null,notaPassageiro=0,enviandoNotaPassageiro=false;
 async function abrirAvaliacaoPassageiro(id){
+ const uid=motoristaCompartilha?.user_id;
+ if(!uid||!id||enviandoNotaPassageiro)return;
  try{
  const {data,error}=await db.rpc("pode_avaliar_corrida",{p_corrida_id:id});
  if(error)throw error;
  if(data!==true)return;
  }catch(e){console.warn("Falha ao verificar avaliacao:",e);return;}
+ if(motoristaCompartilha?.user_id!==uid||enviandoNotaPassageiro)return;
  corridaParaAvaliarPassageiro=id;
+ window.nrBloqueioContextoAvaliacao={id,uid};window.nrBloqueioPrepararAvaliacao?.();
  document.getElementById("comentarioAvaliacaoPassageiro").value="";
  selecionarNotaPassageiro(0);
  document.getElementById("modalAvaliacaoPassageiro").classList.remove("hidden");
@@ -3164,6 +3170,7 @@ function fecharAvaliacaoPassageiro(){
  if(enviandoNotaPassageiro)return;
  document.getElementById("modalAvaliacaoPassageiro").classList.add("hidden");
  corridaParaAvaliarPassageiro=null;
+ window.nrBloqueioContextoAvaliacao=null;window.nrBloqueioPrepararAvaliacao?.();
 }
 async function enviarAvaliacaoPassageiro(){
  if(enviandoNotaPassageiro||!corridaParaAvaliarPassageiro||!notaPassageiro)return;
@@ -4326,7 +4333,7 @@ body.nr-fin-aberto{overflow:hidden}
 <link rel="stylesheet" href="games-chat.css?v=6"><script src="games-chat.js?v=8"></script><script src="motorista-games.js?v=46"></script>
 <link rel="stylesheet" href="perfil-foto.css?v=2"><script src="perfil-foto.js?v=2"></script>
 <script src="nerocar-macaneta.js?v=2"></script>
-<link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
+<link rel="stylesheet" href="nerocar-bloqueios.css?v=2"><script src="nerocar-bloqueios.js?v=2"></script>
 <style id="nr-mapa-integrado">
 #nrMapaAtalhos[hidden],#nrMapaReabrir[hidden]{display:none!important}
 body.nr-mapa-corrida #nrDiagNav{z-index:9996}
