@@ -73,7 +73,7 @@ function sync(){
  const active=home(),uid=active?usuarioAtual?.id:null;
  if(account!==uid){account=uid;epoch++;gpsAccount=null;gpsState='idle';gpsFailure=null;lastPoint=null;if(marker){marker.setMap(null);marker=null}}
  area.classList.toggle('nr-home-mode',active);
- if(!active){close();return;}
+ if(!active){window.nrFecharCompartilhaCliente?.();close();return;}
  const user=$('nomeUsuarioBarra').textContent.trim().split(/\s+/)[0]||'passageiro';$('nrHomeFirstName').textContent=user;
  if(uid&&gpsAccount!==uid&&!gpsBusy){gpsAccount=uid;position();}else renderStatus();
 }
@@ -90,7 +90,7 @@ locate.onclick=()=>position(true);
 const fav=$('nrFavAbrir'),wa=$('nrGrupoClientesAtalho');
 for(const button of [fav,wa,games])button.addEventListener('click',close,true);
 $('nrHomeFavorite').onclick=()=>fav.click();$('nrHomeGames').onclick=()=>games.click();
-$('nrHomeShared').onclick=()=>{if(!openDrawer())return;if($('conteudoCompartilhaCliente').hidden)$('btnToggleCompartilhaCliente').click();shared.scrollIntoView({block:'nearest'})};
+$('nrHomeShared').onclick=()=>{if(home())window.alternarCompartilhaCliente?.();};
 function updateGames(){const b=$('nrHomeGames');b.hidden=games.hidden;b.disabled=games.disabled}
 new MutationObserver(updateGames).observe(games,{attributes:true,attributeFilter:['hidden','disabled']});updateGames();
 const observer=new MutationObserver(sync);

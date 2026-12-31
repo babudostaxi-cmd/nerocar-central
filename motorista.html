@@ -834,7 +834,7 @@ body.nr-cadastro-aberto{overflow:hidden}
     <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></svg></span>
     <span class="nr-atalho-nome">Repasse</span>
   </button>
-  <button type="button" id="nrAtalhoCompartilha" class="secondary nr-atalho" aria-controls="areaCompartilhaMotorista" aria-expanded="false" aria-label="Nerocar Compartilha">
+  <button type="button" id="nrAtalhoCompartilha" class="secondary nr-atalho" aria-haspopup="dialog" aria-controls="areaCompartilhaMotorista" aria-expanded="false" aria-label="Nerocar Compartilha">
     <span class="nr-atalho-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg></span>
     <span class="nr-atalho-nome">Compartilha</span>
   </button>
@@ -876,8 +876,26 @@ body.nr-cadastro-aberto{overflow:hidden}
 <button type="button" id="nrRepHistAbrir" class="secondary" aria-haspopup="dialog" aria-controls="nrRepHistorico" aria-expanded="false"><span>HISTÓRICO DE REPASSES</span><span aria-hidden="true">›</span></button>
   </div>
 </details>
-<details class="queue-card compartilha-accordion" id="areaCompartilhaMotorista" style="margin-top:18px">
-  <summary><span class="nr2-summary-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 2-5h14l2 5v8H3zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2"/></svg>NEROCAR COMPARTILHA</span><span class="compartilha-seta" aria-hidden="true">＋</span></summary>
+<style id="areaCompartilhaMotoristaStyle">
+#areaCompartilhaMotorista{box-sizing:border-box;position:fixed;inset:0;width:min(calc(100% - 24px),520px);max-width:520px;max-height:88vh;max-height:88dvh;height:auto;margin:auto!important;padding:0!important;border:1px solid #5b5344;border-radius:22px;background:#181a1e;color:#f5f3ed;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-shadow:0 20px 70px #000a;font:14px/1.5 system-ui,sans-serif;text-align:left;color-scheme:dark;scrollbar-width:none}
+#areaCompartilhaMotorista:not([open]),#areaCompartilhaMotorista[hidden]{display:none!important}
+#areaCompartilhaMotorista[open]{display:block!important}
+#areaCompartilhaMotorista::backdrop{background:#000b;backdrop-filter:none;-webkit-backdrop-filter:none}
+#areaCompartilhaMotorista .nr-shared-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;background:#181a1e;border-bottom:1px solid #3a3831}
+#areaCompartilhaMotorista .nr-shared-head h2{margin:0;color:#ffd76a;font-size:20px;line-height:1.25;font-weight:850;letter-spacing:-.4px}
+#areaCompartilhaMotorista .nr-shared-head small{display:block;color:#bcbec4;margin-top:2px;font-size:12px}
+#areaCompartilhaMotorista .nr-shared-close{display:grid;place-items:center;flex:none;width:43px!important;height:43px!important;min-height:43px!important;margin:0!important;padding:0!important;color:#f5f3ed;background:#2b2e34;border:1px solid #45464b;border-radius:12px;font-size:27px;line-height:1;box-shadow:none}
+#areaCompartilhaMotorista .nr-shared-content{padding:14px 16px 18px;min-width:0}
+#areaCompartilhaMotorista .nr-shared-content p{overflow-wrap:anywhere}
+#areaCompartilhaMotorista .nr-shared-content>p:first-child{margin:0 0 12px;color:#c2c3c8;font-size:13px}
+#areaCompartilhaMotorista .nr-shared-content label{display:block;font-size:12px;font-weight:700;color:#d4d5da;margin-top:9px}
+#areaCompartilhaMotorista .nr-shared-content select,#areaCompartilhaMotorista .nr-shared-content input{display:block;width:100%!important;min-height:46px;padding:10px 12px!important;margin:5px 0 13px!important;box-sizing:border-box;border:1px solid #4a4c52;border-radius:11px;background:#22242a;color:#f5f3ed;font:15px system-ui,sans-serif}
+#areaCompartilhaMotorista .nr-shared-content button:not(.nr-shared-close){min-height:44px}
+#areaCompartilhaMotorista #mensagemCompartilhaMotorista:not(:empty){padding:10px 11px;background:#292a2a;border:1px solid #56503e;color:#ffe5a2;border-radius:10px;margin:10px 0}
+</style>
+<dialog id="areaCompartilhaMotorista" aria-labelledby="nrCompartilhaMotoristaTitulo">
+  <header class="nr-shared-head"><div><h2 id="nrCompartilhaMotoristaTitulo">Nerocar Compartilha</h2><small>Publicar e gerenciar viagens</small></div><button type="button" class="nr-shared-close" id="nrCompartilhaMotoristaFechar" aria-label="Fechar Compartilha">×</button></header>
+  <div class="nr-shared-content">
   <p class="small">Vai viajar para outra cidade? Publique sua origem, destino, data e horário. Os clientes poderão ver sua oferta e falar diretamente com você.</p>
   <label for="origemCompartilha" class="small">Origem da viagem</label>
   <select id="origemCompartilha" class="field" style="width:100%;padding:12px;margin:8px 0 12px" aria-label="Origem da viagem">
@@ -895,7 +913,8 @@ body.nr-cadastro-aberto{overflow:hidden}
   <button type="button" id="btnPublicarCompartilha" class="primary" onclick="window.publicarViagemCompartilhada()">PUBLICAR VIAGEM</button>
   <p id="mensagemCompartilhaMotorista" class="small" aria-live="polite"></p>
   <div id="minhasViagensCompartilha" style="margin-top:12px"></div>
-</details>
+  </div>
+</dialog>
 </div>
 
 <div id="painelCorrida" class="card hidden">
@@ -1741,12 +1760,11 @@ function nrOcultarCompartilhaVencidas(){
   if(nrCompartilhaRows.some(v=>!nrCompartilhaFutura(v,agora)))nrRenderCompartilha();
 }
 setInterval(nrOcultarCompartilhaVencidas,15000);
-document.getElementById("areaCompartilhaMotorista").addEventListener("toggle",e=>{
-  if(!e.target.open)return;
+function nrPrepararCompartilhaMotorista(){
   document.getElementById("dataCompartilha").min=nrCompartilhaAgora().data;
   nrOcultarCompartilhaVencidas();
   carregarMinhasViagensCompartilha();
-});
+}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)nrOcultarCompartilhaVencidas();});
 
 // Diálogo próprio do aplicativo: não depende de window.confirm() no WebView.
@@ -3668,7 +3686,7 @@ window.nrReceberRepasseCompartilhado=(raw,replace=false)=>{
  const input=el('nrRepLocal');
  const editing=!!(input.value.trim()||el('nrRepRef').value.trim()||el('nrRepValor').value.trim()||tipo.value==='manual'&&(setor.value.trim()||rua.value.trim()));
  if(editing&&input.value.trim()!==raw&&!replace)return 'draft';
- const comp=el('areaCompartilhaMotorista');if(comp)comp.open=false;
+ const comp=el('areaCompartilhaMotorista');if(comp?.open)comp.close();
  area.open=true;draftOpen=true;
  // Never change the fare, written address or other entered fields.
  tipo.value='whatsapp';modo();
@@ -4128,10 +4146,10 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
 #conta #nrAtalhosMotorista>button.nr-atalho[aria-expanded="true"]{border-color:#ffd000;background:#292716}
 #conta #nrAtalhosMotorista>button.nr-atalho:active{background:#31302b;transform:scale(.97)}
 /* Os detalhes permanecem independentes da grade, para abrir com toda a largura. */
-#conta #nrRepasseArea:not([open]),#conta #areaCompartilhaMotorista:not([open]){display:none!important}
+#conta #nrRepasseArea:not([open]){display:none!important}
 #conta #nrRepasseArea>summary{display:none!important}
 #conta #nrRepasseArea[open]{border:0;margin:0!important;padding:0;background:transparent}
-#conta #areaCompartilhaMotorista[open]{margin-top:12px!important}
+
 @media(max-width:360px){
  #conta #nrAtalhosMotorista{gap:6px}
  #conta #nrAtalhosMotorista>button.nr-atalho{font-size:11px;min-height:92px;padding:10px 3px}
@@ -4171,30 +4189,36 @@ setInterval(check,5000);document.addEventListener('visibilitychange',()=>{if(!do
 </style>
 <script>
 (()=>{
- const $=id=>document.getElementById(id),conta=$('conta'),rep=$('nrRepasseArea'),comp=$('areaCompartilhaMotorista');
+ const $=id=>document.getElementById(id),conta=$('conta'),rep=$('nrRepasseArea'),comp=$('areaCompartilhaMotorista'),receber=$('nrRepReceber');
  const repBtn=$('nrAtalhoRepasse'),compBtn=$('nrAtalhoCompartilha'),receipts=$('nrRecibosAbrir');
  const bloqueado=()=>conta.classList.contains('hidden')||document.body.classList.contains('modo-corrida');
+ const compBloqueado=()=>bloqueado()||!receber.classList.contains('hidden')||document.body.classList.contains('nr-startup-loading');
+ function closeComp(){if(comp.open)comp.close();compBtn.setAttribute('aria-expanded','false');}
  function sync(){
   const autorizado=!rep.classList.contains('hidden');
   repBtn.hidden=!autorizado;
   if((!autorizado||bloqueado())&&rep.open)rep.open=false;
-  if(bloqueado()&&comp.open)comp.open=false;
+  if(compBloqueado()&&comp.open){nrFecharRetiradaCompartilha();closeComp();}
   repBtn.setAttribute('aria-expanded',String(rep.open));
   compBtn.setAttribute('aria-expanded',String(comp.open));
  }
  repBtn.addEventListener('click',()=>{
   if(bloqueado()||rep.classList.contains('hidden'))return;
-  comp.open=false;rep.open=true;sync();
+  closeComp();rep.open=true;sync();
  });
  compBtn.addEventListener('click',()=>{
-  if(bloqueado())return;
-  comp.open=!comp.open;sync();
-  if(comp.open)requestAnimationFrame(()=>{if(comp.open&&!bloqueado())comp.scrollIntoView({block:'nearest'});});
+  if(compBloqueado()||comp.open)return;
+  try{comp.showModal();comp.scrollTop=0;compBtn.setAttribute('aria-expanded','true');nrPrepararCompartilhaMotorista();}
+  catch(e){closeComp();console.warn('Não foi possível abrir o Compartilha.',e);}
  });
- receipts.addEventListener('click',()=>{if(comp.open)comp.open=false;});
- rep.addEventListener('toggle',sync);comp.addEventListener('toggle',sync);
+ $('nrCompartilhaMotoristaFechar').addEventListener('click',closeComp);
+ comp.addEventListener('cancel',e=>{e.preventDefault();closeComp();});
+ comp.addEventListener('close',sync);
+ comp.addEventListener('click',e=>{if(e.target===comp){const b=comp.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeComp();}});
+ receipts.addEventListener('click',closeComp);
+ rep.addEventListener('toggle',sync);
  const observer=new MutationObserver(sync);
- [rep,conta,document.body].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
+ [rep,conta,document.body,receber].forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
  sync();
 })();
 </script>
@@ -4507,7 +4531,7 @@ body.nr-driver-home #conta.nr-driver-home-ready.nr-mov-available>.driver-shell.c
 #nrMovDialog #nrMovimento>summary{display:none!important}
 @media(max-height:650px){#conta.nr-driver-home-ready .nr-home-queue{padding-top:12px!important;padding-bottom:10px!important}#conta .nr-drive-queue-head{margin-bottom:8px}#conta.nr-driver-home-ready .nr-online-row{gap:9px}#conta.nr-driver-home-ready .nr-state-area #posicaoFila{padding:8px 11px!important;margin-top:5px!important}}
 #conta.nr-driver-home-ready #nrAvisoAdm{margin:10px 14px!important}
-#conta.nr-driver-home-ready #areaCompartilhaMotorista[open]{margin:12px 13px!important}
+
 #nrDriverDrawer:not([open]){display:none!important}
 #conta.nr-driver-home-ready #nrDriverDrawer[open]{display:block;position:fixed;inset:0 auto 0 0;margin:0;padding:0 14px max(22px,env(safe-area-inset-bottom));width:min(88vw,390px);max-width:none;height:100%;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border:0;border-right:1px solid #3f484d;border-radius:0 24px 24px 0;background:#161b20;color:#f3f7f8;box-shadow:14px 0 48px #0008;animation:nrDriverDrawerIn .22s ease-out;z-index:9900}
 #nrDriverDrawer::backdrop{background:#000a;backdrop-filter:blur(3px)}
@@ -4609,7 +4633,7 @@ function openMenu(){if(!active()||incoming()||drawer.open)return;if(typeof drawe
 menu.addEventListener('click',openMenu);$('nrDriverMenuClose').addEventListener('click',()=>closeMenu());
 drawer.addEventListener('close',()=>{menu.setAttribute('aria-expanded','false');if(drawer.dataset.restore!=='no'&&active()&&!incoming())menu.focus({preventScroll:true});delete drawer.dataset.restore;});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const rect=drawer.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeMenu();}});
-for(const button of [...services.querySelectorAll('button'),$('nrBloqueiosAbrir'),$('nrHistoricoAbrir'),profileTop.querySelector('button')].filter(Boolean))button.addEventListener('click',()=>closeMenu(false),true);
+for(const button of [...services.querySelectorAll('button'),$('nrBloqueiosAbrir'),$('nrHistoricoAbrir'),profileTop.querySelector('button')].filter(b=>b&&b.id!=='nrAtalhoCompartilha'))button.addEventListener('click',()=>closeMenu(false),true);
 $('nrRepVoltar')?.addEventListener('click',()=>{if(active())(homeRep&&!homeRep.hidden?homeRep:menu).focus({preventScroll:true});});
 let map=null,mapJob=null,marker=null,gpsBusy=false,mapState='loading',gpsState='idle',lastFix=null,account=null,epoch=0,wasActive=false;
 let pickCtx=null;

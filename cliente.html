@@ -1966,7 +1966,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
       <span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></span> Pra onde vamos? <span aria-hidden="true">→</span>
     </button>
 
-    <div id="nrHomeQuick"><button type="button" id="nrHomeFavorite"><span>☆</span> Favoritos</button><button type="button" id="nrHomeShared"><span>⇄</span> Caronas</button><button type="button" id="nrHomeGames" hidden><span>🎮</span> Games</button></div>
+    <div id="nrHomeQuick"><button type="button" id="nrHomeFavorite"><span>☆</span> Favoritos</button><button type="button" id="nrHomeShared" aria-haspopup="dialog" aria-controls="conteudoCompartilhaCliente" aria-expanded="false"><span>⇄</span> Caronas</button><button type="button" id="nrHomeGames" hidden><span>🎮</span> Games</button></div>
     <div id="conteudoSolicitacao" hidden aria-label="Escolha sua viagem">
       <div id="nrEscolhaMapaPainel"><div id="nrEscolhaMapaAviso" hidden><strong id="nrEscolhaMapaTitulo"></strong><span id="nrEscolhaMapaTexto" role="status"></span><button id="nrEscolhaMapaCancelar" type="button">CANCELAR SELEÇÃO</button></div><div id="rotaMapa" aria-label="Mapa da sua viagem"></div><div class="nr-trip-mapbar"><span id="rotaInfo" role="status"></span><button type="button" id="btnFecharSolicitacao" class="nr2-close-book" onclick="fecharFormularioSolicitacao()" aria-label="Voltar à tela inicial">✕</button></div></div>
       <div id="nrViagemFicha">
@@ -2001,19 +2001,35 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
  
 
   <section id="areaCompartilhaCliente" style="margin:18px 14px;border:1px solid #b08b4a;border-radius:16px;background:#101010;color:#f5f2eb;overflow:hidden">
-    <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#232323!important;color:#f5f2eb!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
+    <button id="btnToggleCompartilhaCliente" type="button" onclick="alternarCompartilhaCliente()" aria-haspopup="dialog" aria-expanded="false" aria-controls="conteudoCompartilhaCliente" style="display:flex!important;width:100%!important;box-sizing:border-box!important;min-height:0!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:18px!important;margin:0!important;border:0!important;border-radius:0!important;background:#232323!important;color:#f5f2eb!important;text-align:left!important;cursor:pointer!important;box-shadow:none!important;">
       <span style="display:flex;flex-direction:column;gap:8px;min-width:0">
         <span style="font-size:12px;letter-spacing:2px;color:#ddb457;font-weight:800">NEROCAR • VIAGENS AGENDADAS</span>
         <span style="font-size:22px;font-weight:800;color:#f5f2eb">Nerocar Compartilha</span>
         <span style="color:#bdb9b0;font-size:14px;line-height:1.5;font-weight:400">Encontre caronas para outras cidades e viaje pagando muito menos! Escolha seu destino e combine diretamente com o motorista pelo WhatsApp.</span>
         <span id="textoToggleCompartilhaCliente" style="color:#ddb457;font-size:12px;font-weight:800">TOQUE E ENCONTRE SUA CARONA!</span>
       </span>
-      <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#ddb457;font-size:24px;line-height:1">⌄</span>
+      <span id="setaToggleCompartilhaCliente" aria-hidden="true" style="flex:0 0 auto;color:#ddb457;font-size:24px;line-height:1">›</span>
     </button>
-    <div id="conteudoCompartilhaCliente" hidden>
-      <div id="listaViagensCompartilhadasCliente" style="padding:0 18px 18px" aria-live="polite">Carregando viagens disponíveis...</div>
-    </div>
   </section>
+  <style id="conteudoCompartilhaClienteStyle">
+#conteudoCompartilhaCliente{box-sizing:border-box;position:fixed;inset:0;width:min(calc(100% - 24px),520px);max-width:520px;max-height:88vh;max-height:88dvh;height:auto;margin:auto!important;padding:0!important;border:1px solid #5b5344;border-radius:22px;background:#181a1e;color:#f5f3ed;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-shadow:0 20px 70px #000a;font:14px/1.5 system-ui,sans-serif;text-align:left;color-scheme:dark;scrollbar-width:none}
+#conteudoCompartilhaCliente:not([open]),#conteudoCompartilhaCliente[hidden]{display:none!important}
+#conteudoCompartilhaCliente[open]{display:block!important}
+#conteudoCompartilhaCliente::backdrop{background:#000b;backdrop-filter:none;-webkit-backdrop-filter:none}
+#conteudoCompartilhaCliente .nr-shared-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;background:#181a1e;border-bottom:1px solid #3a3831}
+#conteudoCompartilhaCliente .nr-shared-head h2{margin:0;color:#f4ce73;font-size:20px;line-height:1.25;font-weight:850;letter-spacing:-.4px}
+#conteudoCompartilhaCliente .nr-shared-head small{display:block;color:#bcbec4;margin-top:2px;font-size:12px}
+#conteudoCompartilhaCliente .nr-shared-close{display:grid;place-items:center;flex:none;width:43px!important;height:43px!important;min-height:43px!important;margin:0!important;padding:0!important;color:#f5f3ed;background:#2b2e34;border:1px solid #45464b;border-radius:12px;font-size:27px;line-height:1;box-shadow:none}
+#conteudoCompartilhaCliente .nr-shared-content{padding:14px 16px 18px;min-width:0}
+#conteudoCompartilhaCliente .nr-shared-content p{overflow-wrap:anywhere}
+#conteudoCompartilhaCliente .nr-shared-content>p:first-child{margin:0 0 12px;color:#c2c3c8;font-size:13px}
+</style>
+  <dialog id="conteudoCompartilhaCliente" hidden aria-labelledby="nrCompartilhaClienteTitulo">
+    <header class="nr-shared-head"><div><h2 id="nrCompartilhaClienteTitulo">Nerocar Compartilha</h2><small>Caronas e viagens agendadas</small></div><button type="button" class="nr-shared-close" id="nrCompartilhaClienteFechar" aria-label="Fechar Compartilha">×</button></header>
+    <div class="nr-shared-content"><p>Escolha uma viagem disponível e combine diretamente com o motorista pelo WhatsApp.</p>
+      <div id="listaViagensCompartilhadasCliente" aria-live="polite">Carregando viagens disponíveis...</div>
+    </div>
+  </dialog>
 
   <section id="telaPagamento" class="escondido">
     <h2>Pagamento pendente</h2>
@@ -2047,7 +2063,7 @@ body.nr-busca-aberta #notificacao{z-index:150001!important}
     </div>
   </section>
 
-<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" id="nrGrupoClientesAtalho" onclick="nrAbrirGrupoClientes()" aria-label="Abrir grupo de clientes no WhatsApp"><span class="nr-whats-atalho" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.45L3 20.5l1.55-4.7A8.5 8.5 0 1 1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 7.8c-.3-.44-.6-.42-.9-.2-.5.35-.8.9-.8 1.5 0 1.8 2.1 4.2 4.5 5.4 1.1.55 2.2.7 3 .17.5-.34.86-.85.82-1.27l-2.1-1.1c-.3-.14-.48-.04-.65.22l-.55.72c-1.36-.6-2.4-1.67-3.05-3l.57-.63c.16-.2.18-.4.04-.68L9 7.8Z" fill="currentColor"/></svg></span>Grupo WhatsApp</button><button type="button" id="nrFavAbrir"><span>☆</span>Favoritos</button><button type="button" onclick="var e=document.getElementById('btnToggleCompartilhaCliente');if(document.getElementById('conteudoCompartilhaCliente').hidden)e.click();e.scrollIntoView({block:'center'})"><span>⇄</span>Caronas</button></nav>
+<nav class="nr2-nav" aria-label="Atalhos da central"><button type="button" id="nrGrupoClientesAtalho" onclick="nrAbrirGrupoClientes()" aria-label="Abrir grupo de clientes no WhatsApp"><span class="nr-whats-atalho" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.45L3 20.5l1.55-4.7A8.5 8.5 0 1 1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 7.8c-.3-.44-.6-.42-.9-.2-.5.35-.8.9-.8 1.5 0 1.8 2.1 4.2 4.5 5.4 1.1.55 2.2.7 3 .17.5-.34.86-.85.82-1.27l-2.1-1.1c-.3-.14-.48-.04-.65.22l-.55.72c-1.36-.6-2.4-1.67-3.05-3l.57-.63c.16-.2.18-.4.04-.68L9 7.8Z" fill="currentColor"/></svg></span>Grupo WhatsApp</button><button type="button" id="nrFavAbrir"><span>☆</span>Favoritos</button><button type="button" aria-haspopup="dialog" aria-controls="conteudoCompartilhaCliente" aria-expanded="false" onclick="alternarCompartilhaCliente()"><span>⇄</span>Caronas</button></nav>
  <section id="telaCorrida" class="escondido">
 
   <div class="nerocar-acompanhar">
@@ -2253,17 +2269,30 @@ function fecharFormularioSolicitacao(){
 
 let intervaloAtualizacaoCompartilhaCliente=null;
 
+function nrSyncCompartilhaCliente(){
+ const dialog=document.getElementById("conteudoCompartilhaCliente");
+ const aberto=!!dialog?.open;
+ if(dialog)dialog.hidden=!aberto;
+ document.querySelectorAll('button[aria-controls="conteudoCompartilhaCliente"]').forEach(b=>b.setAttribute("aria-expanded",String(aberto)));
+}
+function nrFecharCompartilhaCliente(){
+ const dialog=document.getElementById("conteudoCompartilhaCliente");
+ if(dialog?.open)dialog.close();
+ nrSyncCompartilhaCliente();
+}
 function alternarCompartilhaCliente(){
- const conteudo=document.getElementById("conteudoCompartilhaCliente");
- const botao=document.getElementById("btnToggleCompartilhaCliente");
- const texto=document.getElementById("textoToggleCompartilhaCliente");
- const seta=document.getElementById("setaToggleCompartilhaCliente");
- if(!conteudo||!botao)return;
- const abrir=conteudo.hidden;
- conteudo.hidden=!abrir;
- botao.setAttribute("aria-expanded",String(abrir));
- if(texto)texto.textContent=abrir?"TOQUE PARA RECOLHER":"TOQUE E ENCONTRE SUA CARONA!";
- if(seta)seta.textContent=abrir?"⌃":"⌄";
+ const dialog=document.getElementById("conteudoCompartilhaCliente");
+ if(!dialog||dialog.open||areaPassageiro.classList.contains("escondido")||telaSolicitacao.classList.contains("escondido")||!telaCorrida.classList.contains("escondido")||!document.getElementById("telaPagamento").classList.contains("escondido")||nrEnviandoCorrida||document.body.classList.contains("nr-startup-loading"))return;
+ dialog.hidden=false;
+ try{dialog.showModal();nrSyncCompartilhaCliente();dialog.scrollTop=0;carregarViagensCompartilhadasCliente();}
+ catch(e){nrFecharCompartilhaCliente();console.warn("Não foi possível abrir o Compartilha.",e);}
+}
+{
+ const dialog=document.getElementById("conteudoCompartilhaCliente");
+ document.getElementById("nrCompartilhaClienteFechar").addEventListener("click",nrFecharCompartilhaCliente);
+ dialog.addEventListener("cancel",e=>{e.preventDefault();nrFecharCompartilhaCliente()});
+ dialog.addEventListener("close",nrSyncCompartilhaCliente);
+ dialog.addEventListener("click",e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)nrFecharCompartilhaCliente();}});
 }
 
 async function carregarViagensCompartilhadasCliente(){
@@ -3242,7 +3271,8 @@ async function solicitarCorrida(){
    throw new Error("A corrida foi criada, mas não recebemos os dados de acompanhamento. Entre em contato com a Nerocar.");
   }
 
-  // Recolhe o bloco Nerocar Compartilha após a solicitação ser confirmada.
+  // Fecha o Compartilha antes de iniciar o acompanhamento.
+  nrFecharCompartilhaCliente();
   const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
   if(areaCompartilhaCliente)areaCompartilhaCliente.classList.add("escondido");
 
@@ -3946,8 +3976,6 @@ function novaCorrida(){
  const botaoSolicitacaoTopo=document.getElementById("btnToggleSolicitacao");
  const conteudoSolicitacao=document.getElementById("conteudoSolicitacao");
  const areaCompartilhaCliente=document.getElementById("areaCompartilhaCliente");
- const conteudoCompartilha=document.getElementById("conteudoCompartilhaCliente");
- const botaoCompartilha=document.getElementById("btnToggleCompartilhaCliente");
  if(botaoSolicitacaoTopo){
   botaoSolicitacaoTopo.style.removeProperty("display");
   botaoSolicitacaoTopo.classList.remove("escondido");
@@ -3958,12 +3986,7 @@ function novaCorrida(){
   areaCompartilhaCliente.style.removeProperty("display");
   areaCompartilhaCliente.classList.remove("escondido");
  }
- if(conteudoCompartilha)conteudoCompartilha.hidden=true;
- if(botaoCompartilha)botaoCompartilha.setAttribute("aria-expanded","false");
- const textoCompartilha=document.getElementById("textoToggleCompartilhaCliente");
- const setaCompartilha=document.getElementById("setaToggleCompartilhaCliente");
- if(textoCompartilha)textoCompartilha.textContent="TOQUE E ENCONTRE SUA CARONA!";
- if(setaCompartilha)setaCompartilha.textContent="⌄";
+ nrFecharCompartilhaCliente();
 
  localStorage.removeItem("nerocar_corrida_id");
  localStorage.removeItem("nerocar_passageiro_token");
@@ -5214,7 +5237,7 @@ window.nrGamesWorkAllowed=()=>!!usuarioAtual&&!!perfilPassageiro&&perfilPassagei
 if(usuarioAtual&&perfilPassageiro)window.nrGamesEligible=perfilPassageiro.is_blocked!==true;
 </script>
 <link rel="stylesheet" href="motorista-games.css?v=25"><script src="motorista-games.js?v=46"></script>
-<link rel="stylesheet" href="nerocar-passageiro-home.css?v=2"><script src="nerocar-passageiro-home.js?v=3"></script>
+<link rel="stylesheet" href="nerocar-passageiro-home.css?v=2"><script src="nerocar-passageiro-home.js?v=4"></script>
 <link rel="stylesheet" href="nerocar-bloqueios.css?v=1"><script src="nerocar-bloqueios.js?v=1"></script>
 <style id="nr-trip-sheet">
 /* Nerocar: trajeto no mapa e categorias de ação imediata. */
