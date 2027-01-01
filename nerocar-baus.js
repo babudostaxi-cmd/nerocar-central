@@ -125,7 +125,9 @@
     menu.addEventListener('cancel',e=>{if(!panel.hidden){e.preventDefault();e.stopImmediatePropagation?.();back();}},true);
     menu.addEventListener('click',e=>{if(!panel.hidden&&e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){e.preventDefault();e.stopImmediatePropagation?.();back();}}},true);
     new MutationObserver(()=>{if(!menu.open)closeRanking(false);}).observe(menu,{attributes:true,attributeFilter:['open']});
-    const profileBadge=el('div','nr-bau-profile');profileBadge.hidden=true;profile.querySelector('#veiculoMotorista')?.after(profileBadge);
+    const profileBadge=profile.querySelector('#nrPerfilBau')||el('div','nr-bau-profile');
+    profileBadge.hidden=true;
+    if(!profileBadge.parentElement)profile.querySelector('#veiculoMotorista')?.after(profileBadge);
     let uid=null,epoch=0,pending=false,last=0;
     let celebrationData=null,celebrationNode=null,celebrationUntil=0,nextCelebrationAt=0;
     const seenAwards=new Map();

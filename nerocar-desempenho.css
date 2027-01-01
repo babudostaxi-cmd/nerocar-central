@@ -1,9 +1,22 @@
 #nrDesempenhoAtalho[hidden],#nrDesempenhoDialog:not([open]){display:none!important}
-#conta #nrDesempenhoAtalho{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;margin:9px 0 0!important;padding:9px 12px!important;background:#252d31;border:1px solid #3e494d;border-radius:13px;font:inherit;color:#ecf0f3;text-align:left}
-#nrDesempenhoAtalho span:first-child{font-size:11px;font-weight:700}
-#nrDesempenhoAtalho #nrDesempenhoMini{font-size:12px;font-weight:850;color:#f4d376;white-space:nowrap}
+#nrPerfilNivel{display:flex;align-items:stretch;gap:7px;min-width:0;box-sizing:border-box}
+#nrPerfilNivel .nr-bau-profile{flex:1 1 0;min-width:0;margin:10px 0;box-sizing:border-box;padding:10px 8px}
+#nrPerfilNivel .nr-bau-copy{min-width:0}
+#nrPerfilNivel .nr-bau-copy strong{overflow-wrap:anywhere}
+#conta #nrDesempenhoAtalho{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;gap:4px;width:auto!important;min-width:82px;max-width:45%;min-height:52px;margin:10px 0!important;padding:8px 7px!important;background:#1b2024;border:1px solid #49534e;border-radius:11px!important;color:#ecf0f3;text-align:left;box-sizing:border-box}
+#nrDesempenhoMini{display:grid;gap:5px;min-width:0;flex:1}
+#nrDesempenhoMini .nr-dp-mini-row{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;line-height:1.2;font-variant-numeric:tabular-nums}
+#nrDesempenhoMini .nr-dp-mini-row+ .nr-dp-mini-row{border-top:1px solid #394247;padding-top:5px}
+#nrDesempenhoMini .nr-dp-mini-key{color:#c6cbd0;font-size:10px;font-weight:750}
+#nrDesempenhoMini .nr-dp-mini-value{color:#8be4ae;font-size:12px;font-weight:850;white-space:nowrap}
+#nrDesempenhoMini .nr-dp-mini-row[data-fase="amostra"] .nr-dp-mini-value{color:#ccb978}
+#nrDesempenhoMini .nr-dp-mini-row[data-level="1"] .nr-dp-mini-value{color:#ffd36e}
+#nrDesempenhoMini .nr-dp-mini-row[data-level="2"] .nr-dp-mini-value,#nrDesempenhoMini .nr-dp-mini-row[data-level="3"] .nr-dp-mini-value{color:#ffadad}
+#nrDesempenhoAtalho .nr-dp-mini-arrow{color:#d6b95e;font-size:18px;font-weight:650;line-height:1}
 #nrDesempenhoAtalho[data-level="1"]{border-color:#b79340!important}
 #nrDesempenhoAtalho[data-level="2"],#nrDesempenhoAtalho[data-level="3"]{border-color:#de7777!important;background:#372329!important}
+#nrDesempenhoAtalho:focus-visible{outline:2px solid #f4d376;outline-offset:2px}
+@media(max-width:340px){#nrPerfilNivel{gap:5px}#nrPerfilNivel .nr-bau-profile{padding:8px 6px}#conta #nrDesempenhoAtalho{min-width:76px;padding:7px 5px!important}#nrDesempenhoAtalho .nr-dp-mini-arrow{display:none}}
 #nrDesempenhoDialog{box-sizing:border-box;width:min(calc(100% - 28px),440px);max-height:calc(100dvh - 28px);margin:auto;padding:18px;background:#171b1e;color:#f7f8f9;border:1px solid #554a2e;border-radius:24px;overflow:auto;box-shadow:0 16px 60px #0008}
 #nrDesempenhoDialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
 #nrDesempenhoDialog .nr-dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}

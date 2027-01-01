@@ -757,6 +757,13 @@ body.nr-cadastro-aberto{overflow:hidden}
 <details class="profile-card nr-profile-compact">
 <summary><span id="nrFotoAvatar" class="nr-foto-avatar" aria-label="Foto de perfil">👤</span><strong id="nomeMotorista"></strong><span class="nr-profile-chevron" aria-hidden="true">⌄</span></summary>
 <p id="veiculoMotorista" class="small"></p>
+<div id="nrPerfilNivel" class="nr-profile-level-row">
+  <div id="nrPerfilBau" class="nr-bau-profile" hidden></div>
+  <button type="button" id="nrDesempenhoAtalho" hidden aria-haspopup="dialog" aria-controls="nrDesempenhoDialog" aria-label="Consultar taxas de desempenho">
+    <span id="nrDesempenhoMini"></span>
+    <span class="nr-dp-mini-arrow" aria-hidden="true">›</span>
+  </button>
+</div>
 <details id="nrFotoPerfil" class="nr-foto-panel nr-foto-atalho" hidden><summary><span class="nr-foto-atalho-icon" aria-hidden="true">📷</span><span>Alterar foto</span><span class="nr-foto-atalho-chevron" aria-hidden="true">›</span></summary><div class="nr-foto-inner">
  <div id="nrFotoPreview" class="nr-foto-preview" aria-label="Prévia da foto">👤</div><span id="nrFotoStatus" class="nr-foto-status">Carregando foto…</span><p id="nrFotoDetalhe" class="nr-foto-small"></p>
  <label for="nrFotoArquivo" class="nr-foto-small">Escolher foto do rosto (JPG, PNG ou WebP)</label><input type="file" accept="image/*" id="nrFotoArquivo" class="nr-foto-file">
@@ -810,7 +817,6 @@ body.nr-cadastro-aberto{overflow:hidden}
 </div>
 <div class="nr-home-actions"><button class="secondary" onclick="atualizarStatus()">Atualizar situação</button></div>
 <p id="mensagemFila" class="small"></p>
-<button type="button" id="nrDesempenhoAtalho" hidden aria-haspopup="dialog" aria-controls="nrDesempenhoDialog"><span>Desempenho · TA / TF</span><span id="nrDesempenhoMini">—</span><span aria-hidden="true">›</span></button>
 </div>
 <button type="button" id="nrMovAbrir" hidden aria-haspopup="dialog" aria-controls="nrMovDialog" aria-expanded="false"><span class="nr-mov-launch-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span>Movimento Nerocar</span><span class="nr-mov-launch-arrow" aria-hidden="true">⌃</span></button>
 <dialog id="nrMovDialog" aria-labelledby="nrMovDialogTitle">
@@ -1880,7 +1886,7 @@ async function atualizarStatus(){
   }else if(data==="desempenho_bloqueado"||data==="desempenho_excluido"){
     status.className="status red";
     status.textContent=data==="desempenho_excluido"?"Acesso encerrado":"Bloqueio por desempenho";
-    exp.textContent="Consulte sua taxa de aceitação e finalização em Desempenho.";
+    exp.textContent="Consulte sua taxa de aceitação e finalização no perfil.";
   }else if(data==="financeiro_bloqueado"){
     status.className="status red";
     status.textContent="Taxa semanal vencida";
@@ -4756,7 +4762,7 @@ conta.classList.add('nr-driver-home-ready');sync();
 
 <script src="nerocar-webpush.js?v=1"></script>
 <script>window.nrWebPushInit?.({db,app:'motorista',menuId:'nrDriverDrawer',rootId:'conta',isReady:()=>!!motoristaCompartilha?.user_id&&motoristaCompartilha.approved===true});</script>
-<link rel="stylesheet" href="nerocar-baus.css?v=8"><script src="nerocar-baus.js?v=12"></script>
+<link rel="stylesheet" href="nerocar-baus.css?v=8"><script src="nerocar-baus.js?v=13"></script>
 <script>window.NerocarBaus?.initDriver({db,getAccount:()=>motoristaCompartilha});</script>
 <style id="nr-confirmacoes-recolhivel">
 #conta #nrRepasseArea #nrRepConfirmacoesPainel{margin:8px 0 0;padding:0;border:1px solid #62532c;border-radius:13px;background:#19191b;overflow:hidden}
@@ -4772,6 +4778,6 @@ conta.classList.add('nr-driver-home-ready');sync();
 #nrRepConfirmacoes>.info:first-child{margin-top:0}
 </style>
 <dialog id="nrDesempenhoDialog" aria-labelledby="nrDesempenhoTitulo"><div class="nr-dp-top"><h2 id="nrDesempenhoTitulo">Meu desempenho</h2><button type="button" id="nrDesempenhoFechar" aria-label="Fechar">×</button></div><div id="nrDesempenhoConteudo"></div></dialog>
-<link rel="stylesheet" href="nerocar-desempenho.css?v=1"><script src="nerocar-desempenho.js?v=1"></script>
+<link rel="stylesheet" href="nerocar-desempenho.css?v=2"><script src="nerocar-desempenho.js?v=2"></script>
 </body>
 </html>

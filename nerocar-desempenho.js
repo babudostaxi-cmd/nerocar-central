@@ -17,7 +17,14 @@ function render(){
  if(!active.length){button.hidden=true;return;}
  button.hidden=false;
  button.dataset.level=String(Math.max(...active.map(k=>level[data[k].fase]||0)));
- $("nrDesempenhoMini").textContent=active.map(k=>k+" "+fmt(data[k].taxa)).join("  ·  ");
+ const mini=$("nrDesempenhoMini");mini.replaceChildren();
+ for(const k of active){
+  const metric=data[k],row=make("span","nr-dp-mini-row");
+  row.dataset.level=String(level[metric.fase]||0);row.dataset.fase=metric.fase;
+  row.append(make("span","nr-dp-mini-key",k),make("strong","nr-dp-mini-value",fmt(metric.taxa)));
+  mini.append(row);
+ }
+ button.setAttribute("aria-label","Consultar desempenho: "+active.map(k=>names[k]+" "+fmt(data[k].taxa)+", "+(phases[data[k].fase]||"Em avaliação")).join("; "));
  body.replaceChildren();
  for(const k of active){
   const m=data[k], phase=m.fase, total=Number(m.total)||0, positive=Number(m.positivas)||0;
