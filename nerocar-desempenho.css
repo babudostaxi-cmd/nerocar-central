@@ -1,0 +1,23 @@
+#nrDesempenhoAtalho[hidden],#nrDesempenhoDialog:not([open]){display:none!important}
+#conta #nrDesempenhoAtalho{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;margin:9px 0 0!important;padding:9px 12px!important;background:#252d31;border:1px solid #3e494d;border-radius:13px;font:inherit;color:#ecf0f3;text-align:left}
+#nrDesempenhoAtalho span:first-child{font-size:11px;font-weight:700}
+#nrDesempenhoAtalho #nrDesempenhoMini{font-size:12px;font-weight:850;color:#f4d376;white-space:nowrap}
+#nrDesempenhoAtalho[data-level="1"]{border-color:#b79340!important}
+#nrDesempenhoAtalho[data-level="2"],#nrDesempenhoAtalho[data-level="3"]{border-color:#de7777!important;background:#372329!important}
+#nrDesempenhoDialog{box-sizing:border-box;width:min(calc(100% - 28px),440px);max-height:calc(100dvh - 28px);margin:auto;padding:18px;background:#171b1e;color:#f7f8f9;border:1px solid #554a2e;border-radius:24px;overflow:auto;box-shadow:0 16px 60px #0008}
+#nrDesempenhoDialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
+#nrDesempenhoDialog .nr-dp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#nrDesempenhoDialog .nr-dp-top h2{margin:0;font-size:22px;line-height:1.15;color:#f4cf68}
+#nrDesempenhoDialog #nrDesempenhoFechar{flex:0 0 40px;width:40px;height:40px;padding:0;margin:0;border-radius:12px;border:1px solid #495056;background:#282c30;color:#fff;font-size:25px;line-height:1}
+#nrDesempenhoDialog .nr-dp-card{padding:15px;margin:0 0 10px;border-radius:17px;background:#23282c;border:1px solid #414b50;--dp-accent:#83e4a7}
+#nrDesempenhoDialog .nr-dp-card[data-level="1"]{--dp-accent:#ffd36e;border-color:#76602d}
+#nrDesempenhoDialog .nr-dp-card[data-level="2"],#nrDesempenhoDialog .nr-dp-card[data-level="3"]{--dp-accent:#ffadad;border-color:#844747}
+#nrDesempenhoDialog .nr-dp-header{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#nrDesempenhoDialog .nr-dp-name{font-size:14px;font-weight:800;line-height:1.25}
+#nrDesempenhoDialog .nr-dp-rate{font-size:25px;color:var(--dp-accent);font-variant-numeric:tabular-nums}
+#nrDesempenhoDialog .nr-dp-pill{display:inline-block;margin-top:6px;color:var(--dp-accent);font-size:12px;font-weight:800}
+#nrDesempenhoDialog .nr-dp-track{height:6px;margin-top:9px;border-radius:6px;background:#121619;overflow:hidden}
+#nrDesempenhoDialog .nr-dp-progress{height:100%;background:var(--dp-accent);border-radius:6px}
+#nrDesempenhoDialog p{margin:8px 0 0;font-size:13px;line-height:1.45;color:#c1c9ce}
+#nrDesempenhoDialog .nr-dp-message{color:var(--dp-accent);font-weight:700}
+#nrDesempenhoDialog .nr-dp-rule{font-size:11px;color:#9aa4ab;border-top:1px solid #40494e;padding-top:8px}

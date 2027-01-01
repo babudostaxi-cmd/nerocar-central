@@ -353,6 +353,20 @@ function montarDesempenhoMotorista(d,rows){
  return `<div class="desempenho-motorista"><h3>Desempenho do motorista</h3><div class="nota-motorista">★ ${media}${notas.length?" / 5":""} <span class="small">(${notas.length} avaliações)</span></div><div class="metricas-motorista">${[["Aceitas",aceitas.size,"#43d17a"],["Canceladas pelo motorista",canceladas.size,"#ff6969"],["Ignoradas",ignoradas.size,"#f5c400"],["Recusadas",recusadas.size,"#9aa5b5"]].map(([nome,n,cor])=>`<div><strong style="color:${cor}">${n}</strong><span>${nome}</span></div>`).join("")}</div><p class="small">Totais por corrida, com base no histórico registrado. Cancelamentos sem autoria identificada não são atribuídos ao motorista.</p></div>`;
 }
 
+function montarTaxasMotorista(m){
+ if(!m)return '<div class="queue-card small">Taxas TA/TF indisponíveis.</div>';
+ const nomes={TA:"Aceitação (TA)",TF:"Finalização (TF)"};
+ const fases={amostra:"Em avaliação",regular:"Regular",aviso:"Advertência",bloqueio:"Bloqueio temporário",exclusao:"Exclusão da plataforma"};
+ const texto=Object.keys(nomes).map(k=>{
+  const v=m[k];if(!v?.ativo)return "";
+  const taxa=v.taxa==null?"—":Number(v.taxa).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+  const classe=v.fase==="exclusao"||v.fase==="bloqueio"?"reprovado":v.fase==="aviso"?"pendente":"aprovado";
+  const prazo=v.bloqueado_ate?" · Até "+new Date(v.bloqueado_ate).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
+  return '<div style="padding:8px 0;border-top:1px solid #444"><strong>'+escapar(nomes[k])+' · '+escapar(taxa)+'</strong><span class="'+classe+'" style="display:block;margin:4px 0">'+escapar(fases[v.fase]||v.fase)+escapar(prazo)+'</span><span class="small">'+Number(v.positivas||0)+'/'+Number(v.total||0)+' · '+(k==="TA"?"Últimas 20 ofertas · "+Number(v.criticas||0)+" ocorrência(s) crítica(s)":"Mês atual")+'</span></div>';
+ }).join("");
+ return texto?'<div class="queue-card"><strong>Taxas de desempenho operacional</strong>'+texto+'</div>':"";
+}
+
 async function carregar(){
  if(!admPode("motoristas"))return;
  const listaCarros=document.getElementById("listaCarros");
@@ -376,6 +390,8 @@ async function carregar(){
   if(!Array.isArray(resposta.data))throw new Error("Formato de histórico indisponível.");
   historicoDesempenho=resposta.data.map(x=>{const y=x.admin_listar_historico_corridas||x;return {...y,...(y.ride||{})};});
  }catch(e){console.warn("Histórico de desempenho:",e.message);}
+ let taxasMotoristas=null;
+ try{const r=await db.rpc("nerocar_admin_desempenho_listar");if(r.error)throw r.error;taxasMotoristas=r.data;}catch(e){console.warn("Taxas TA/TF:",e.message);}
  motoristasCache=data;
  const carros=data.filter(d=>(d.vehicle_type||"carro")==="carro");
  const motos=data.filter(d=>d.vehicle_type==="moto");
@@ -429,6 +445,7 @@ async function carregar(){
    <h2>${escapar(d.name||"Nome não informado")}</h2>
    <button type="button" class="neutral" data-nr-foto-type="official" data-nr-foto-id="${escapar(d.id)}">📷 Ver foto de perfil</button>
    <div class="driver-meta">${detalhes}</div>
+   ${montarTaxasMotorista(taxasMotoristas?.[d.id])}
    ${montarDesempenhoMotorista(d,historicoDesempenho)}
    <div style="margin-top:12px"><button class="primary" onclick="abrirEdicaoMotorista('${d.id}')">EDITAR PLACA / WHATSAPP</button>${botoes}</div></div>`;
  }
